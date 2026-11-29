@@ -344,14 +344,12 @@ in
 
           locations."/" = {
             proxyPass = cloudreveUpstream;
-            extraConfig =
-              proxyNoCacheExtraConfig
-              + ''
-                # Fix Cloudreve v4 splash loader race when cached async module mounts before DOMContentLoaded
-                proxy_set_header Accept-Encoding "";
-                sub_filter 'observer.observe(appRoot, { childList: true });' 'if (appRoot.children.length > 0) { document.getElementById("app-loader").style.display = "none"; } else { observer.observe(appRoot, { childList: true }); }';
-                sub_filter_once on;
-              '';
+            extraConfig = proxyNoCacheExtraConfig + ''
+              # Fix Cloudreve v4 splash loader race when cached async module mounts before DOMContentLoaded.
+              proxy_set_header Accept-Encoding "";
+              sub_filter 'observer.observe(appRoot, { childList: true });' 'if (appRoot.children.length > 0) { document.getElementById("app-loader").style.display = "none"; } else { observer.observe(appRoot, { childList: true }); }';
+              sub_filter_once on;
+            '';
           };
         }
       );
