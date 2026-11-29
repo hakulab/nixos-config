@@ -97,11 +97,11 @@
         "oxide-code": "oxide-code"
       },
       "locked": {
-        "lastModified": 1795951180,
-        "narHash": "sha256-+BXzFlJiDLo1n7ucE+Q6Q6My+zWcrjpoidWXf4zVPR0=",
+        "lastModified": 1795956580,
+        "narHash": "sha256-hy0T3tg/HBo0g3n1IqFrOaSARJAltOn8V5flq8TbVkQ=",
         "owner": "hakulab",
         "repo": "agents.nix",
-        "rev": "fb82e1de10ab3268221fa5278fccdb5c0dd938ac",
+        "rev": "a628cb20fdee34149097610aa9af9a0052fd9641",
         "type": "github"
       },
       "original": {
