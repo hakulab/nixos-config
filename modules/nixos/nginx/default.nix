@@ -342,6 +342,14 @@ in
             proxyPass = cloudreveUpstream;
           };
 
+          locations."= /sw.js" = {
+            alias = ./cloudreve-sw-cleanup.js;
+            extraConfig = noCacheExtraConfig + ''
+              # Unregister Cloudreve's Workbox SW so index.html changes take effect without clearing browser cache.
+              default_type application/javascript;
+            '';
+          };
+
           locations."/" = {
             proxyPass = cloudreveUpstream;
             extraConfig = proxyNoCacheExtraConfig;
