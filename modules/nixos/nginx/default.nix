@@ -94,6 +94,22 @@ let
     proxy_hide_header Expires;
   ''
   + noCacheExtraConfig;
+
+  cloudreveLoaderObserver = "observer.observe(appRoot, { childList: true });";
+  cloudreveLoaderReplacement = lib.concatStringsSep " " [
+    "if (appRoot.children.length > 0) {"
+    ''document.getElementById("app-loader").style.display = "none";''
+    "} else {"
+    cloudreveLoaderObserver
+    "}"
+  ];
+
+  cloudreveLoaderFixExtraConfig = ''
+    # Fix Cloudreve v4 splash loader race when cached async module mounts before DOMContentLoaded.
+    proxy_set_header Accept-Encoding "";
+    sub_filter '${cloudreveLoaderObserver}' '${cloudreveLoaderReplacement}';
+    sub_filter_once on;
+  '';
 in
 {
   # ------------------------------------------------------------------------------------------------
@@ -344,12 +360,7 @@ in
 
           locations."/" = {
             proxyPass = cloudreveUpstream;
-            extraConfig = proxyNoCacheExtraConfig + ''
-              # Fix Cloudreve v4 splash loader race when cached async module mounts before DOMContentLoaded.
-              proxy_set_header Accept-Encoding "";
-              sub_filter 'observer.observe(appRoot, { childList: true });' 'if (appRoot.children.length > 0) { document.getElementById("app-loader").style.display = "none"; } else { observer.observe(appRoot, { childList: true }); }';
-              sub_filter_once on;
-            '';
+            extraConfig = proxyNoCacheExtraConfig + cloudreveLoaderFixExtraConfig;
           };
         }
       );
