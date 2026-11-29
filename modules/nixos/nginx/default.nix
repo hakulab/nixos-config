@@ -342,23 +342,13 @@ in
             proxyPass = cloudreveUpstream;
           };
 
-          locations."= /sw.js" =
-            let
-              swCleanupScript = lib.concatStrings [
-                "self.addEventListener('install', () => self.skipWaiting());"
-                "self.addEventListener('activate', (e) => e.waitUntil("
-                "caches.keys().then((ks) => Promise.all(ks.map((k) => caches.delete(k))))"
-                ".then(() => self.registration.unregister())"
-                "));"
-              ];
-            in
-            {
-              extraConfig = noCacheExtraConfig + ''
-                # Unregister Cloudreve's Workbox SW so index.html changes take effect without clearing browser cache.
-                default_type application/javascript;
-                return 200 "${swCleanupScript}";
-              '';
-            };
+          locations."= /sw.js" = {
+            alias = ./cloudreve-sw-cleanup.js;
+            extraConfig = noCacheExtraConfig + ''
+              # Unregister Cloudreve's Workbox SW so index.html changes take effect without clearing browser cache.
+              default_type application/javascript;
+            '';
+          };
 
           locations."/" = {
             proxyPass = cloudreveUpstream;
