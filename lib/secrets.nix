@@ -34,12 +34,12 @@ let
       "gitlab/pat"
       "llm-assistants/claude-oauth-token"
       "llm-assistants/google-ai-studio-api-key"
-      "llm-assistants/ikuncode-api-key"
       "llm-assistants/mcp/confluence-pat"
       "llm-assistants/mcp/context7-api-key"
       "llm-assistants/mcp/exa-api-key"
       "llm-assistants/telegram-bot-token"
-      "llm-assistants/yescode-api-key"
+      "llm-assistants/third-party/ikuncode-api-key"
+      "llm-assistants/third-party/yescode-api-key"
     ]
     # ----------------------------------------------------------------------------------------------
     # Corp secrets
