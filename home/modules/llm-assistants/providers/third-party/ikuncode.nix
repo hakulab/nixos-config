@@ -7,7 +7,7 @@
 }:
 
 let
-  apiKeySecret = "llm-assistants/ikuncode-api-key";
+  apiKeySecret = "llm-assistants/third-party/ikuncode-api-key";
 in
 {
   providers.ikuncode = {

@@ -7,7 +7,7 @@
 }:
 
 let
-  apiKeySecret = "llm-assistants/yescode-api-key";
+  apiKeySecret = "llm-assistants/third-party/yescode-api-key";
 in
 {
   providers.yescode = {
