@@ -42,13 +42,19 @@ in
         '';
       };
 
+      tmuxShell = pkgs.writeShellApplication {
+        name = "zed-tmux-shell";
+        text = repoLib.tmux.editorShell;
+      };
+
       # --------------------------------------------------------------------------------------------
       # Module imports
       # --------------------------------------------------------------------------------------------
       settings = import ./settings.nix {
-        inherit pkgs lib repoLib;
+        inherit pkgs lib;
         inherit (config.agents) acp;
         markdownFormatterCommand = lib.getName markdownFormatter;
+        tmuxShellCommand = lib.getName tmuxShell;
       };
 
       windowsSync = import ./windows-sync.nix {
@@ -74,6 +80,7 @@ in
       # --------------------------------------------------------------------------------------------
       home.packages = [
         markdownFormatter
+        tmuxShell
       ]
       ++ lib.optional cfg.windowsSync.enable windowsSync.syncWindowsSettings;
     }

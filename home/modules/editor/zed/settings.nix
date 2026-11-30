@@ -5,9 +5,9 @@
 {
   pkgs,
   lib,
-  repoLib,
   acp,
   markdownFormatterCommand,
+  tmuxShellCommand,
 }:
 
 let
@@ -171,14 +171,7 @@ let
         font_family = "Maple Mono NF CN";
         font_size = 14;
         option_as_meta = true;
-
-        shell.with_arguments = {
-          args = [
-            "-lc"
-            repoLib.tmux.editorShell
-          ];
-          program = "sh";
-        };
+        shell.program = tmuxShellCommand;
       };
 
       # --------------------------------------------------------------------------------------------
