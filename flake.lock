@@ -97,11 +97,11 @@
         "statusline": "statusline"
       },
       "locked": {
-        "lastModified": 1796033311,
-        "narHash": "sha256-FGKabcwJXgrU/aWgwFYkGXibr+wc4M7g5H5lI8Fxflk=",
+        "lastModified": 1796036981,
+        "narHash": "sha256-BzKIO2E7ptLI+GWnSLRTbIxDCK13gopT1hum8SDuAFc=",
         "owner": "hakulab",
         "repo": "agents.nix",
-        "rev": "3dd30dc5ea99743063fb614e810252682032c85b",
+        "rev": "a76570dc1ac65be9fa139581b5dbb2b103da553b",
         "type": "github"
       },
       "original": {
