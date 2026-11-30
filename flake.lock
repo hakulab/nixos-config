@@ -1433,22 +1433,6 @@
         "type": "github"
       }
     },
-    "nixpkgs-master": {
-      "locked": {
-        "lastModified": 1796016322,
-        "narHash": "sha256-KlQ7J+7pOU7ImeR/tqT2Y+yAuiD3/pHDAUvt8uIqGhg=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "0eb001400f45a0fb1fdefb163fb3246081f6a2eb",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "ref": "master",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
     "nixpkgs-unstable": {
       "locked": {
         "lastModified": 1795234589,
@@ -1966,7 +1950,6 @@
         "nix-darwin": "nix-darwin",
         "nixos-wsl": "nixos-wsl",
         "nixpkgs": "nixpkgs_14",
-        "nixpkgs-master": "nixpkgs-master",
         "nixpkgs-unstable": "nixpkgs-unstable_13",
         "rust-overlay": "rust-overlay_3",
         "sops-nix": "sops-nix",

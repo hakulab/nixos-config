@@ -28,5 +28,6 @@ in
   config.nix.settings = {
     extra-substituters = lib.catAttrs "url" selected;
     extra-trusted-public-keys = lib.catAttrs "key" selected;
+    narinfo-cache-positive-ttl = 3600;
   };
 }

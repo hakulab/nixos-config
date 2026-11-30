@@ -192,6 +192,7 @@ msftconnecttest
 msftncsi
 myip
 mypy
+narinfo
 nbsp
 neocmake
 netrc
