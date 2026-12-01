@@ -25,7 +25,7 @@ let
 in
 {
   imports = [
-    inputs.flake-catalog.homeModules.listenbrainz-scrobbler
+    inputs.flake-catalog.homeManagerModules.listenbrainz-scrobbler
 
     ./modules/shared.nix
     ./modules/darwin.nix
