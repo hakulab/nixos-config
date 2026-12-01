@@ -19,10 +19,7 @@ in
     provider = "ikuncode";
     family = "claude";
     nativeWebSearch = false;
-    clients = [
-      "claude-code"
-      "oxide-code"
-    ];
+    clients = [ "claude-code" ];
   };
 
   requiredSecrets = [ apiKeySecret ];

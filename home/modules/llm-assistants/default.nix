@@ -23,7 +23,7 @@ let
 in
 {
   imports = [
-    (inputs.agents-nix.homeManagerModules or inputs.agents-nix.homeModules).default
+    inputs.agents-nix.homeManagerModules.default
 
     ./caldav.nix
     ./mcp.nix
@@ -91,8 +91,6 @@ in
           };
           extraEnvFiles.EXA_API_KEY = secretPath "llm-assistants/mcp/exa-api-key";
         };
-
-        oxide-code.enable = true;
 
         # ------------------------------------------------------------------------------------------
         # Peripheral tools
