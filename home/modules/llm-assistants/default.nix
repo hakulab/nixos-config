@@ -23,7 +23,7 @@ let
 in
 {
   imports = [
-    inputs.agents-nix.homeModules.default
+    (inputs.agents-nix.homeManagerModules or inputs.agents-nix.homeModules).default
 
     ./caldav.nix
     ./mcp.nix
