@@ -129,7 +129,6 @@ let
     "claude-code"
     "codex"
     "omp"
-    "oxide-code"
   ];
 in
 {

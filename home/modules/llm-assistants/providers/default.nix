@@ -92,10 +92,7 @@ in
           oauthTokenFile = secretPath claudeOauthSecret;
           family = "claude";
           nativeWebSearch = true;
-          clients = [
-            "claude-code"
-            "oxide-code"
-          ];
+          clients = [ "claude-code" ];
         };
 
         google-ai-studio = {
@@ -128,10 +125,6 @@ in
       };
 
       omp.auth.defaultProfile = mkGatewayDefaultProfile config "omp" "corp-gateway-anthropic";
-
-      oxide-code.auth.defaultProfile =
-        mkGatewayDefaultProfile config "oxide-code"
-          "corp-gateway-anthropic";
     };
 
     # ----------------------------------------------------------------------------------------------
