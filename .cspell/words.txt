@@ -364,6 +364,7 @@ wimpysworld
 workerd
 wslpath
 wvous
+xauth
 xclip
 xcrun
 xdev
