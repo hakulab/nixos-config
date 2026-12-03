@@ -116,7 +116,6 @@ in
 
         # Python
         "pip"
-        "poetry"
 
         # Containers & Kubernetes
         "docker"

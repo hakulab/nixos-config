@@ -79,6 +79,7 @@ in
       # Packages
       # --------------------------------------------------------------------------------------------
       home.packages = [
+        pkgs.gitlab-ci-ls
         markdownFormatter
         tmuxShell
       ]

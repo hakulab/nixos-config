@@ -141,8 +141,7 @@ in
         # ------------------------------------------------------------------------------------------
         python3
         python3Packages.pip
-        poetry
-        pyright
+        pyrefly
         ruff
         uv
 
