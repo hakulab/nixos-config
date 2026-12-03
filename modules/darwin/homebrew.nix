@@ -53,10 +53,10 @@ in
     casks = [
       "altserver"
       "chatgpt"
-      "cursor"
       "docker-desktop"
       "free-download-manager"
       "google-chrome"
+      "grok-build-app"
       "karabiner-elements"
       "keyclu"
       "latest"
