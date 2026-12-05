@@ -68,6 +68,8 @@ in
 
         chromeDevtools.enable = serverEnabled "chromeDevtools";
 
+        cuaDriver.enable = pkgs.stdenv.isDarwin && serverEnabled "cuaDriver";
+
         deepwiki.enable = serverEnabled "deepwiki";
 
         exa = {
