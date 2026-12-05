@@ -137,6 +137,7 @@ let
           "https://cloudflare-dns.com/dns-query#RULES"
         ];
         direct-nameserver = directUpstreams;
+        direct-nameserver-follow-policy = true;
         proxy-server-nameserver = directUpstreams;
 
         nameserver-policy =
