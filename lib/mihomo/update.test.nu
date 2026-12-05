@@ -19,18 +19,14 @@ const BASE_TUN = {
   stack: "gvisor"
 }
 
-def run-update [
-  curl_status: int
-  body: string
-  mihomo_status: int
-  previous: bool
-]: nothing -> record {
+def setup-env [previous: bool]: nothing -> record {
   let dir = (mktemp --directory)
   let config_dir = ($dir | path join "mihomo")
   let secret_file = ($dir | path join "secret")
   let url_file = ($dir | path join "subscription-url")
   let config_file = ($dir | path join "update.json")
   let target = ($config_dir | path join "config.yaml")
+  let marker = ($config_dir | path join ".updated")
 
   mkdir $config_dir
   if $previous {
@@ -57,17 +53,31 @@ def run-update [
   | to json
   | save $config_file
 
+  {
+    config_dir: $config_dir
+    config_file: $config_file
+    target: $target
+    marker: $marker
+  }
+}
+
+def run-update-in [
+  env_info: record
+  curl_status: int
+  body: string
+  mihomo_status: int
+]: nothing -> record {
   let run = with-env {
     PATH: ($env.PATH | prepend $env.NU_TEST_STUBS)
     STUB_CURL_STATUS: ($curl_status | into string)
     STUB_CURL_BODY: $body
     STUB_MIHOMO_STATUS: ($mihomo_status | into string)
   } {
-    run-script $SCRIPT --config $config_file
+    run-script $SCRIPT --config $env_info.config_file
   }
 
   let staging = (
-    ls --all $config_dir
+    ls --all $env_info.config_dir
     | get name
     | path basename
     | where {|name| $name | str starts-with ".config.staging." }
@@ -75,9 +85,20 @@ def run-update [
 
   {
     run: $run
-    target: $target
+    target: $env_info.target
+    marker: $env_info.marker
     staging: $staging
   }
+}
+
+def run-update [
+  curl_status: int
+  body: string
+  mihomo_status: int
+  previous: bool
+]: nothing -> record {
+  let env_info = (setup-env $previous)
+  run-update-in $env_info $curl_status $body $mihomo_status
 }
 
 def "test the update stages, validates, and replaces the config" [] {
@@ -99,6 +120,7 @@ def "test the update stages, validates, and replaces the config" [] {
 
     if $case.status != 0 {
       assert equal (open --raw $result.target) $PREVIOUS $"($context): config changed on failure"
+      assert not ($result.marker | path exists) $"($context): marker created on failure"
       continue
     }
 
@@ -112,6 +134,7 @@ def "test the update stages, validates, and replaces the config" [] {
       "DOMAIN,sub.example.com,DIRECT"
       "MATCH,DIRECT"
     ] $context
+    assert ($result.marker | path exists) $"($context): marker missing after update"
 
     if $case.previous {
       assert equal (open --raw $"($result.target).bak") $PREVIOUS $context
@@ -119,4 +142,26 @@ def "test the update stages, validates, and replaces the config" [] {
       assert not ($"($result.target).bak" | path exists) $context
     }
   }
+}
+
+def "test the update skips backup, write, and marker when config is unchanged" [] {
+  let subscription = (open --raw $SUBSCRIPTION)
+  let env_info = (setup-env false)
+  let first = (run-update-in $env_info 0 $subscription 0)
+  assert equal $first.run.exit_code 0 $"initial setup failed: ($first.run.stderr)"
+  assert ($env_info.marker | path exists) "initial update should create marker"
+
+  let initial_bytes = (open --raw $env_info.target | into binary)
+  let backup_file = $"($env_info.target).bak"
+  "old-backup\n" | save $backup_file
+
+  let second = (run-update-in $env_info 0 $subscription 0)
+  let context = $"unchanged: ($second.run.stderr)"
+  assert equal $second.run.exit_code 0 $context
+
+  assert equal $second.staging [] $"($context): staging file left behind"
+  assert ($second.run.stdout | str contains "Mihomo config unchanged, skipping update") $context
+  assert equal (open --raw $env_info.target | into binary) $initial_bytes $context
+  assert equal (open --raw $backup_file) "old-backup\n" $"($context): backup was overwritten"
+  assert not ($env_info.marker | path exists) $"($context): stale marker was not cleared"
 }

@@ -13,7 +13,11 @@
 }:
 
 let
+  esc = lib.escapeShellArg;
+
   cfg = config.hakula.services.mihomo;
+  label = config.launchd.daemons.mihomo.serviceConfig.Label;
+  firewallEnabled = cfg.tun.enable && (config.networking.applicationFirewall.enable == true);
 
   packages = repoLib.mihomo.mkPackages {
     inherit
@@ -26,8 +30,6 @@ let
     subscriptionUrlFile = config.sops.secrets.mihomo-subscription-url.path;
   };
 
-  firewallEnabled = cfg.tun.enable && (config.networking.applicationFirewall.enable == true);
-
   allowFirewall = lib.getExe (
     repoLib.mkNuCommand {
       inherit pkgs;
@@ -37,7 +39,15 @@ let
     }
   );
 
-  label = config.launchd.daemons.mihomo.serviceConfig.Label;
+  updateScript = pkgs.writeShellScript "mihomo-update" ''
+    set -euo pipefail
+
+    ${lib.getExe packages.update}
+
+    [[ -f ${esc repoLib.mihomo.updatedMarker} ]] || exit 0
+    /bin/launchctl kill SIGHUP ${esc "system/${label}"}
+    ${lib.getExe' pkgs.coreutils "rm"} -f ${esc repoLib.mihomo.updatedMarker}
+  '';
 in
 {
   # ------------------------------------------------------------------------------------------------
@@ -56,7 +66,7 @@ in
         # ------------------------------------------------------------------------------------------
         system.activationScripts.preActivation.text = lib.mkAfter ''
           install -dm0755 /var/lib
-          install -dm0700 ${lib.escapeShellArg repoLib.mihomo.stateDir}
+          install -dm0700 ${esc repoLib.mihomo.stateDir}
         '';
 
         # ------------------------------------------------------------------------------------------
@@ -97,7 +107,7 @@ in
         };
 
         launchd.daemons.mihomo-update = {
-          script = "${lib.getExe packages.update} && /bin/launchctl kill SIGHUP system/${label}";
+          command = "${updateScript}";
 
           serviceConfig = {
             StartCalendarInterval = [
