@@ -14,7 +14,7 @@
 }:
 
 let
-  inherit (pkgs.stdenv) isDarwin isLinux;
+  inherit (pkgs.stdenv.hostPlatform) isDarwin isLinux;
 
   cfg = config.hakula.cursor;
   agentsMcp = config.agents.resolved.mcp;
