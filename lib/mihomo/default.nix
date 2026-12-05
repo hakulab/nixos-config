@@ -24,6 +24,7 @@ let
     {
       cfg,
       corpHosts,
+      isDarwin,
       isWork,
     }:
     let
@@ -32,6 +33,10 @@ let
         "+.lan"
         "+.local"
         "+.arpa"
+      ];
+      directUpstreams = [
+        "https://doh.pub/dns-query"
+        "https://dns.alidns.com/dns-query"
       ];
     in
     {
@@ -78,7 +83,8 @@ let
       # --------------------------------------------------------------------------------------------
       tun = {
         enable = cfg.tun.enable;
-        stack = "gvisor";
+        # macOS utun with gvisor triggers UDP/QUIC parsing errors, so use the native stack.
+        stack = if isDarwin then "system" else "gvisor";
         auto-route = true;
         auto-detect-interface = true;
         mtu = 1500;
@@ -130,10 +136,9 @@ let
           "https://dns.google/dns-query#RULES"
           "https://cloudflare-dns.com/dns-query#RULES"
         ];
-        proxy-server-nameserver = [
-          "https://doh.pub/dns-query"
-          "https://dns.alidns.com/dns-query"
-        ];
+        direct-nameserver = directUpstreams;
+        direct-nameserver-follow-policy = true;
+        proxy-server-nameserver = directUpstreams;
 
         nameserver-policy =
           lib.genAttrs localDomains (_: "system")
@@ -207,6 +212,7 @@ in
       subscriptionUrlFile,
     }:
     let
+      inherit (pkgs.stdenv) isDarwin;
       isWork = hostType == "work";
 
       # --------------------------------------------------------------------------------------------
@@ -216,6 +222,7 @@ in
         inherit
           cfg
           corpHosts
+          isDarwin
           isWork
           ;
       };
