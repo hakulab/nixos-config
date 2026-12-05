@@ -118,10 +118,10 @@ in
     # ----------------------------------------------------------------------------------------------
     # Disk Optimization
     # ----------------------------------------------------------------------------------------------
-    services.journald.extraConfig = ''
-      SystemMaxUse=500M
-      MaxRetentionSec=14day
-    '';
+    services.journald.settings.Journal = {
+      SystemMaxUse = "500M";
+      MaxRetentionSec = "14day";
+    };
 
     # /tmp and /var/tmp age by ctime and mtime, and directories by birth time and mtime, since
     # read-only traversals (du, ripgrep, backup scans) renew atime. Replacing the stock tmp.conf

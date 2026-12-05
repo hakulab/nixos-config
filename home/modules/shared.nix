@@ -14,7 +14,7 @@
 }:
 
 let
-  inherit (pkgs.stdenv) isLinux;
+  inherit (pkgs.stdenv.hostPlatform) isLinux;
   tooling = repoLib.toolingFor pkgs;
 in
 {
@@ -87,7 +87,7 @@ in
       fontconfig
       git-cliff
       git-filter-repo
-      unstable.scc
+      scc
     ]
     ++ tooling.nix
     ++ tooling.secrets

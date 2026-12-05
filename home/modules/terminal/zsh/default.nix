@@ -12,7 +12,7 @@
 }:
 
 let
-  inherit (pkgs.stdenv) isDarwin isLinux;
+  inherit (pkgs.stdenv.hostPlatform) isDarwin isLinux;
 
   # ------------------------------------------------------------------------------------------------
   # Post-switch sync

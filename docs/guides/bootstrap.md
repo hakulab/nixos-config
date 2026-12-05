@@ -52,7 +52,7 @@ Install Nix with the Determinate Nix Installer, then bootstrap nix-darwin:
 
 ```bash
 curl -fsSL https://install.determinate.systems/nix | sh -s -- install
-sudo nix run nix-darwin/nix-darwin-26.05#darwin-rebuild -- switch --flake '.#macbook'
+sudo nix run nix-darwin/nix-darwin-26.11#darwin-rebuild -- switch --flake '.#macbook'
 ```
 
 ## Docker image

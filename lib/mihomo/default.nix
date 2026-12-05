@@ -212,7 +212,7 @@ in
       subscriptionUrlFile,
     }:
     let
-      inherit (pkgs.stdenv) isDarwin;
+      inherit (pkgs.stdenv.hostPlatform) isDarwin;
       isWork = hostType == "work";
 
       # --------------------------------------------------------------------------------------------
@@ -237,7 +237,7 @@ in
         runtimeInputs = [
           pkgs.coreutils
           pkgs.curl
-          pkgs.unstable.mihomo
+          pkgs.mihomo
         ];
 
         config = {
@@ -284,12 +284,12 @@ in
         name = "mihomo-start";
         script = ./start.nu;
         runtimeInputs = [
-          pkgs.unstable.mihomo
+          pkgs.mihomo
           updatePackage
         ];
         flags = {
           config-dir = stateDir;
-          external-ui = toString pkgs.unstable.metacubexd;
+          external-ui = toString pkgs.metacubexd;
         };
       };
 
@@ -313,7 +313,7 @@ in
         (lib.getExe startPackage)
       ];
 
-      bin = lib.getExe pkgs.unstable.mihomo;
+      bin = lib.getExe pkgs.mihomo;
       checkPort = lib.getExe checkPortPackage;
     };
 }

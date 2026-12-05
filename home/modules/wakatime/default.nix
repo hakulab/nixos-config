@@ -12,7 +12,7 @@
 }:
 
 let
-  inherit (pkgs.stdenv) isDarwin;
+  inherit (pkgs.stdenv.hostPlatform) isDarwin;
   inherit (pkgs) wakatime-cli;
   homeDir = config.home.homeDirectory;
 
