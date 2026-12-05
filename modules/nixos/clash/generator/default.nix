@@ -143,6 +143,7 @@ let
   mkHttpRuleProvider =
     {
       behavior,
+      format ? null,
       url,
       path,
     }:
@@ -150,7 +151,8 @@ let
       type = "http";
       inherit behavior url path;
       interval = 86400;
-    };
+    }
+    // lib.optionalAttrs (format != null) { inherit format; };
 
   mkClashRulesProvider =
     behavior: name:
@@ -179,6 +181,13 @@ let
         ++ fleetRules;
       };
 
+      CustomProxy = mkHttpRuleProvider {
+        behavior = "classical";
+        format = "text";
+        url = "https://clash.hakula.xyz/rules/custom-proxy.list";
+        path = "./ruleset/custom-proxy.list";
+      };
+
       Telemetry = mkHttpRuleProvider {
         behavior = "domain";
         url = "https://clash.hakula.xyz/rules/telemetry.yaml";
@@ -200,6 +209,7 @@ let
       "RULE-SET,Hakula,DIRECT,no-resolve"
       "RULE-SET,Telemetry,REJECT"
       "RULE-SET,Reject,REJECT"
+      "RULE-SET,CustomProxy,PROXY"
       "RULE-SET,iCloud,DIRECT"
       "RULE-SET,Apple,DIRECT"
       "RULE-SET,Google,PROXY"
