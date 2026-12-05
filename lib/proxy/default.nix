@@ -4,6 +4,7 @@
 
 {
   lib,
+  telemetry,
 }:
 
 let
@@ -70,6 +71,8 @@ in
     proxyVars
     renderNoProxy
     ;
+
+  rules = import ./rules.nix { inherit lib telemetry; };
 
   mkProxyOptions = name: {
     enable = lib.mkEnableOption "HTTP proxy for ${name}";

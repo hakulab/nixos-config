@@ -127,100 +127,17 @@ let
     };
 
   # ------------------------------------------------------------------------------------------------
-  # Rule helpers
-  # ------------------------------------------------------------------------------------------------
-  ipToCidr =
-    ip:
-    if lib.hasInfix "/" ip then
-      ip
-    else if lib.hasInfix ":" ip then
-      "${ip}/128"
-    else
-      "${ip}/32";
-
-  fleetRules = map (server: "IP-CIDR,${ipToCidr server.ip}") sortedServers;
-
-  mkHttpRuleProvider =
-    {
-      behavior,
-      format ? null,
-      url,
-      path,
-    }:
-    {
-      type = "http";
-      inherit behavior url path;
-      interval = 86400;
-    }
-    // lib.optionalAttrs (format != null) { inherit format; };
-
-  mkClashRulesProvider =
-    behavior: name:
-    mkHttpRuleProvider {
-      inherit behavior;
-      url = "https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/${name}.txt";
-      path = "./ruleset/${name}.yaml";
-    };
-
-  # ------------------------------------------------------------------------------------------------
   # Render config
   # ------------------------------------------------------------------------------------------------
+  mihomoRules = repoLib.proxy.rules.mkMihomoConfig { inherit servers; };
+
   renderConfig = {
     usersFile = config.sops.secrets.clash-users.path;
     outputDir = "/var/lib/clash-generator";
 
     levels = lib.genAttrs levels mkLevelConfig;
 
-    rule-providers = {
-      Hakula = {
-        type = "inline";
-        behavior = "classical";
-        payload = [
-          "DOMAIN-SUFFIX,hakula.xyz"
-        ]
-        ++ fleetRules;
-      };
-
-      CustomProxy = mkHttpRuleProvider {
-        behavior = "classical";
-        format = "text";
-        url = "https://clash.hakula.xyz/rules/custom-proxy.list";
-        path = "./ruleset/custom-proxy.list";
-      };
-
-      Telemetry = mkHttpRuleProvider {
-        behavior = "domain";
-        url = "https://clash.hakula.xyz/rules/telemetry.yaml";
-        path = "./ruleset/telemetry.yaml";
-      };
-
-      Reject = mkClashRulesProvider "domain" "reject";
-      iCloud = mkClashRulesProvider "domain" "icloud";
-      Apple = mkClashRulesProvider "domain" "apple";
-      Google = mkClashRulesProvider "domain" "google";
-      GFW = mkClashRulesProvider "domain" "gfw";
-      Proxy = mkClashRulesProvider "domain" "proxy";
-      Direct = mkClashRulesProvider "domain" "direct";
-      LAN = mkClashRulesProvider "ipcidr" "lancidr";
-      Telegram = mkClashRulesProvider "ipcidr" "telegramcidr";
-    };
-
-    rules = [
-      "RULE-SET,Hakula,DIRECT,no-resolve"
-      "RULE-SET,Telemetry,REJECT"
-      "RULE-SET,Reject,REJECT"
-      "RULE-SET,CustomProxy,PROXY"
-      "RULE-SET,iCloud,DIRECT"
-      "RULE-SET,Apple,DIRECT"
-      "RULE-SET,Google,PROXY"
-      "RULE-SET,GFW,PROXY"
-      "RULE-SET,Proxy,PROXY"
-      "RULE-SET,Direct,DIRECT"
-      "RULE-SET,LAN,DIRECT,no-resolve"
-      "RULE-SET,Telegram,PROXY,no-resolve"
-      "GEOIP,CN,DIRECT"
-      "MATCH,PROXY"
-    ];
+    inherit (mihomoRules) rule-providers rules;
   };
 in
 repoLib.mkNuCommand {
