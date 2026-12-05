@@ -83,7 +83,7 @@ let
       # --------------------------------------------------------------------------------------------
       tun = {
         enable = cfg.tun.enable;
-        # macOS utun with gvisor triggers userspace UDP/QUIC parsing errors; use the native stack.
+        # macOS utun with gvisor triggers UDP/QUIC parsing errors, so use the native stack.
         stack = if isDarwin then "system" else "gvisor";
         auto-route = true;
         auto-detect-interface = true;
