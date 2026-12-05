@@ -9,7 +9,7 @@
   inputs,
   repo,
   repoLib,
-  telemetryDomains,
+  domains,
   ...
 }:
 
@@ -28,7 +28,7 @@ let
       inherit pkgs;
       name = "update-telemetry-hosts";
       owner = "telemetry";
-      entries = repoLib.telemetry.hostsEntries telemetryDomains;
+      entries = repoLib.telemetry.hostsEntries domains.telemetry;
     }
   );
 in

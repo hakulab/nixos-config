@@ -33,13 +33,13 @@ A flake-based NixOS / nix-darwin / system-manager configuration. Every host regi
 │   ├── caches.nix                  # Binary cache URLs and public keys by name
 │   ├── corp-domain.nix             # Corp-internal domain
 │   ├── corp-hosts.nix              # Corp-internal hostnames and URLs
+│   ├── domains/                    # Domain rule lists (custom proxy, telemetry)
 │   ├── keys.nix                    # SSH public keys (users, servers, workstations, builder)
 │   ├── llm-models.nix              # Gateway model IDs, costs, and local defaults
 │   ├── platform-settings.nix       # Cross-platform locale, time zone, Nix, and GC settings
 │   ├── servers.nix                 # Server inventory (IP, port, provider, host keys, builders)
 │   ├── ssh.nix                     # SSH port shared by every sshd and client entry
-│   ├── system-manager-paths.nix    # PATH entries provisioned by system-manager activation
-│   └── telemetry-domains.nix       # Exact and wildcard suffix telemetry domains
+│   └── system-manager-paths.nix    # PATH entries provisioned by system-manager activation
 ├── lib/                            # Pure helpers and framework code
 │   ├── default.nix                 # Repository helper namespace exposed as repoLib
 │   ├── agents.nix                  # Conditional gateway profile default

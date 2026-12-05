@@ -7,7 +7,7 @@
   pkgs,
   lib,
   repoLib,
-  telemetryDomains,
+  domains,
   ...
 }:
 
@@ -25,8 +25,12 @@ let
   # ------------------------------------------------------------------------------------------------
   # Clash
   # ------------------------------------------------------------------------------------------------
+  customProxyRulesFile = pkgs.writeText "custom-proxy.list" (
+    lib.concatMapStrings (domain: "DOMAIN-SUFFIX,${domain}\n") domains.proxy
+  );
+
   telemetryRulesFile = yaml.generate "telemetry.yaml" {
-    payload = repoLib.telemetry.clashDomains telemetryDomains;
+    payload = repoLib.telemetry.clashDomains domains.telemetry;
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -279,6 +283,15 @@ in
             absolute_redirect off;
             access_log off;
           '';
+
+          locations."= /rules/custom-proxy.list" = {
+            alias = customProxyRulesFile;
+            extraConfig = ''
+              access_log /var/log/nginx/access.log main;
+              default_type "text/plain; charset=utf-8";
+              add_header Cache-Control 'public, max-age=3600, s-maxage=3600';
+            '';
+          };
 
           locations."= /rules/telemetry.yaml" = {
             alias = telemetryRulesFile;
