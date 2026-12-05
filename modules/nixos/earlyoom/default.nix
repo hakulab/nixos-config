@@ -143,10 +143,10 @@ in
     # their OOMScoreAdjust. Continue keeps a kernel kill inside one user unit, which matters most
     # for tmux's non-delegated scopes.
     systemd.services."user@".serviceConfig.OOMScoreAdjust = 0;
-    systemd.user.extraConfig = ''
-      DefaultOOMScoreAdjust=0
-      DefaultOOMPolicy=continue
-    '';
+    systemd.user.settings.Manager = {
+      DefaultOOMScoreAdjust = 0;
+      DefaultOOMPolicy = "continue";
+    };
 
     # ----------------------------------------------------------------------------------------------
     # earlyoom service

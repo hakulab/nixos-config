@@ -6,7 +6,6 @@
   config,
   pkgs,
   lib,
-  inputs,
   repoLib,
   ...
 }:
@@ -14,19 +13,14 @@
 let
   cfg = config.hakula.services.netdata;
 
-  netdataPkg = pkgs.unstable.netdata;
   yaml = pkgs.formats.yaml { };
 
   # Nixpkgs renames this plugin to .org for a wrapper that neither module creates.
   systemdUnitsPlugin = pkgs.linkFarm "netdata-systemd-units-plugin" {
-    "systemd-units.plugin" = "${netdataPkg}/libexec/netdata/plugins.d/systemd-units.plugin.org";
+    "systemd-units.plugin" = "${pkgs.netdata}/libexec/netdata/plugins.d/systemd-units.plugin.org";
   };
 in
 {
-  # The unstable package renames go.d.plugin, and only its matching module wraps it back.
-  disabledModules = [ "services/monitoring/netdata.nix" ];
-  imports = [ "${inputs.nixpkgs-unstable}/nixos/modules/services/monitoring/netdata.nix" ];
-
   # ------------------------------------------------------------------------------------------------
   # Module options
   # ------------------------------------------------------------------------------------------------
@@ -60,7 +54,6 @@ in
     # ----------------------------------------------------------------------------------------------
     services.netdata = {
       enable = true;
-      package = netdataPkg;
       python.enable = false;
 
       extraPluginPaths = [
@@ -183,9 +176,9 @@ in
 
       {
         path = [
-          netdataPkg
+          pkgs.netdata
         ];
-        environment.NETDATA_PREFIX = "${netdataPkg}";
+        environment.NETDATA_PREFIX = "${pkgs.netdata}";
       }
     ];
   };
