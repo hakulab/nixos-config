@@ -10,7 +10,6 @@
   repoLib,
   flakeConfigName,
   isDarwin,
-  isNixOS,
 }:
 
 let
@@ -76,13 +75,7 @@ let
   nixdCompletions =
     if flakePath != null && flakeConfigName != null then
       let
-        configAttr =
-          if isDarwin then
-            "darwinConfigurations"
-          else if isNixOS then
-            "nixosConfigurations"
-          else
-            "systemConfigs";
+        configAttr = if isDarwin then "darwinConfigurations" else "nixosConfigurations";
 
         flake = ''builtins.getFlake "${flakePath}"'';
         flakeConfig = "(${flake}).${configAttr}.${builtins.toJSON flakeConfigName}";
@@ -97,10 +90,8 @@ let
         // (
           if isDarwin then
             { darwin.expr = "${flakeConfig}.options"; }
-          else if isNixOS then
-            { nixos.expr = "${flakeConfig}.options"; }
           else
-            { system-manager.expr = "${flakeConfig}.options"; }
+            { nixos.expr = "${flakeConfig}.options"; }
         );
       }
     else

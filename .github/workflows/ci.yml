@@ -44,10 +44,6 @@ jobs:
             target: .#nixosConfigurations.wsl.config.system.build.toplevel
             cachix_pins:
               wakatime-cli-x86_64-linux: .#cachixPins.wsl.wakatime-cli
-          - id: wsl-non-nixos
-            name: wsl-non-nixos (x86_64-linux, System Manager)
-            runner: ubuntu-latest
-            target: .#systemConfigs.wsl-non-nixos
           - id: macos
             name: macbook (aarch64-darwin, macOS)
             runner: macos-latest

@@ -45,7 +45,6 @@ Place a file description inside the header banner after the title, and close it 
 
 ```bash
 nix build '.#nixosConfigurations.wsl.config.system.build.toplevel'
-nix build '.#systemConfigs.wsl-non-nixos'
 nix build '.#packages.x86_64-linux.devvm-docker'
 ```
 

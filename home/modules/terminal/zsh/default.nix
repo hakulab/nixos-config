@@ -7,9 +7,7 @@
   pkgs,
   lib,
   flakeConfigName,
-  isNixOS,
   platformSettings,
-  username,
   ...
 }:
 
@@ -44,33 +42,6 @@ let
   nixosNixrollScript = pkgs.writeShellScript "nixroll" ''
     set -euo pipefail
     ${nixosNixrollCommand}
-    ${postSwitchCommands}
-  '';
-
-  # ------------------------------------------------------------------------------------------------
-  # System Manager switch commands
-  # ------------------------------------------------------------------------------------------------
-  systemManagerProfile = "/nix/var/nix/profiles/system-manager-profiles/system-manager";
-  systemManagerHealthCheck = "system-manager-health-check sops-install-secrets.service home-manager-${username}.service";
-
-  systemManagerNixswScript = pkgs.writeShellScript "nixsw" ''
-    set -euo pipefail
-    system-manager switch \
-      --flake '.#${flakeConfigName}' \
-      --sudo
-
-    ${systemManagerHealthCheck}
-    ${postSwitchCommands}
-  '';
-
-  systemManagerNixrollScript = pkgs.writeShellScript "nixroll" ''
-    set -euo pipefail
-    sudo nix profile rollback --profile ${lib.escapeShellArg systemManagerProfile}
-    system-manager activate \
-      --sudo \
-      --store-path "$(readlink -f ${lib.escapeShellArg systemManagerProfile})"
-
-    ${systemManagerHealthCheck}
     ${postSwitchCommands}
   '';
 in
@@ -248,7 +219,7 @@ in
       zln = "zmv -L";
       reload = "exec zsh";
     }
-    // lib.optionalAttrs (isNixOS && flakeConfigName != null) {
+    // lib.optionalAttrs (isLinux && flakeConfigName != null) {
       # Aliases that target a flake attribute. Skipped on images like devvm that have no
       # nixosConfigurations entry to switch to.
       nixsw = if hasPostSwitchCommands then "${nixosNixswScript}" else "${nixosNixswCommand}";
@@ -256,15 +227,9 @@ in
       nixtest = "nh os test '.#${flakeConfigName}'";
       nixboot = "nh os boot '.#${flakeConfigName}'";
     }
-    // lib.optionalAttrs isNixOS {
+    // lib.optionalAttrs isLinux {
       # Nix aliases
       nixlist = "nixos-rebuild list-generations";
-    }
-    // lib.optionalAttrs (isLinux && !isNixOS) {
-      # Nix aliases
-      nixsw = "${systemManagerNixswScript}";
-      nixroll = "${systemManagerNixrollScript}";
-      nixlist = "sudo nix-env --list-generations --profile ${lib.escapeShellArg systemManagerProfile}";
     }
     // lib.optionalAttrs isDarwin {
       # Nix aliases
