@@ -47,6 +47,28 @@ in
         text = repoLib.tmux.editorShell;
       };
 
+      pruneStaleSettings = pkgs.writeShellApplication {
+        name = "zed-prune-stale-settings";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.jq
+        ];
+        text = ''
+          settings_file="${config.xdg.configHome}/zed/settings.json"
+          if [[ ! -f "$settings_file" ]]; then
+            exit 0
+          fi
+
+          tmp_file=$(mktemp "${config.xdg.configHome}/zed/.settings.json.XXXXXX")
+          trap 'rm -f "$tmp_file"' EXIT
+
+          jq \
+            'del(.terminal.shell.with_arguments, .languages.Markdown.formatter.external.arguments)' \
+            "$settings_file" >"$tmp_file"
+          mv "$tmp_file" "$settings_file"
+        '';
+      };
+
       # --------------------------------------------------------------------------------------------
       # Module imports
       # --------------------------------------------------------------------------------------------
@@ -74,6 +96,14 @@ in
         mutableUserKeymaps = true;
         inherit (settings) extensions userSettings userKeymaps;
       };
+
+      # Home Manager's mutableUserSettings deep-merges into settings.json and never removes keys
+      # that were previously managed and later dropped or restructured.
+      home.activation.zedPruneStaleSettings =
+        lib.hm.dag.entryBetween [ "zedSettingsActivation" ] [ "writeBoundary" ]
+          ''
+            run ${lib.getExe pruneStaleSettings}
+          '';
 
       # --------------------------------------------------------------------------------------------
       # Packages
