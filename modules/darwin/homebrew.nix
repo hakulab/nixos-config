@@ -52,12 +52,9 @@ in
     brews = [ ];
     casks = [
       "altserver"
-      "antigravity"
-      "chatgpt"
       "docker-desktop"
       "free-download-manager"
       "google-chrome"
-      "grok-build-app"
       "karabiner-elements"
       "keyclu"
       "latest"

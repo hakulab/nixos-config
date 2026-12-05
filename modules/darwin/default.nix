@@ -6,6 +6,7 @@
   config,
   pkgs,
   lib,
+  inputs,
   repoLib,
   servers,
   telemetryDomains,
@@ -33,6 +34,8 @@ let
 in
 {
   imports = [
+    inputs.agents-nix.darwinModules.default
+
     ./homebrew.nix
     ./system.nix
 
@@ -148,5 +151,17 @@ in
     environment.systemPackages = [
       pkgs.thaw
     ];
+
+    # ----------------------------------------------------------------------------------------------
+    # LLM Assistants
+    # ----------------------------------------------------------------------------------------------
+    agents = {
+      computerUse.enable = true;
+      desktopApps = {
+        antigravity.enable = true;
+        chatgpt.enable = true;
+        grokBuild.enable = true;
+      };
+    };
   };
 }
