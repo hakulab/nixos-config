@@ -282,7 +282,7 @@ in
         ];
         flags = {
           config-dir = stateDir;
-          external-ui = toString pkgs.metacubexd;
+          external-ui = toString pkgs.unstable.metacubexd;
         };
       };
 
