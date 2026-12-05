@@ -157,7 +157,10 @@ in
   modelCall = {
     enable = true;
     provider = "corp-gateway";
-    clientApiKeyFiles.prose-polish = secretPath prosePolishSecret;
+    clientApiKeyFiles = {
+      agy = secretPath prosePolishSecret;
+      prose-polish = secretPath prosePolishSecret;
+    };
   };
 
   inherit claudeProfileOverrides;
