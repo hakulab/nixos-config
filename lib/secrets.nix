@@ -46,6 +46,7 @@ let
     # ----------------------------------------------------------------------------------------------
     // bundle "corp.yaml" [
       "devvm/proxy-url"
+      "llm-assistants/corp-gateway/api-key/agy"
       "llm-assistants/corp-gateway/api-key/claude-code"
       "llm-assistants/corp-gateway/api-key/codex"
       "llm-assistants/corp-gateway/api-key/omp"
