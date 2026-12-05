@@ -57,7 +57,7 @@ in
       # --------------------------------------------------------------------------------------------
       mcp = import ./mcp.nix {
         inherit pkgs agentsMcp;
-        enabledServers = agentsMcp.computeEnabledServers cfg.mcp;
+        enabledServers = inputs.agents-nix.lib.mcp.computeEnabledServers cfg.mcp;
       };
 
       settings = import ./settings {
