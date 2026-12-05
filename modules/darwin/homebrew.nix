@@ -87,7 +87,6 @@ in
       "Keynote" = 409183694;
       "Numbers" = 409203825;
       "Pages" = 409201541;
-      "Steam Link" = 1246969117;
       "Userscripts" = 1463298887;
       "WeChat" = 836500024;
       "Windows App" = 1295203466;
