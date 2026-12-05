@@ -32,6 +32,7 @@ in
     ./netdata
     ./nginx
     ./nix-daemon-proxy
+    ./nix-gc
     ./peertube
     ./podman
     ./postgresql
@@ -43,7 +44,6 @@ in
     ../shared/base
     ../shared/cachix
     ../shared/nix-caches
-    ../shared/nix-gc
     ../shared/tailscale
     ../shared/user
     ../shared/user-secrets
