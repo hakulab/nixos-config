@@ -123,7 +123,8 @@ in
     networking.applicationFirewall = {
       enable = true;
       enableStealthMode = true;
-      allowSigned = false;
+      # Built-in signed macOS daemons (such as Continuity and iPhone Mirroring) require this.
+      allowSigned = true;
       allowSignedApp = false;
     };
 

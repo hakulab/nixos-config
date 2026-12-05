@@ -313,6 +313,7 @@ in
         (lib.getExe startPackage)
       ];
 
+      bin = lib.getExe pkgs.unstable.mihomo;
       checkPort = lib.getExe checkPortPackage;
     };
 }
