@@ -130,6 +130,8 @@ let
     "omp"
   ];
 
+  # Background `modelCall` clients that only call `corp-gateway` via hooks rather than using it as
+  # an interactive profile provider.
   modelCallClients = [
     "agy"
     "prose-polish"
