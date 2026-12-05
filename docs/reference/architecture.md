@@ -50,10 +50,11 @@ A flake-based NixOS / nix-darwin / system-manager configuration. Every host regi
 │   ├── packages.nix                # Base and font package groups for each package set
 │   ├── pre-commit.nix              # Shared devkit hook configuration
 │   ├── proxy.nix                   # Proxy options, wrappers, and environment scripts
+│   ├── proxy-rules.nix             # Unified Mihomo and Shadowrocket proxy rule definitions
 │   ├── secrets.nix                 # Secret catalog, declarations, and path helpers
 │   ├── ssh.nix                     # Builder and SSH configuration from server inventory
 │   ├── systemd.nix                 # Shared systemd hardening and restart policies
-│   ├── telemetry.nix               # Clash and /etc/hosts telemetry blocking helpers
+│   ├── telemetry.nix               # Classical rule and /etc/hosts telemetry blocking helpers
 │   ├── tooling.nix                 # Shared development tool groups
 │   ├── wrap-package.nix            # Package wrappers preserving upstream launcher identity
 │   ├── hosts/                      # Shared `/etc/hosts` updater script and Nix helper
