@@ -15,7 +15,6 @@ let
     home-manager
     nix-darwin
     sops-nix
-    system-manager
     ;
 
   # ------------------------------------------------------------------------------------------------
@@ -27,7 +26,6 @@ let
       hostName,
       hostType,
       isDesktop,
-      isNixOS,
       enableDevToolchains ? false,
     }:
     { config, ... }:
@@ -43,7 +41,6 @@ let
             hostName
             hostType
             isDesktop
-            isNixOS
             enableDevToolchains
             ;
           username = config.hakula.user.name;
@@ -92,7 +89,6 @@ let
           hostType
           isDesktop
           ;
-        isNixOS = true;
       }
       ++ [ hostModule ];
     };
@@ -117,7 +113,6 @@ let
             hostType
             ;
           isDesktop = false;
-          isNixOS = true;
         }
         ++ [
           disko.nixosModules.disko
@@ -180,46 +175,10 @@ let
             hostType
             ;
           isDesktop = true;
-          isNixOS = false;
           enableDevToolchains = true;
         })
         hostModule
       ];
-    };
-
-  # ------------------------------------------------------------------------------------------------
-  # System Manager (non-NixOS Linux)
-  # ------------------------------------------------------------------------------------------------
-  mkSystemManager =
-    {
-      flakeConfigName,
-      hostName,
-      hostType,
-      hostModule,
-    }:
-    system-manager.lib.makeSystemConfig {
-      modules = [
-        {
-          nixpkgs.hostPlatform = "x86_64-linux";
-        }
-        home-manager.nixosModules.home-manager
-        (mkHomeManagerConfig {
-          inherit
-            flakeConfigName
-            hostName
-            hostType
-            ;
-          isDesktop = true;
-          isNixOS = false;
-          enableDevToolchains = true;
-        })
-        ../modules/system-manager
-        hostModule
-      ];
-      inherit overlays;
-      specialArgs = commonSpecialArgs // {
-        inherit hostName hostType;
-      };
     };
 
   # ------------------------------------------------------------------------------------------------
@@ -260,7 +219,6 @@ in
     mkServer
     mkWSL
     mkDarwin
-    mkSystemManager
     mkDocker
     ;
 }

@@ -7,13 +7,12 @@
   lib,
   inputs,
   isDesktop,
-  isNixOS,
   username,
   ...
 }:
 
 let
-  inherit (pkgs.stdenv) isDarwin isLinux;
+  inherit (pkgs.stdenv) isDarwin;
 
   homeDir =
     if isDarwin then
@@ -57,11 +56,6 @@ in
   # XDG Base Directories
   # ------------------------------------------------------------------------------------------------
   xdg.enable = true;
-
-  # ------------------------------------------------------------------------------------------------
-  # Generic Linux Settings (for non-NixOS systems)
-  # ------------------------------------------------------------------------------------------------
-  targets.genericLinux.enable = isLinux && !isNixOS;
 
   # ------------------------------------------------------------------------------------------------
   # Home Manager Self-Management

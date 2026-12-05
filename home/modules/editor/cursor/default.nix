@@ -8,10 +8,8 @@
   lib,
   inputs,
   repoLib,
-  systemManagerPaths,
   flakeConfigName,
   isDesktop,
-  isNixOS,
   ...
 }:
 
@@ -69,7 +67,6 @@ in
           repoLib
           flakeConfigName
           isDarwin
-          isNixOS
           ;
       };
 
@@ -88,7 +85,6 @@ in
           pkgs
           lib
           repoLib
-          systemManagerPaths
           ;
         inherit (settings) machineSettingsJson;
         proxyCfg = config.agents.proxy;

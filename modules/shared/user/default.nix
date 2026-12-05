@@ -1,8 +1,8 @@
 # ==================================================================================================
 # Primary User
 # ==================================================================================================
-# Declares the user options shared by the NixOS, Darwin, and System Manager trees. Each tree wires
-# them into its own `users.users` definition.
+# Declares the user options shared by the NixOS and Darwin trees. Each tree wires them into its
+# own `users.users` definition.
 # ==================================================================================================
 
 {

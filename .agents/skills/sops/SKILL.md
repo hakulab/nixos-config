@@ -19,10 +19,10 @@ Register each secret in `lib/secrets.nix` (`catalog`):
 
 Declare and consume by layer:
 
-| Layer                           | Declaration                                           | Path lookup                       |
-| ------------------------------- | ----------------------------------------------------- | --------------------------------- |
-| NixOS / Darwin / system-manager | `repoLib.secrets.mkSecret`                            | `config.sops.secrets.<attr>.path` |
-| Home Manager                    | `hakula.secrets.required."<service>/<secret>" = { };` | `secretPath "<service>/<secret>"` |
+| Layer          | Declaration                                           | Path lookup                       |
+| -------------- | ----------------------------------------------------- | --------------------------------- |
+| NixOS / Darwin | `repoLib.secrets.mkSecret`                            | `config.sops.secrets.<attr>.path` |
+| Home Manager   | `hakula.secrets.required."<service>/<secret>" = { };` | `secretPath "<service>/<secret>"` |
 
 ```nix
 # System module (optional overrides: owner, group, mode, path, restartUnits, reloadUnits)
@@ -39,11 +39,11 @@ hakula.secrets.required."<service>/<secret>" = { };
 
 Rules and `age1...` recipients live in `.sops.yaml` (converted from SSH ed25519 keys in `data/keys.nix` via `ssh-to-age`):
 
-| Host class                                       | Runtime identity path           |
-| ------------------------------------------------ | ------------------------------- |
-| NixOS servers (`us-1`, `us-4`)                   | `/etc/ssh/ssh_host_ed25519_key` |
-| Workstations (`wsl`, `wsl-non-nixos`, `macbook`) | `~/.ssh/id_ed25519`             |
-| `devvm` container                                | `/root/.config/sops/identity`   |
+| Host class                      | Runtime identity path           |
+| ------------------------------- | ------------------------------- |
+| NixOS servers (`us-1`, `us-4`)  | `/etc/ssh/ssh_host_ed25519_key` |
+| Workstations (`wsl`, `macbook`) | `~/.ssh/id_ed25519`             |
+| `devvm` container               | `/root/.config/sops/identity`   |
 
 ## Commands
 

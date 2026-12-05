@@ -44,18 +44,6 @@ chmod 600 ~/.ssh/id_ed25519
 sudo nixos-rebuild switch --flake ~/nixos-config#wsl
 ```
 
-## Non-NixOS Linux (System Manager)
-
-`wsl-non-nixos` uses [system-manager](https://github.com/numtide/system-manager) to own the system profile, user shell integration, SOPS secret activation, and the Home Manager activation service.
-
-Install Nix with the Determinate Nix Installer, then bootstrap System Manager before the managed profile installs `system-manager` itself:
-
-```bash
-curl -fsSL https://install.determinate.systems/nix | sh -s -- install
-nix run '.#system-manager' -- switch --flake '.#wsl-non-nixos' --sudo
-system-manager-health-check sops-install-secrets.service home-manager-hakula.service
-```
-
 ## macOS
 
 `macbook` is a macOS workstation managed by [nix-darwin](https://github.com/LnL7/nix-darwin), including Homebrew cask installation.

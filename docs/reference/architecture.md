@@ -1,17 +1,16 @@
 # Architecture
 
-A flake-based NixOS / nix-darwin / system-manager configuration. Every host registers through one of the five `mk*` builders in `lib/builders.nix`.
+A flake-based NixOS / nix-darwin configuration. Every host registers through one of the four `mk*` builders in `lib/builders.nix`.
 
 ## Hosts
 
-| Output                               | Platform         | Role                                                |
-| ------------------------------------ | ---------------- | --------------------------------------------------- |
-| `nixosConfigurations.us-1`           | `x86_64-linux`   | NixOS server, CloudCone SC2                         |
-| `nixosConfigurations.us-4`           | `x86_64-linux`   | NixOS server, DMIT                                  |
-| `nixosConfigurations.wsl`            | `x86_64-linux`   | NixOS-WSL workstation                               |
-| `systemConfigs.wsl-non-nixos`        | `x86_64-linux`   | Non-NixOS WSL workstation managed by System Manager |
-| `darwinConfigurations.macbook`       | `aarch64-darwin` | macOS workstation with nix-darwin                   |
-| `packages.x86_64-linux.devvm-docker` | `x86_64-linux`   | NixOS Docker image for dev containers               |
+| Output                               | Platform         | Role                                  |
+| ------------------------------------ | ---------------- | ------------------------------------- |
+| `nixosConfigurations.us-1`           | `x86_64-linux`   | NixOS server, CloudCone SC2           |
+| `nixosConfigurations.us-4`           | `x86_64-linux`   | NixOS server, DMIT                    |
+| `nixosConfigurations.wsl`            | `x86_64-linux`   | NixOS-WSL workstation                 |
+| `darwinConfigurations.macbook`       | `aarch64-darwin` | macOS workstation with nix-darwin     |
+| `packages.x86_64-linux.devvm-docker` | `x86_64-linux`   | NixOS Docker image for dev containers |
 
 ## Layout
 
@@ -25,7 +24,7 @@ A flake-based NixOS / nix-darwin / system-manager configuration. Every host regi
 │   ├── servers/                    # NixOS servers (us-1, us-4), all personal
 │   ├── workstations/
 │   │   ├── personal/               # macbook (Darwin)
-│   │   └── work/                   # wsl (NixOS-WSL), wsl-non-nixos (System Manager)
+│   │   └── work/                   # wsl (NixOS-WSL)
 │   └── images/                     # Buildable images (devvm)
 ├── data/                           # Static configuration and inventory
 │   ├── default.nix                 # Index of shared data sets passed as special args
@@ -38,8 +37,7 @@ A flake-based NixOS / nix-darwin / system-manager configuration. Every host regi
 │   ├── llm-models.nix              # Gateway model IDs, costs, and local defaults
 │   ├── platform-settings.nix       # Cross-platform locale, time zone, Nix, and GC settings
 │   ├── servers.nix                 # Server inventory (IP, port, provider, host keys, builders)
-│   ├── ssh.nix                     # SSH port shared by every sshd and client entry
-│   └── system-manager-paths.nix    # PATH entries provisioned by system-manager activation
+│   └── ssh.nix                     # SSH port shared by every sshd and client entry
 ├── lib/                            # Pure helpers and framework code
 │   ├── default.nix                 # Repository helper namespace exposed as repoLib
 │   ├── agents.nix                  # Conditional gateway profile default
@@ -65,8 +63,7 @@ A flake-based NixOS / nix-darwin / system-manager configuration. Every host regi
 ├── modules/
 │   ├── darwin/                     # macOS-specific modules
 │   ├── nixos/                      # NixOS service modules (most carry an `enable` option)
-│   ├── shared/                     # Modules imported by more than one tree
-│   └── system-manager/             # System Manager activation, sops-nix port
+│   └── shared/                     # Modules imported by more than one tree
 ├── home/
 │   ├── hakula.nix                  # Home Manager entry point
 │   └── modules/                    # Home Manager modules (incl. `wsl.nix` workstation bundle)

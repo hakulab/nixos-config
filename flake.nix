@@ -33,11 +33,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    system-manager = {
-      url = "github:numtide/system-manager/release-26.05";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     # ----------------------------------------------------------------------------------------------
     # Deployment and secrets
     # ----------------------------------------------------------------------------------------------
@@ -203,7 +198,6 @@
         mkServer
         mkWSL
         mkDarwin
-        mkSystemManager
         mkDocker
         ;
     in
@@ -278,23 +272,9 @@
       };
 
       # --------------------------------------------------------------------------------------------
-      # System Manager Configurations (non-NixOS Linux)
-      # --------------------------------------------------------------------------------------------
-      systemConfigs = {
-        wsl-non-nixos = mkSystemManager {
-          flakeConfigName = "wsl-non-nixos";
-          hostName = "wsl-non-nixos";
-          hostType = "work";
-          hostModule = ./hosts/workstations/work/wsl-non-nixos;
-        };
-      };
-
-      # --------------------------------------------------------------------------------------------
       # Packages
       # --------------------------------------------------------------------------------------------
       packages = {
-        x86_64-linux.system-manager = (pkgsFor "x86_64-linux").system-manager;
-
         x86_64-linux.devvm-docker = mkDocker {
           flakeConfigName = null;
           hostName = "devvm";
