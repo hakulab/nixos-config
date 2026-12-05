@@ -15,7 +15,7 @@ let
 
   yaml = pkgs.formats.yaml { };
 
-  # Nixpkgs renames this plugin to .org for a wrapper that neither module creates.
+  # Nixpkgs renames this plugin to .org for a wrapper that the module does not create.
   systemdUnitsPlugin = pkgs.linkFarm "netdata-systemd-units-plugin" {
     "systemd-units.plugin" = "${pkgs.netdata}/libexec/netdata/plugins.d/systemd-units.plugin.org";
   };
