@@ -8,6 +8,7 @@
   lib,
   repoLib,
   domains,
+  servers,
   ...
 }:
 
@@ -20,18 +21,25 @@ let
     ;
 
   cfg = config.hakula.services.nginx;
-  yaml = pkgs.formats.yaml { };
 
   # ------------------------------------------------------------------------------------------------
   # Clash
   # ------------------------------------------------------------------------------------------------
-  customProxyRulesFile = pkgs.writeText "custom-proxy.list" (
-    lib.concatMapStrings (domain: "DOMAIN-SUFFIX,${domain}\n") domains.proxy
-  );
-
-  telemetryRulesFile = yaml.generate "telemetry.yaml" {
-    payload = repoLib.telemetry.clashDomains domains.telemetry;
+  hostedRuleFiles = repoLib.proxyRules.mkHostedFiles {
+    inherit pkgs domains servers;
   };
+
+  hostedRuleLocations = lib.mapAttrs' (
+    name: file:
+    lib.nameValuePair "= /rules/${name}" {
+      alias = file;
+      extraConfig = ''
+        access_log /var/log/nginx/access.log main;
+        default_type "text/plain; charset=utf-8";
+        add_header Cache-Control 'public, max-age=3600, s-maxage=3600';
+      '';
+    }
+  ) hostedRuleFiles;
 
   # ------------------------------------------------------------------------------------------------
   # Cloudflare
@@ -284,35 +292,19 @@ in
             access_log off;
           '';
 
-          locations."= /rules/custom-proxy.list" = {
-            alias = customProxyRulesFile;
-            extraConfig = ''
-              access_log /var/log/nginx/access.log main;
-              default_type "text/plain; charset=utf-8";
-              add_header Cache-Control 'public, max-age=3600, s-maxage=3600';
-            '';
-          };
+          locations = hostedRuleLocations // {
+            "/" = {
+              alias = "/var/lib/clash-generator/";
+              extraConfig = ''
+                default_type application/x-yaml;
+                add_header Content-Disposition 'attachment; filename="clash.yaml"';
+                ${noCacheExtraConfig}
+              '';
+            };
 
-          locations."= /rules/telemetry.yaml" = {
-            alias = telemetryRulesFile;
-            extraConfig = ''
-              access_log /var/log/nginx/access.log main;
-              default_type "text/yaml; charset=utf-8";
-              add_header Cache-Control 'public, max-age=3600, s-maxage=3600';
-            '';
-          };
-
-          locations."/" = {
-            alias = "/var/lib/clash-generator/";
-            extraConfig = ''
-              default_type application/x-yaml;
-              add_header Content-Disposition 'attachment; filename="clash.yaml"';
-              ${noCacheExtraConfig}
-            '';
-          };
-
-          locations."= /" = {
-            return = "404";
+            "= /" = {
+              return = "404";
+            };
           };
         }
       );
