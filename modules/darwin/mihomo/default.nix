@@ -26,14 +26,14 @@ let
     subscriptionUrlFile = config.sops.secrets.mihomo-subscription-url.path;
   };
 
-  mihomoBin = lib.getExe pkgs.unstable.mihomo;
+  firewallEnabled = cfg.tun.enable && (config.networking.applicationFirewall.enable == true);
 
   allowFirewall = lib.getExe (
     repoLib.mkNuCommand {
       inherit pkgs;
       name = "mihomo-allow-firewall";
       script = ./allow-firewall.nu;
-      flags.mihomo-bin = mihomoBin;
+      flags.mihomo-bin = packages.bin;
     }
   );
 
@@ -48,73 +48,78 @@ in
   # ------------------------------------------------------------------------------------------------
   # Module config
   # ------------------------------------------------------------------------------------------------
-  config = lib.mkIf cfg.enable {
-    # ----------------------------------------------------------------------------------------------
-    # Directory management
-    # ----------------------------------------------------------------------------------------------
-    system.activationScripts.preActivation.text = lib.mkAfter ''
-      install -dm0755 /var/lib
-      install -dm0700 ${lib.escapeShellArg repoLib.mihomo.stateDir}
-    '';
+  config = lib.mkIf cfg.enable (
+    lib.mkMerge [
+      {
+        # ------------------------------------------------------------------------------------------
+        # Directory management
+        # ------------------------------------------------------------------------------------------
+        system.activationScripts.preActivation.text = lib.mkAfter ''
+          install -dm0755 /var/lib
+          install -dm0700 ${lib.escapeShellArg repoLib.mihomo.stateDir}
+        '';
 
-    # ----------------------------------------------------------------------------------------------
-    # Secrets
-    # ----------------------------------------------------------------------------------------------
-    sops.secrets.mihomo-secret = repoLib.secrets.mkSecret {
-      name = "mihomo/secret";
-      group = "wheel";
-    };
+        # ------------------------------------------------------------------------------------------
+        # Secrets
+        # ------------------------------------------------------------------------------------------
+        sops.secrets.mihomo-secret = repoLib.secrets.mkSecret {
+          name = "mihomo/secret";
+          group = "wheel";
+        };
 
-    sops.secrets.mihomo-subscription-url = repoLib.secrets.mkSecret {
-      name = "mihomo/subscription-url";
-      group = "wheel";
-    };
+        sops.secrets.mihomo-subscription-url = repoLib.secrets.mkSecret {
+          name = "mihomo/subscription-url";
+          group = "wheel";
+        };
 
-    # ----------------------------------------------------------------------------------------------
-    # Networking
-    # ----------------------------------------------------------------------------------------------
-    networking.dns = lib.mkIf cfg.tun.enable [
-      "223.5.5.5"
-      "119.29.29.29"
-    ];
-
-    # System TUN redirects flows to a local BSD socket listener inside the unsigned Nix store
-    # binary, so the macOS Application Firewall must allow it explicitly.
-    system.activationScripts.postActivation.text = lib.mkIf (
-      cfg.tun.enable && config.networking.applicationFirewall.enable
-    ) (lib.mkAfter "${allowFirewall}\n");
-
-    # ----------------------------------------------------------------------------------------------
-    # Launchd daemons
-    # ----------------------------------------------------------------------------------------------
-    launchd.daemons.mihomo = {
-      command = lib.escapeShellArgs packages.startCommand;
-
-      serviceConfig = {
-        RunAtLoad = true;
-        KeepAlive = true;
-        ThrottleInterval = 30;
-        Umask = 63;
-        StandardOutPath = "/var/log/mihomo.log";
-        StandardErrorPath = "/var/log/mihomo.log";
-      };
-    };
-
-    launchd.daemons.mihomo-update = {
-      script = "${lib.getExe packages.update} && /bin/launchctl kill SIGHUP system/${label}";
-
-      serviceConfig = {
-        StartCalendarInterval = [
-          {
-            Hour = 4;
-            Minute = 0;
-          }
+        # ------------------------------------------------------------------------------------------
+        # Networking
+        # ------------------------------------------------------------------------------------------
+        networking.dns = lib.mkIf cfg.tun.enable [
+          "223.5.5.5"
+          "119.29.29.29"
         ];
 
-        Umask = 63;
-        StandardOutPath = "/var/log/mihomo-update.log";
-        StandardErrorPath = "/var/log/mihomo-update.log";
-      };
-    };
-  };
+        # ------------------------------------------------------------------------------------------
+        # Launchd daemons
+        # ------------------------------------------------------------------------------------------
+        launchd.daemons.mihomo = {
+          command = lib.escapeShellArgs packages.startCommand;
+
+          serviceConfig = {
+            RunAtLoad = true;
+            KeepAlive = true;
+            ThrottleInterval = 30;
+            Umask = 63;
+            StandardOutPath = "/var/log/mihomo.log";
+            StandardErrorPath = "/var/log/mihomo.log";
+          };
+        };
+
+        launchd.daemons.mihomo-update = {
+          script = "${lib.getExe packages.update} && /bin/launchctl kill SIGHUP system/${label}";
+
+          serviceConfig = {
+            StartCalendarInterval = [
+              {
+                Hour = 4;
+                Minute = 0;
+              }
+            ];
+
+            Umask = 63;
+            StandardOutPath = "/var/log/mihomo-update.log";
+            StandardErrorPath = "/var/log/mihomo-update.log";
+          };
+        };
+      }
+
+      # System TUN redirects flows to a local BSD socket listener inside the unsigned Nix store
+      # binary, so allow it before launchd starts and prune stale store entries afterward.
+      (lib.mkIf firewallEnabled {
+        system.activationScripts.preActivation.text = lib.mkAfter "${allowFirewall} allow\n";
+        system.activationScripts.postActivation.text = lib.mkAfter "${allowFirewall} prune\n";
+      })
+    ]
+  );
 }
