@@ -45,8 +45,6 @@ in
         IdentityFile = "${homeDir}/.ssh/id_ed25519";
         ProxyCommand = "tailscale nc %h %p";
         ForwardAgent = true;
-        ForwardX11 = true;
-        ForwardX11Trusted = true;
       };
 
       "Hakula-Work" = {
