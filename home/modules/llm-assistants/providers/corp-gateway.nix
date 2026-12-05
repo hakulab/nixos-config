@@ -15,7 +15,6 @@ let
   caSecret = "llm-assistants/corp-gateway/cachain.crt";
   portalTokenSecret = "llm-assistants/corp-gateway/portal-token";
   tokenSecretFor = client: "llm-assistants/corp-gateway/api-key/${client}";
-  prosePolishSecret = tokenSecretFor "prose-polish";
 
   # The gateway injects its MCP tools into every model request unless this header names the clients
   # to keep. Naming none keeps the tools on the MCP server, and OMP drops empty header values, so
@@ -130,6 +129,11 @@ let
     "codex"
     "omp"
   ];
+
+  modelCallClients = [
+    "agy"
+    "prose-polish"
+  ];
 in
 {
   providers.corp-gateway = {
@@ -157,10 +161,7 @@ in
   modelCall = {
     enable = true;
     provider = "corp-gateway";
-    clientApiKeyFiles = {
-      agy = secretPath prosePolishSecret;
-      prose-polish = secretPath prosePolishSecret;
-    };
+    clientApiKeyFiles = lib.genAttrs modelCallClients (client: secretPath (tokenSecretFor client));
   };
 
   inherit claudeProfileOverrides;
@@ -195,8 +196,7 @@ in
     }
   ];
 
-  requiredSecrets = map tokenSecretFor providerClients ++ [
-    prosePolishSecret
+  requiredSecrets = map tokenSecretFor (providerClients ++ modelCallClients) ++ [
     caSecret
     portalTokenSecret
   ];
