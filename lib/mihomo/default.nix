@@ -16,6 +16,7 @@ let
   # A nonstandard port reduces exposure to common browser fingerprinting probes.
   controllerPort = 59386;
   stateDir = "/var/lib/mihomo";
+  updatedMarker = "${stateDir}/.updated";
 
   # ------------------------------------------------------------------------------------------------
   # Base config
@@ -24,7 +25,6 @@ let
     {
       cfg,
       corpHosts,
-      isDarwin,
       isWork,
     }:
     let
@@ -83,8 +83,7 @@ let
       # --------------------------------------------------------------------------------------------
       tun = {
         enable = cfg.tun.enable;
-        # macOS utun with gvisor triggers UDP/QUIC parsing errors, so use the native stack.
-        stack = if isDarwin then "system" else "gvisor";
+        stack = "gvisor";
         auto-route = true;
         auto-detect-interface = true;
         mtu = 1500;
@@ -189,6 +188,7 @@ in
     mixedPort
     controllerPort
     stateDir
+    updatedMarker
     ;
 
   # ------------------------------------------------------------------------------------------------
@@ -212,7 +212,6 @@ in
       subscriptionUrlFile,
     }:
     let
-      inherit (pkgs.stdenv) isDarwin;
       isWork = hostType == "work";
 
       # --------------------------------------------------------------------------------------------
@@ -222,7 +221,6 @@ in
         inherit
           cfg
           corpHosts
-          isDarwin
           isWork
           ;
       };

@@ -13,8 +13,9 @@
 }:
 
 let
-  cfg = config.hakula.services.mihomo;
+  esc = lib.escapeShellArg;
 
+  cfg = config.hakula.services.mihomo;
   systemctl = "${config.systemd.package}/bin/systemctl";
 
   packages = repoLib.mihomo.mkPackages {
@@ -27,6 +28,14 @@ let
     secretFile = config.sops.secrets.mihomo-secret.path;
     subscriptionUrlFile = config.sops.secrets.mihomo-subscription-url.path;
   };
+
+  reloadIfUpdated = pkgs.writeShellScript "mihomo-reload-if-updated" ''
+    set -euo pipefail
+
+    [[ -f ${esc repoLib.mihomo.updatedMarker} ]] || exit 0
+    ${systemctl} try-reload-or-restart mihomo.service
+    ${lib.getExe' pkgs.coreutils "rm"} -f ${esc repoLib.mihomo.updatedMarker}
+  '';
 
   hardening = repoLib.systemd.hardening // {
     User = "mihomo";
@@ -113,7 +122,7 @@ in
       serviceConfig = updateHardening // {
         Type = "oneshot";
         ExecStart = lib.getExe packages.update;
-        ExecStartPost = "+${systemctl} try-reload-or-restart mihomo.service";
+        ExecStartPost = "+${reloadIfUpdated}";
       };
     };
 
