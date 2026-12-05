@@ -26,6 +26,17 @@ let
     subscriptionUrlFile = config.sops.secrets.mihomo-subscription-url.path;
   };
 
+  mihomoBin = lib.getExe pkgs.unstable.mihomo;
+
+  allowFirewall = lib.getExe (
+    repoLib.mkNuCommand {
+      inherit pkgs;
+      name = "mihomo-allow-firewall";
+      script = ./allow-firewall.nu;
+      flags.mihomo-bin = mihomoBin;
+    }
+  );
+
   label = config.launchd.daemons.mihomo.serviceConfig.Label;
 in
 {
@@ -66,6 +77,12 @@ in
       "223.5.5.5"
       "119.29.29.29"
     ];
+
+    # System TUN redirects flows to a local BSD socket listener inside the unsigned Nix store
+    # binary, so the macOS Application Firewall must allow it explicitly.
+    system.activationScripts.postActivation.text = lib.mkIf (
+      cfg.tun.enable && config.networking.applicationFirewall.enable
+    ) (lib.mkAfter "${allowFirewall}\n");
 
     # ----------------------------------------------------------------------------------------------
     # Launchd daemons

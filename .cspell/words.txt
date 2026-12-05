@@ -304,6 +304,7 @@ sigsys
 smol
 snmp
 socat
+socketfilterfw
 spack
 specialfs
 statix
