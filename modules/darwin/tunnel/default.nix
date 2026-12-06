@@ -133,7 +133,7 @@ in
         ProgramArguments = [ "${relayScript}" ];
         RunAtLoad = true;
         KeepAlive.SuccessfulExit = false;
-        ProcessType = "Background";
+        ProcessType = "Standard";
         ThrottleInterval = 30;
         StandardOutPath = "/var/log/tunnel.log";
         StandardErrorPath = "/var/log/tunnel.log";
@@ -156,7 +156,7 @@ in
             ProgramArguments = [ "${tunnelScript}" ];
             RunAtLoad = true;
             KeepAlive.SuccessfulExit = false;
-            ProcessType = "Background";
+            ProcessType = "Standard";
             ThrottleInterval = 30;
             StandardOutPath = "${homeDir}/Library/Logs/tunnel.log";
             StandardErrorPath = "${homeDir}/Library/Logs/tunnel.log";
