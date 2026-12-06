@@ -29,7 +29,7 @@ in
 
     image = lib.mkOption {
       type = lib.types.str;
-      default = "ghcr.io/umami-software/umami:3.5.0";
+      default = "ghcr.io/umami-software/umami:3.5.1";
       description = "Docker image for Umami";
     };
 
