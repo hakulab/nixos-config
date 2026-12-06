@@ -14,9 +14,9 @@
       "--inline-info"
     ];
 
-    fileWidgetCommand = "fd --type f --hidden --follow --exclude .git";
-    changeDirWidgetCommand = "fd --type d --hidden --follow --exclude .git";
-    historyWidgetOptions = [
+    fileWidget.command = "fd --type f --hidden --follow --exclude .git";
+    changeDirWidget.command = "fd --type d --hidden --follow --exclude .git";
+    historyWidget.options = [
       "--sort"
       "--exact"
     ];

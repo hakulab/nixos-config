@@ -41,7 +41,6 @@
     # Custom packages
     # ----------------------------------------------------------------------------------------------
     cloudreve = final.callPackage ../packages/cloudreve { };
-    direnv = final.unstable.direnv;
     nushell = final.unstable.nushell;
     peertube = final.callPackage ../packages/peertube { };
     peertube-runner = final.callPackage ../packages/peertube/runner.nix { };

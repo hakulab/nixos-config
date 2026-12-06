@@ -23,8 +23,22 @@ let
     esac
     exec ${lib.getExe pkgs.mas} "$@"
   '';
+  masBinDir = lib.makeBinPath [ pkgs.mas ];
+  rawBrewBundleCmd = config.homebrew.onActivation.brewBundleCmd { onlyCheck = false; };
+  brewBundleCmd =
+    builtins.replaceStrings [ masBinDir ] [ (lib.makeBinPath [ masInstallOnly ]) ]
+      rawBrewBundleCmd;
 in
 {
+  assertions = [
+    {
+      assertion = lib.hasInfix (builtins.unsafeDiscardStringContext masBinDir) (
+        builtins.unsafeDiscardStringContext rawBrewBundleCmd
+      );
+      message = "homebrew.onActivation.brewBundleCmd must include pkgs.mas in PATH for the mas wrapper override.";
+    }
+  ];
+
   # ------------------------------------------------------------------------------------------------
   # Homebrew configuration
   # ------------------------------------------------------------------------------------------------
@@ -102,12 +116,7 @@ in
   # ------------------------------------------------------------------------------------------------
   system.activationScripts.homebrew.text = lib.mkForce ''
     run_homebrew_bundle() {
-      PATH=${esc "${config.homebrew.prefix}/bin:${lib.makeBinPath [ masInstallOnly ]}"}:"$PATH" \
-        sudo \
-          --preserve-env=PATH \
-          --user=${esc config.homebrew.user} \
-          --set-home \
-          env ${config.homebrew.onActivation.brewBundleCmd}
+      ${brewBundleCmd}
     }
 
     echo >&2 "Homebrew bundle..."
