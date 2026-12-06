@@ -1,10 +1,8 @@
-acpx
 actimeo
 aipopup
 algif
 alnum
 alsa
-anthropics
 aone
 archiver
 ariang
@@ -267,7 +265,6 @@ pytest
 qdisc
 quic
 qwen
-raine
 raku
 rawio
 rclone
@@ -375,6 +372,5 @@ xtls
 xtype
 xver
 yzhang
-zereight
 zstd
 zstyle

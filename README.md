@@ -17,14 +17,12 @@ Run `nixsw` from the repository root to apply the local configuration, and `nixd
 | [Bootstrap]                | First-time installation and Docker image builds |
 | [Deployment]               | Applying configurations and deploying servers   |
 | [Architecture]             | Supported hosts and repository layout           |
-| [Agent company]            | Parallel project teams and agent delegation     |
 | [Secrets]                  | Managing encrypted credentials                  |
 | [Contributor instructions] | Conventions and verification for changes        |
 
 [Bootstrap]: docs/guides/bootstrap.md
 [Deployment]: docs/guides/deployment.md
 [Architecture]: docs/reference/architecture.md
-[Agent company]: docs/reference/agent-company.md
 [Secrets]: .agents/skills/sops/SKILL.md
 [Contributor instructions]: AGENTS.md
 
