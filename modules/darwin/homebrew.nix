@@ -35,7 +35,7 @@ in
       assertion = lib.hasInfix (builtins.unsafeDiscardStringContext masBinDir) (
         builtins.unsafeDiscardStringContext rawBrewBundleCmd
       );
-      message = "homebrew.onActivation.brewBundleCmd no longer puts pkgs.mas in PATH. Update the mas wrapper override.";
+      message = "homebrew.onActivation.brewBundleCmd must include pkgs.mas in PATH for the mas wrapper override.";
     }
   ];
 
