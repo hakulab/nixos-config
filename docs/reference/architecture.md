@@ -47,17 +47,17 @@ A flake-based NixOS / nix-darwin configuration. Every host registers through one
 │   ├── overlays.nix                # nixpkgs overlay (channels, CLIs, toolchains, custom packages)
 │   ├── packages.nix                # Base and font package groups for each package set
 │   ├── pre-commit.nix              # Shared devkit hook configuration
-│   ├── proxy.nix                   # Proxy options, wrappers, and environment scripts
 │   ├── secrets.nix                 # Secret catalog, declarations, and path helpers
 │   ├── ssh.nix                     # Builder and SSH configuration from server inventory
 │   ├── systemd.nix                 # Shared systemd hardening and restart policies
-│   ├── telemetry.nix               # Clash and /etc/hosts telemetry blocking helpers
+│   ├── telemetry.nix               # Classical rule and /etc/hosts telemetry blocking helpers
 │   ├── tooling.nix                 # Shared development tool groups
 │   ├── wrap-package.nix            # Package wrappers preserving upstream launcher identity
 │   ├── hosts/                      # Shared `/etc/hosts` updater script and Nix helper
 │   ├── mihomo/                     # Shared mihomo settings, update / start / port-check commands
 │   ├── nu/                         # Shared Nushell modules (`*.nu`) and test helpers (`*.testlib.nu`)
 │   ├── nu-command/                 # Nushell command adapter over devkit
+│   ├── proxy/                      # Proxy options, wrappers, environment scripts, and rule definitions
 │   ├── tmux/                       # Shared tmux launcher for editors
 │   └── wsl/                        # Windows interop helpers (windows-interop.nu)
 ├── modules/

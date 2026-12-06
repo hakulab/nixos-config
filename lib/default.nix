@@ -27,7 +27,8 @@ let
   };
 
   mkNuCommand = import ./nu-command { inherit lib devkit nuModules; };
-  proxy = import ./proxy.nix { inherit lib; };
+  telemetry = import ./telemetry.nix { inherit lib; };
+  proxy = import ./proxy { inherit lib telemetry; };
   wrapPackage = import ./wrap-package.nix { inherit lib; };
 in
 {
@@ -36,6 +37,7 @@ in
     mkNuCommand
     nuTestLib
     proxy
+    telemetry
     wrapPackage
     ;
 
@@ -47,7 +49,6 @@ in
   secrets = import ./secrets.nix { inherit lib; };
   ssh = import ./ssh.nix { inherit lib; };
   systemd = import ./systemd.nix { inherit lib; };
-  telemetry = import ./telemetry.nix { inherit lib; };
   tmux = import ./tmux;
   toolingFor = pkgs: import ./tooling.nix { inherit pkgs; };
   wsl = import ./wsl { inherit lib; };
