@@ -13,6 +13,7 @@ def main [
 ] {
   let config = (open $config)
   let target_file = ($config.configDir | path join "config.yaml")
+  let marker_file = ($config.configDir | path join ".updated")
 
   # The subscription fetch must not loop through mihomo itself, which is either down during initial
   # start or about to be replaced.
@@ -77,12 +78,23 @@ def main [
       error make {msg: $"mihomo rejected the merged config: ($detail)"}
     }
 
+    if (
+      ($target_file | path exists)
+      and ((open --raw $target_file | into binary) == (open --raw $staging_file | into binary))
+    ) {
+      rm --force $staging_file
+      rm --force $marker_file
+      print "Mihomo config unchanged, skipping update"
+      return
+    }
+
     if ($target_file | path exists) {
       print $"Backing up existing config to ($target_file).bak"
       ^cp $target_file $"($target_file).bak"
     }
 
     ^mv --force $staging_file $target_file
+    "" | save --force $marker_file
   } catch {|error|
     rm --force $staging_file
     error make $error
