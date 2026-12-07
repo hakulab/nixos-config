@@ -64,6 +64,9 @@ in
   # ------------------------------------------------------------------------------------------------
   networking.firewall.enable = false;
 
+  # WSL manages /etc/resolv.conf via generateResolvConf, so keep Tailscale from rewriting it.
+  services.tailscale.extraSetFlags = lib.mkAfter [ "--accept-dns=false" ];
+
   # WSL regenerates /etc/hosts at distro start, so apply managed entries on activation and boot.
   system.activationScripts.telemetryHosts.text = "${updateTelemetryHosts}\n";
 
