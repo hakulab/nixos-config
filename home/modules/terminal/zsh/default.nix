@@ -233,7 +233,7 @@ in
     }
     // lib.optionalAttrs isDarwin {
       # Nix aliases
-      nixsw = "nh darwin switch --show-activation-logs '.#${flakeConfigName}'";
+      nixsw = "nh darwin switch '.#${flakeConfigName}'";
       nixroll = "sudo darwin-rebuild switch --rollback";
       nixlist = "sudo darwin-rebuild --list-generations";
 
