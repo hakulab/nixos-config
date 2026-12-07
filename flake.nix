@@ -29,7 +29,7 @@
     };
 
     nixos-wsl = {
-      url = "github:nix-community/NixOS-WSL";
+      url = "github:nix-community/NixOS-WSL/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
