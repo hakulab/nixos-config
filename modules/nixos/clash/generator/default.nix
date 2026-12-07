@@ -86,6 +86,7 @@ let
         servername = sniHost;
         reality-opts = {
           public-key = "bHzc9AjLZiUGoZBGvDmo7XBcewkh9Vqukvzb8CTBnVQ";
+          support-x25519mlkem768 = true;
         };
         client-fingerprint = "chrome";
       }

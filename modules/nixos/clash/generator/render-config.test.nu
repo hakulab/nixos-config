@@ -15,6 +15,7 @@ const ALPHA_REALITY = {
   server: "alpha.example.com"
   reality-opts: {
     public-key: "pub-alpha"
+    support-x25519mlkem768: true
   }
 }
 
@@ -28,6 +29,7 @@ const BETA_REALITY = {
   server: "beta.example.com"
   reality-opts: {
     public-key: "pub-beta"
+    support-x25519mlkem768: true
   }
 }
 

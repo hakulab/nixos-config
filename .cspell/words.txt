@@ -185,6 +185,7 @@ metacubexd
 mihomo
 mkcd
 mkhl
+mlkem
 msdos
 msftconnecttest
 msftncsi
