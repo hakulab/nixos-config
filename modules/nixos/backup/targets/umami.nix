@@ -77,6 +77,7 @@ in
 
       prepareCommand = ''
         echo "==> Dumping PostgreSQL database..."
+
         runuser -u postgres -- pg_dump -d ${dbName} >"${stateDir}/umami.sql"
 
         echo "==> Backup preparation complete"
@@ -91,6 +92,7 @@ in
 
         if [ -f "$sqlFile" ]; then
           echo "==> Restoring PostgreSQL database..."
+
           runuser -u postgres -- dropdb --if-exists ${dbName}
           runuser -u postgres -- createdb -O ${serviceName} ${dbName}
           runuser -u postgres -- \

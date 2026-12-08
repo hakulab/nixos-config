@@ -33,6 +33,12 @@ in
         default = 8090;
         description = "Localhost port for the Beszel hub";
       };
+
+      heartbeatUrl = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = "External heartbeat URL pinged periodically by the Beszel hub";
+      };
     };
 
     agent = {
@@ -76,13 +82,27 @@ in
           environment = {
             APP_URL = "https://${cfg.hub.domain}";
             DISABLE_SSH = "true";
+          }
+          // lib.optionalAttrs (cfg.hub.heartbeatUrl != null) {
+            HEARTBEAT_URL = cfg.hub.heartbeatUrl;
           };
         };
 
         # ------------------------------------------------------------------------------------------
         # Systemd service
         # ------------------------------------------------------------------------------------------
-        systemd.services.beszel-hub = repoLib.systemd.restartUnit;
+        systemd.services.beszel-hub = lib.mkMerge [
+          repoLib.systemd.restartUnit
+
+          {
+            after = lib.optionals (config.hakula.services.backup.beszel.restoreSnapshot or null != null) [
+              "backup-restore-beszel.service"
+            ];
+            wants = lib.optionals (config.hakula.services.backup.beszel.restoreSnapshot or null != null) [
+              "backup-restore-beszel.service"
+            ];
+          }
+        ];
       })
 
       # --------------------------------------------------------------------------------------------

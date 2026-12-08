@@ -92,9 +92,11 @@ in
 
       prepareCommand = ''
         echo "==> Dumping PostgreSQL database..."
+
         runuser -u postgres -- pg_dump -d ${dbName} >"${stateDir}/cloudreve.sql"
 
         echo "==> Creating Redis data archive..."
+
         redis-cli \
           -s ${lib.escapeShellArg redisSocket} \
           --rdb "${stateDir}/dump.rdb"
@@ -117,6 +119,7 @@ in
 
         if [ -f "$sqlFile" ]; then
           echo "==> Restoring PostgreSQL database..."
+
           runuser -u postgres -- dropdb --if-exists ${dbName}
           runuser -u postgres -- createdb -O ${serviceName} ${dbName}
           runuser -u postgres -- \
@@ -130,6 +133,7 @@ in
 
         if [ -f "$redisTgz" ]; then
           echo "==> Restoring Redis data..."
+
           mkdir -p "${redisStateDir}"
           tar -xzf "$redisTgz" \
             -C "${redisStateDir}" \

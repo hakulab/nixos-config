@@ -34,10 +34,14 @@
   hakula.services.backup = {
     enable = true;
     b2Bucket = "hakula-backup";
+    beszel.enable = true;
     cloudreve.enable = true;
     umami.enable = true;
   };
-  hakula.services.beszel.hub.enable = true;
+  hakula.services.beszel.hub = {
+    enable = true;
+    heartbeatUrl = "https://uptime.betterstack.com/api/v1/heartbeat/2fVWJdvfauyx9a72ShZ2prjt";
+  };
   hakula.services.clashGenerator.enable = true;
   hakula.services.cloudreve = {
     enable = true;

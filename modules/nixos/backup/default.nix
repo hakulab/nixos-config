@@ -58,6 +58,7 @@ let
 in
 {
   imports = [
+    ./targets/beszel.nix
     ./targets/cloudreve.nix
     ./targets/peertube.nix
     ./targets/umami.nix
