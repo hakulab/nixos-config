@@ -26,6 +26,7 @@ let
       cfg,
       corpHosts,
       isWork,
+      tailscaleSocksPort,
     }:
     let
       localDomains = [
@@ -143,6 +144,9 @@ let
           lib.genAttrs localDomains (_: "system")
           // lib.optionalAttrs isWork {
             "+.${corpHosts.domain}" = "system";
+          }
+          // lib.optionalAttrs (tailscaleSocksPort == null) {
+            "+.ts.net" = "100.100.100.100";
           };
       };
 
@@ -210,6 +214,7 @@ in
       hostType,
       secretFile,
       subscriptionUrlFile,
+      tailscaleSocksPort ? null,
     }:
     let
       isWork = hostType == "work";
@@ -222,6 +227,7 @@ in
           cfg
           corpHosts
           isWork
+          tailscaleSocksPort
           ;
       };
 
@@ -257,6 +263,15 @@ in
             "60"
           ];
 
+          prependProxies = lib.optionals (tailscaleSocksPort != null) [
+            {
+              name = "Tailscale";
+              type = "socks5";
+              server = "127.0.0.1";
+              port = tailscaleSocksPort;
+            }
+          ];
+
           ruleProviders = lib.optionalAttrs isWork {
             Intranet = {
               type = "inline";
@@ -268,9 +283,19 @@ in
             };
           };
 
-          prependRules = lib.optionals isWork [
-            "RULE-SET,Intranet,DIRECT"
-          ];
+          prependRules =
+            (
+              if tailscaleSocksPort == null then
+                [ "DOMAIN-SUFFIX,ts.net,DIRECT" ]
+              else
+                [
+                  "DOMAIN-SUFFIX,ts.net,Tailscale"
+                  "IP-CIDR,100.64.0.0/10,Tailscale,no-resolve"
+                ]
+            )
+            ++ lib.optionals isWork [
+              "RULE-SET,Intranet,DIRECT"
+            ];
         };
       };
 

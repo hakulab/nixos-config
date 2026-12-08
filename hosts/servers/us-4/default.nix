@@ -37,7 +37,7 @@
     cloudreve.enable = true;
     umami.enable = true;
   };
-
+  hakula.services.beszel.hub.enable = true;
   hakula.services.clashGenerator.enable = true;
   hakula.services.cloudreve = {
     enable = true;
@@ -46,8 +46,8 @@
       workerHost = "b2.hakula.xyz";
     };
   };
-
   hakula.services.postgresql.enable = true;
+  hakula.services.tailscale.derper.enable = true;
   hakula.services.umami.enable = true;
 
   # ------------------------------------------------------------------------------------------------

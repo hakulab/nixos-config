@@ -40,6 +40,7 @@ in
     ./system.nix
 
     ./aria2
+    ./beszel
     ./betterdisplay
     ./drivedx
     ./keka

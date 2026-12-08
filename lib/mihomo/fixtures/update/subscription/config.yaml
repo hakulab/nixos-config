@@ -6,7 +6,11 @@ tun:
   stack: system
   device: utun42
   strict-route: true
-proxies: []
+proxies:
+  - name: SubNode
+    type: ss
+    server: 1.2.3.4
+    port: 443
 proxy-groups: []
 rules:
   - MATCH,DIRECT

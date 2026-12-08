@@ -50,6 +50,7 @@ let
   # Upstreams
   # ------------------------------------------------------------------------------------------------
   cloudreveUpstream = "http://127.0.0.1:${toString config.hakula.services.cloudreve.port}";
+  derperUpstream = "http://127.0.0.1:${toString config.services.tailscale.derper.port}";
   peertubeUpstream = "http://127.0.0.1:${toString config.hakula.services.peertube.port}";
   umamiUpstream = "http://127.0.0.1:${toString config.hakula.services.umami.port}";
   xrayWsUpstream = "http://unix:${internalWsSocket}";
@@ -183,7 +184,6 @@ in
     services.nginx = {
       enable = true;
       enableReload = true;
-      statusPage = config.hakula.services.netdata.enable;
       user = "nginx";
       group = "nginx";
       recommendedGzipSettings = true;
@@ -215,7 +215,6 @@ in
           default $remote_addr;
         }
 
-        # Netdata's web_log reads the keys named after its fields.
         log_format main escape=json '${
           builtins.toJSON {
             time = "$time_iso8601";
@@ -274,12 +273,6 @@ in
             resolver 8.8.8.8 1.1.1.1;
           '';
         };
-      };
-
-      # Status page for Netdata (nixpkgs binds it to every interface)
-      virtualHosts.localhost = lib.mkIf config.services.nginx.statusPage {
-        listenAddresses = [ "127.0.0.1" ] ++ lib.optional config.networking.enableIPv6 "[::1]";
-        extraConfig = "access_log off;";
       };
 
       # Clash subscriptions
@@ -360,6 +353,39 @@ in
           };
         }
       );
+
+      # Tailscale private DERP relay
+      virtualHosts.${config.hakula.services.tailscale.derper.domain} =
+        lib.mkIf config.hakula.services.tailscale.derper.enable
+          (
+            baseVhostConfig
+            // {
+              http2 = false;
+
+              locations = {
+                "/derp" = {
+                  proxyPass = derperUpstream;
+                  proxyWebsockets = true;
+                  extraConfig = noBufferingExtraConfig + ''
+                    proxy_read_timeout 3600s;
+                    proxy_send_timeout 3600s;
+                  '';
+                };
+
+                "= /bootstrap-dns" = {
+                  proxyPass = derperUpstream;
+                };
+
+                "= /generate_204" = {
+                  proxyPass = derperUpstream;
+                };
+
+                "/" = {
+                  return = "404";
+                };
+              };
+            }
+          );
 
       # Umami analytics
       virtualHosts."umami.hakula.xyz" = lib.mkIf config.hakula.services.umami.enable (

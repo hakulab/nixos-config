@@ -44,12 +44,11 @@
     enable = true;
     webUi.enable = true;
   };
-
+  hakula.services.beszel.agent.enable = true;
   hakula.services.mihomo = {
     enable = true;
     tun.enable = true;
   };
-
   hakula.services.openssh.enable = true;
   hakula.services.tailscale.enable = true;
   hakula.services.tunnel.enable = true;

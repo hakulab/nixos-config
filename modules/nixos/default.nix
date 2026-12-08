@@ -23,13 +23,13 @@ in
   imports = [
     ./aria2
     ./backup
+    ./beszel
     ./builders
     ./clash
     ./cloudreve
     ./earlyoom
     ./fhs-compat
     ./mihomo
-    ./netdata
     ./nginx
     ./nix-daemon-proxy
     ./nix-gc

@@ -26,6 +26,15 @@ creation_rules:
   # ------------------------------------------------------------------------------------------------
   # Shared domain bundles (YAML)
   # ------------------------------------------------------------------------------------------------
+  - path_regex: ^secrets/beszel\.yaml$
+    key_groups:
+      - age:
+          - *cloudcone
+          - *dmit
+          - *macbook
+          - *us_1
+          - *us_4
+
   - path_regex: ^secrets/common\.yaml$
     key_groups:
       - age:

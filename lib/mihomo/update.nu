@@ -45,6 +45,7 @@ def main [
   let prepared = (
     $fetched.stdout
     | from yaml
+    | upsert proxies { $config.prependProxies ++ ($in | default []) }
     | update rules { $prepended_rules ++ $in }
     | upsert rule-providers { default {} | merge $config.ruleProviders }
   )

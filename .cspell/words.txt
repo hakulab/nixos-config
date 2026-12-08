@@ -13,6 +13,7 @@ awscli
 backblazeb2
 basedpyright
 bdelete
+beszel
 bframes
 binfmt
 bnext
@@ -49,11 +50,11 @@ cwds
 darkhttpd
 davidanson
 dbaeumer
-dbengine
 dbname
 dbus
 debugfs
 debugpy
+derp
 devkit
 devvm
 dhcpcd
@@ -73,7 +74,6 @@ dscacheutil
 duckdb
 duckdbrc
 dups
-dyncfg
 e2fsprogs
 eamodio
 earlyoom
@@ -96,7 +96,6 @@ flushdns
 fmp4
 foldl
 forgejo
-freeipmi
 geoip
 gfm
 ghcup
@@ -125,7 +124,6 @@ inetutils
 inodes
 inotify
 ints
-ioping
 ipcidr
 iputils
 ipynb
@@ -308,7 +306,6 @@ socketfilterfw
 spack
 specialfs
 statix
-statsd
 stdenv
 subcmd
 subme

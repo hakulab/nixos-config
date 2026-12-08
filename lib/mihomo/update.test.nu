@@ -18,6 +18,12 @@ const BASE_TUN = {
   enable: false
   stack: "gvisor"
 }
+const PREPEND_PROXY = {
+  name: "LocalSocks"
+  type: "socks5"
+  server: "127.0.0.1"
+  port: 1055
+}
 
 def setup-env [previous: bool]: nothing -> record {
   let dir = (mktemp --directory)
@@ -47,6 +53,7 @@ def setup-env [previous: bool]: nothing -> record {
     subscriptionUrlFile: $url_file
     proxyVars: []
     curlArgs: []
+    prependProxies: [$PREPEND_PROXY]
     ruleProviders: {}
     prependRules: ["DOMAIN-SUFFIX,internal.example,DIRECT"]
   }
@@ -129,6 +136,15 @@ def "test the update stages, validates, and replaces the config" [] {
     assert equal $merged.allow-lan false $context
     assert equal $merged.tun $BASE_TUN $context
     assert equal $merged.secret $SECRET $context
+    assert equal $merged.proxies [
+      $PREPEND_PROXY
+      {
+        name: "SubNode"
+        type: "ss"
+        server: "1.2.3.4"
+        port: 443
+      }
+    ] $context
     assert equal $merged.rules [
       "DOMAIN-SUFFIX,internal.example,DIRECT"
       "DOMAIN,sub.example.com,DIRECT"

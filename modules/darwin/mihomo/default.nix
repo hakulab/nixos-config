@@ -28,6 +28,11 @@ let
       ;
     secretFile = config.sops.secrets.mihomo-secret.path;
     subscriptionUrlFile = config.sops.secrets.mihomo-subscription-url.path;
+    tailscaleSocksPort =
+      if config.hakula.services.tailscale.enable then
+        config.hakula.services.tailscale.socksPort
+      else
+        null;
   };
 
   allowFirewall = lib.getExe (
