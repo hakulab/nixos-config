@@ -12,18 +12,38 @@
 let
   cfg = config.hakula.services.beszel;
 
-  hubPort = 8090;
-  tailscaleServePort = 8443;
-  hubUrlLocal = "http://127.0.0.1:${toString hubPort}";
-  agentEnvFile = config.sops.templates."beszel-agent.env".path;
+  hubUrlLocal = "http://127.0.0.1:${toString cfg.hub.port}";
 in
 {
   # ------------------------------------------------------------------------------------------------
   # Module options
   # ------------------------------------------------------------------------------------------------
   options.hakula.services.beszel = {
-    hub.enable = lib.mkEnableOption "Beszel monitoring hub";
-    agent.enable = lib.mkEnableOption "Beszel monitoring agent";
+    hub = {
+      enable = lib.mkEnableOption "Beszel monitoring hub";
+
+      domain = lib.mkOption {
+        type = lib.types.str;
+        default = "beszel.hakula.xyz";
+        description = "Hostname for the Beszel hub (served over Nginx on port 443, Tailscale-only)";
+      };
+
+      port = lib.mkOption {
+        type = lib.types.port;
+        default = 8090;
+        description = "Localhost port for the Beszel hub";
+      };
+    };
+
+    agent = {
+      enable = lib.mkEnableOption "Beszel monitoring agent";
+
+      hubUrl = lib.mkOption {
+        type = lib.types.str;
+        default = "https://beszel.hakula.xyz";
+        description = "Beszel hub URL for remote agents";
+      };
+    };
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -32,19 +52,14 @@ in
   config = lib.mkIf (cfg.hub.enable || cfg.agent.enable) (
     lib.mkMerge [
       # --------------------------------------------------------------------------------------------
-      # Shared secrets
-      # --------------------------------------------------------------------------------------------
-      {
-        sops.secrets.beszel-hub-url = repoLib.secrets.mkSecret {
-          name = "beszel/hub-url";
-        };
-      }
-
-      # --------------------------------------------------------------------------------------------
       # Hub
       # --------------------------------------------------------------------------------------------
       (lib.mkIf cfg.hub.enable {
         assertions = [
+          {
+            assertion = config.hakula.services.nginx.enable;
+            message = "Beszel hub requires Nginx. Enable it via hakula.services.nginx.enable = true.";
+          }
           {
             assertion = config.hakula.services.tailscale.enable;
             message = "Beszel hub requires Tailscale. Enable it via hakula.services.tailscale.enable = true.";
@@ -52,61 +67,22 @@ in
         ];
 
         # ------------------------------------------------------------------------------------------
-        # Secrets
-        # ------------------------------------------------------------------------------------------
-        sops.templates."beszel-hub.env" = {
-          restartUnits = [ "beszel-hub.service" ];
-          content = "APP_URL=${config.sops.placeholder.beszel-hub-url}\n";
-        };
-
-        # ------------------------------------------------------------------------------------------
         # Beszel hub service
         # ------------------------------------------------------------------------------------------
         services.beszel.hub = {
           enable = true;
           host = "127.0.0.1";
-          port = hubPort;
-          environment.DISABLE_SSH = "true";
-          environmentFile = config.sops.templates."beszel-hub.env".path;
+          port = cfg.hub.port;
+          environment = {
+            APP_URL = "https://${cfg.hub.domain}";
+            DISABLE_SSH = "true";
+          };
         };
 
         # ------------------------------------------------------------------------------------------
-        # Systemd services
+        # Systemd service
         # ------------------------------------------------------------------------------------------
         systemd.services.beszel-hub = repoLib.systemd.restartUnit;
-
-        systemd.services.beszel-hub-tailscale-serve = lib.mkMerge [
-          repoLib.systemd.restartUnit
-
-          {
-            description = "Expose Beszel hub over Tailscale Serve";
-            after = [
-              "tailscaled.service"
-              "beszel-hub.service"
-            ];
-            wants = [
-              "tailscaled.service"
-              "beszel-hub.service"
-            ];
-            partOf = [
-              "beszel-hub.service"
-            ];
-            wantedBy = [
-              "multi-user.target"
-            ];
-
-            serviceConfig = {
-              Type = "simple";
-              ExecStart = lib.concatStringsSep " " [
-                (lib.getExe config.services.tailscale.package)
-                "serve"
-                "--yes"
-                "--https=${toString tailscaleServePort}"
-                hubUrlLocal
-              ];
-            };
-          }
-        ];
       })
 
       # --------------------------------------------------------------------------------------------
@@ -133,11 +109,6 @@ in
           restartUnits = [ "beszel-agent.service" ];
         };
 
-        sops.templates."beszel-agent.env" = lib.mkIf (!cfg.hub.enable) {
-          restartUnits = [ "beszel-agent.service" ];
-          content = "HUB_URL=${config.sops.placeholder.beszel-hub-url}\n";
-        };
-
         # ------------------------------------------------------------------------------------------
         # Beszel agent service
         # ------------------------------------------------------------------------------------------
@@ -145,18 +116,15 @@ in
           enable = true;
           openFirewall = false;
           smartmon.enable = false;
-          environmentFile = lib.mkIf (!cfg.hub.enable) agentEnvFile;
           environment = {
             DISABLE_SSH = "true";
             SKIP_GPU = true;
             SKIP_SYSTEMD = false;
             SKIP_SYSTEMD_LOGS = false;
+            HUB_URL = if cfg.hub.enable then hubUrlLocal else cfg.agent.hubUrl;
             KEY_FILE = "%d/key";
             TOKEN_FILE = "%d/token";
             SYSTEM_NAME = config.networking.hostName;
-          }
-          // lib.optionalAttrs cfg.hub.enable {
-            HUB_URL = hubUrlLocal;
           };
         };
 

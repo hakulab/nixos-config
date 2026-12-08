@@ -49,6 +49,7 @@ let
   # ------------------------------------------------------------------------------------------------
   # Upstreams
   # ------------------------------------------------------------------------------------------------
+  beszelUpstream = "http://127.0.0.1:${toString config.hakula.services.beszel.hub.port}";
   cloudreveUpstream = "http://127.0.0.1:${toString config.hakula.services.cloudreve.port}";
   derperUpstream = "http://127.0.0.1:${toString config.services.tailscale.derper.port}";
   peertubeUpstream = "http://127.0.0.1:${toString config.hakula.services.peertube.port}";
@@ -274,6 +275,31 @@ in
           '';
         };
       };
+
+      # Beszel monitoring hub (Tailscale-only)
+      virtualHosts.${config.hakula.services.beszel.hub.domain} =
+        lib.mkIf config.hakula.services.beszel.hub.enable
+          (
+            baseVhostConfig
+            // {
+              extraConfig = baseVhostConfig.extraConfig + ''
+                allow 100.64.0.0/10;
+                allow fd7a:115c:a1e0::/48;
+                allow 127.0.0.1;
+                allow ::1;
+                deny all;
+              '';
+
+              locations."/" = {
+                proxyPass = beszelUpstream;
+                proxyWebsockets = true;
+                extraConfig = noBufferingExtraConfig + ''
+                  proxy_read_timeout 3600s;
+                  proxy_send_timeout 3600s;
+                '';
+              };
+            }
+          );
 
       # Clash subscriptions
       virtualHosts."clash.hakula.xyz" = lib.mkIf config.hakula.services.clashGenerator.enable (

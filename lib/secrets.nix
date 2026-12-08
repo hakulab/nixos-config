@@ -61,7 +61,6 @@ let
     // bundle "beszel.yaml" [
       "beszel/agent-token"
       "beszel/hub-key"
-      "beszel/hub-url"
     ]
     # ----------------------------------------------------------------------------------------------
     # Server secrets

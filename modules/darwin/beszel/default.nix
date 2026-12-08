@@ -19,19 +19,14 @@ let
 
   dataDir = "/var/lib/beszel-agent";
   logDir = "/var/log/beszel-agent";
-  hubUrlPath = config.sops.secrets.beszel-hub-url.path;
   hubKeyPath = config.sops.secrets.beszel-hub-key.path;
   agentTokenPath = config.sops.secrets.beszel-agent-token.path;
 
   startScript = pkgs.writeShellScript "beszel-agent-start" ''
     set -euo pipefail
 
-    [[ -r ${esc hubUrlPath} && -s ${esc hubUrlPath} ]]
     [[ -r ${esc hubKeyPath} && -s ${esc hubKeyPath} ]]
     [[ -r ${esc agentTokenPath} && -s ${esc agentTokenPath} ]]
-
-    HUB_URL=$(< ${esc hubUrlPath})
-    export HUB_URL
 
     exec ${lib.getExe' pkgs.beszel "beszel-agent"}
   '';
@@ -41,7 +36,15 @@ in
   # Module options
   # ------------------------------------------------------------------------------------------------
   options.hakula.services.beszel = {
-    agent.enable = lib.mkEnableOption "Beszel monitoring agent";
+    agent = {
+      enable = lib.mkEnableOption "Beszel monitoring agent";
+
+      hubUrl = lib.mkOption {
+        type = lib.types.str;
+        default = "https://beszel.hakula.xyz";
+        description = "Beszel hub URL";
+      };
+    };
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -85,12 +88,6 @@ in
       group = userGroup;
     };
 
-    sops.secrets.beszel-hub-url = repoLib.secrets.mkSecret {
-      name = "beszel/hub-url";
-      owner = userName;
-      group = userGroup;
-    };
-
     # ----------------------------------------------------------------------------------------------
     # Launchd daemon
     # ----------------------------------------------------------------------------------------------
@@ -109,14 +106,15 @@ in
         StandardErrorPath = "${logDir}/beszel-agent.log";
 
         EnvironmentVariables = {
+          PATH = "${lib.makeBinPath [ pkgs.macmon ]}:/usr/bin:/bin:/usr/sbin:/sbin";
           ALL_PROXY = "socks5h://127.0.0.1:${toString config.hakula.services.tailscale.socksPort}";
           DATA_DIR = dataDir;
           DISABLE_SSH = "true";
           GPU_COLLECTOR = "macmon";
+          HUB_URL = cfg.hubUrl;
           KEY_FILE = hubKeyPath;
-          PATH = "${lib.makeBinPath [ pkgs.macmon ]}:/usr/bin:/bin:/usr/sbin:/sbin";
-          SYSTEM_NAME = config.networking.hostName;
           TOKEN_FILE = agentTokenPath;
+          SYSTEM_NAME = config.networking.hostName;
         };
       };
     };
