@@ -25,11 +25,6 @@ let
   # Channels and profiles
   # ------------------------------------------------------------------------------------------------
   channels = {
-    anthropic = {
-      family = "claude";
-      nativeWebSearch = false;
-    };
-
     openai = {
       family = "gpt";
       nativeWebSearch = true;
@@ -57,69 +52,40 @@ let
     )
   ) channels;
 
+  profiles = channelProfiles // {
+    corp-gateway-hybrid = {
+      provider = "corp-gateway";
+      defaultsKey = "hybrid";
+    };
+  };
+
   # ------------------------------------------------------------------------------------------------
   # Claude Code per-profile workarounds
   # ------------------------------------------------------------------------------------------------
-  localMiniKey = modelCatalog.defaults.local.mini;
-  localMiniModel = modelCatalog.models.${localMiniKey};
-  localMiniId = localMiniModel.channelId.local or localMiniKey;
-  localMiniAliasId =
-    localMiniId + lib.optionalString (localMiniModel.contextWindow >= 1000000) "[1m]";
-
   localDefaultModel = modelCatalog.models.${modelCatalog.defaults.local.default};
 
-  claudeModelId =
-    workload: if workload.channel == "anthropic" then workload.modelKey else workload.modelId;
+  claudeProfileExtras = {
+    corp-gateway-openai.nativeWebSearch = false;
+    corp-gateway-local.extraEnv.CLAUDE_CODE_MAX_CONTEXT_TOKENS = toString localDefaultModel.contextWindow;
+  };
 
-  smallFastIdFor = name: claudeModelId resolvedClaudeProfiles.${name}.workloads.mini;
-
-  mkClaudeProfileOverrides =
-    {
-      smallFastId,
-      extraEnv ? { },
-      extraAttrs ? { },
-    }:
-    {
+  claudeProfileOverrides = lib.mapAttrs (
+    name: _:
+    let
+      smallFastId = resolvedClaudeProfiles.${name}.workloads.mini.modelId;
+      extras = claudeProfileExtras.${name} or { };
+    in
+    extras
+    // {
       extraEnv = {
         # Undocumented: `-` clears `rejects_disabled_thinking` (matched against lowercased model
-        # IDs), which Claude Code assumes on Haiku 5.5 and uncataloged gateway models, so prompt
-        # hooks and the auto-mode classifier disable thinking.
+        # IDs), which Claude Code assumes on uncataloged gateway models, so prompt hooks and the
+        # auto-mode classifier disable thinking.
         CLAUDE_CODE_MODEL_CAPABILITIES = "${lib.toLower smallFastId}=-rejects_disabled_thinking";
       }
-      // extraEnv;
+      // (extras.extraEnv or { });
     }
-    // extraAttrs;
-
-  claudeProfileOverrides = {
-    corp-gateway-anthropic = mkClaudeProfileOverrides {
-      smallFastId = smallFastIdFor "corp-gateway-anthropic";
-    };
-
-    corp-gateway-openai = mkClaudeProfileOverrides {
-      smallFastId = smallFastIdFor "corp-gateway-openai";
-      extraAttrs.nativeWebSearch = false;
-    };
-
-    corp-gateway-google = mkClaudeProfileOverrides {
-      smallFastId = localMiniId;
-      extraEnv = {
-        # OpenRouter streams Gemini's `thoughtSignature` as a trailing `redacted_thinking` block
-        # after `text`, and Claude Code's single-turn helper keeps only the last block, emptying
-        # prompt-hook and side-query replies while leaving Haiku-tier agents unaffected.
-        ANTHROPIC_SMALL_FAST_MODEL = localMiniAliasId;
-        CLAUDE_CODE_AUTO_MODE_MODEL = localMiniId;
-      };
-    };
-
-    corp-gateway-local = mkClaudeProfileOverrides {
-      smallFastId = smallFastIdFor "corp-gateway-local";
-      extraEnv.CLAUDE_CODE_MAX_CONTEXT_TOKENS = toString localDefaultModel.contextWindow;
-    };
-
-    corp-gateway-hybrid = mkClaudeProfileOverrides {
-      smallFastId = smallFastIdFor "corp-gateway-hybrid";
-    };
-  };
+  ) profiles;
 
   # ------------------------------------------------------------------------------------------------
   # Client API keys
@@ -153,12 +119,7 @@ in
     inherit channels;
   };
 
-  profiles = channelProfiles // {
-    corp-gateway-hybrid = {
-      provider = "corp-gateway";
-      defaultsKey = "hybrid";
-    };
-  };
+  inherit profiles;
 
   modelCall = {
     enable = true;

@@ -5,7 +5,6 @@
 {
   config,
   lib,
-  repoLib,
   corpHosts,
   ...
 }:
@@ -30,12 +29,7 @@ in
     # ----------------------------------------------------------------------------------------------
     # Home Manager Overrides
     # ----------------------------------------------------------------------------------------------
-    agents = {
-      claude-code.auth.defaultProfile =
-        repoLib.agents.mkGatewayDefaultProfile config "claude-code"
-          "corp-gateway-anthropic";
-      proxy.noProxy = [ wildcardDomain ];
-    };
+    agents.proxy.noProxy = [ wildcardDomain ];
 
     hakula.cursor = {
       extensions.prune = lib.mkForce false;

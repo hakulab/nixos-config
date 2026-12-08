@@ -40,7 +40,6 @@ A flake-based NixOS / nix-darwin configuration. Every host registers through one
 │   └── ssh.nix                     # SSH port shared by every sshd and client entry
 ├── lib/                            # Pure helpers and framework code
 │   ├── default.nix                 # Repository helper namespace exposed as repoLib
-│   ├── agents.nix                  # Conditional gateway profile default
 │   ├── aria2.nix                   # Shared aria2 download and RPC settings
 │   ├── builders.nix                # mk* host builders
 │   ├── dev-shells.nix              # `devShells.<system>`, the default and browser shells

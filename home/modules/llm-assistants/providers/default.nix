@@ -6,7 +6,6 @@
   config,
   lib,
   inputs,
-  repoLib,
   corpHosts,
   modelPolicy,
   secretPath,
@@ -15,13 +14,16 @@
 
 let
   inherit (cfg.auth) enableCorpGateway;
-  inherit (repoLib.agents) mkGatewayDefaultProfile;
   inherit (config.agents.resolved) clientProfiles modelCatalog;
 
   cfg = config.hakula.llm-assistants;
   builtinModelDefaults = inputs.agents-nix.lib.models.defaultCatalog.defaults;
   geminiDefaults = config.agents.models.defaults.gemini or { };
   resolvedClaudeProfiles = clientProfiles.claude-code;
+
+  mkGatewayDefaultProfile =
+    client: name:
+    lib.mkIf (enableCorpGateway && clientProfiles.${client} ? ${name}) (lib.mkDefault name);
 
   claudeOauthSecret = "llm-assistants/claude-oauth-token";
   googleAiStudioSecret = "llm-assistants/google-ai-studio-api-key";
@@ -109,11 +111,14 @@ in
       # --------------------------------------------------------------------------------------------
       # Per-assistant profile routing
       # --------------------------------------------------------------------------------------------
-      claude-code = lib.mkIf enableCorpGateway {
-        auth.profileOverrides = lib.filterAttrs (
-          name: _: resolvedClaudeProfiles ? ${name}
-        ) corpGateway.claudeProfileOverrides;
-        statusline.costSources = corpGateway.costSources;
+      claude-code = {
+        auth = {
+          defaultProfile = mkGatewayDefaultProfile "claude-code" "corp-gateway-google";
+          profileOverrides = lib.mkIf enableCorpGateway (
+            lib.filterAttrs (name: _: resolvedClaudeProfiles ? ${name}) corpGateway.claudeProfileOverrides
+          );
+        };
+        statusline.costSources = lib.mkIf enableCorpGateway corpGateway.costSources;
       };
 
       codex.auth = {
@@ -124,7 +129,7 @@ in
         ];
       };
 
-      omp.auth.defaultProfile = mkGatewayDefaultProfile config "omp" "corp-gateway-anthropic";
+      omp.auth.defaultProfile = mkGatewayDefaultProfile "omp" "corp-gateway-google";
     };
 
     # ----------------------------------------------------------------------------------------------

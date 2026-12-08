@@ -4,7 +4,6 @@
 
 {
   lib,
-  repoLib,
   corpHosts,
   keys,
   repo,
@@ -94,10 +93,6 @@ in
       home.sessionVariables.IS_SANDBOX = "1";
 
       agents = {
-        claude-code.auth.defaultProfile =
-          repoLib.agents.mkGatewayDefaultProfile config "claude-code"
-            "corp-gateway-hybrid";
-
         mcp.disabledServers = lib.mkIf config.hakula.llm-assistants.enable [
           "chromeDevtools"
           "deepwiki"
