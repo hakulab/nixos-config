@@ -283,19 +283,27 @@ in
             };
           };
 
-          prependRules =
-            (
-              if tailscaleSocksPort == null then
-                [ "DOMAIN-SUFFIX,ts.net,DIRECT" ]
-              else
-                [
-                  "DOMAIN-SUFFIX,ts.net,Tailscale"
-                  "IP-CIDR,100.64.0.0/10,Tailscale,no-resolve"
-                ]
-            )
-            ++ lib.optionals isWork [
-              "RULE-SET,Intranet,DIRECT"
-            ];
+          prependRules = [
+            "PROCESS-NAME,tailscaled,DIRECT"
+            "DOMAIN,derp.hakula.xyz,DIRECT"
+            "DOMAIN-SUFFIX,tailscale.com,DIRECT"
+          ]
+          ++ (
+            if tailscaleSocksPort == null then
+              [
+                "DOMAIN,beszel.hakula.xyz,DIRECT"
+                "DOMAIN-SUFFIX,ts.net,DIRECT"
+              ]
+            else
+              [
+                "DOMAIN,beszel.hakula.xyz,Tailscale"
+                "DOMAIN-SUFFIX,ts.net,Tailscale"
+                "IP-CIDR,100.64.0.0/10,Tailscale,no-resolve"
+              ]
+          )
+          ++ lib.optionals isWork [
+            "RULE-SET,Intranet,DIRECT"
+          ];
         };
       };
 
