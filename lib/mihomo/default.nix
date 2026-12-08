@@ -123,6 +123,11 @@ let
           "+.msftncsi.com"
 
           "localhost.ptlogin2.qq.com"
+
+          "beszel.hakula.xyz"
+          "derp.hakula.xyz"
+          "+.tailscale.com"
+          "+.ts.net"
         ];
 
         # ------------------------------------------------------------------------------------------
