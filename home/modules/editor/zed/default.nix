@@ -81,9 +81,11 @@ in
       # Packages
       # --------------------------------------------------------------------------------------------
       home.packages = [
+        tmuxShell
+      ]
+      ++ lib.optionals enableDevToolchains [
         pkgs.gitlab-ci-ls
         markdownFormatter
-        tmuxShell
       ]
       ++ lib.optional (isDesktop || enableDevToolchains) pkgs.zed-wakatime-ls
       ++ lib.optional cfg.windowsSync.enable windowsSync.syncWindowsSettings;
