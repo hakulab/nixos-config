@@ -9,7 +9,6 @@
   inputs,
   repoLib,
   enableDevToolchains,
-  isDesktop,
   ...
 }:
 
@@ -84,10 +83,9 @@ in
         tmuxShell
       ]
       ++ lib.optionals enableDevToolchains [
-        pkgs.gitlab-ci-ls
+        pkgs.zed-wakatime-ls
         markdownFormatter
       ]
-      ++ lib.optional (isDesktop || enableDevToolchains) pkgs.zed-wakatime-ls
       ++ lib.optional cfg.windowsSync.enable windowsSync.syncWindowsSettings;
     }
   );

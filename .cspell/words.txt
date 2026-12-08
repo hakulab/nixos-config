@@ -194,6 +194,7 @@ mypy
 narinfo
 nbsp
 neocmake
+neocmakelsp
 netrc
 networkctl
 networkd
