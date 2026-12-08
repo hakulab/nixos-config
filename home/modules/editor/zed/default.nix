@@ -8,6 +8,8 @@
   lib,
   inputs,
   repoLib,
+  enableDevToolchains,
+  isDesktop,
   ...
 }:
 
@@ -83,6 +85,7 @@ in
         markdownFormatter
         tmuxShell
       ]
+      ++ lib.optional (isDesktop || enableDevToolchains) pkgs.zed-wakatime-ls
       ++ lib.optional cfg.windowsSync.enable windowsSync.syncWindowsSettings;
     }
   );
