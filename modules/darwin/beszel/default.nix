@@ -18,6 +18,7 @@ let
   userGroup = config.hakula.user.group;
 
   dataDir = "/var/lib/beszel-agent";
+  logDir = "/var/log/beszel-agent";
   hubUrlPath = config.sops.secrets.beszel-hub-url.path;
   hubKeyPath = config.sops.secrets.beszel-hub-key.path;
   agentTokenPath = config.sops.secrets.beszel-agent-token.path;
@@ -59,7 +60,14 @@ in
     # ----------------------------------------------------------------------------------------------
     system.activationScripts.preActivation.text = lib.mkAfter ''
       install -dm0755 /var/lib
-      install -dm0700 -o ${esc userName} -g ${esc userGroup} ${esc dataDir}
+      install -dm0700 \
+        -o ${esc userName} \
+        -g ${esc userGroup} \
+        ${esc dataDir}
+      install -dm0750 \
+        -o ${esc userName} \
+        -g ${esc userGroup} \
+        ${esc logDir}
     '';
 
     # ----------------------------------------------------------------------------------------------
@@ -97,8 +105,8 @@ in
         ProcessType = "Background";
         ThrottleInterval = 30;
         Umask = 63;
-        StandardOutPath = "/var/log/beszel-agent.log";
-        StandardErrorPath = "/var/log/beszel-agent.log";
+        StandardOutPath = "${logDir}/beszel-agent.log";
+        StandardErrorPath = "${logDir}/beszel-agent.log";
 
         EnvironmentVariables = {
           ALL_PROXY = "socks5h://127.0.0.1:${toString config.hakula.services.tailscale.socksPort}";
