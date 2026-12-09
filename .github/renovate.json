@@ -1,5 +1,5 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>hakulab/devkit#v5"],
+  "extends": ["github>hakulab/devkit#v6"],
   "enabledManagers": ["custom.regex", "github-actions", "nix", "renovate-config-presets"]
 }
