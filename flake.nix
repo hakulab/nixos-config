@@ -55,11 +55,6 @@
     # ----------------------------------------------------------------------------------------------
     # Development tools
     # ----------------------------------------------------------------------------------------------
-    git-hooks-nix = {
-      url = "github:cachix/git-hooks.nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     rust-overlay = {
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -83,7 +78,6 @@
       inputs = {
         nixpkgs.follows = "nixpkgs";
         nixpkgs-unstable.follows = "nixpkgs-unstable";
-        git-hooks-nix.follows = "git-hooks-nix";
       };
     };
 

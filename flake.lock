@@ -192,7 +192,7 @@
     },
     "devkit_10": {
       "inputs": {
-        "git-hooks-nix": "git-hooks-nix_9",
+        "git-hooks-nix": "git-hooks-nix_10",
         "nixpkgs": [
           "flake-catalog",
           "plugins",
@@ -217,7 +217,7 @@
     },
     "devkit_11": {
       "inputs": {
-        "git-hooks-nix": "git-hooks-nix_10",
+        "git-hooks-nix": "git-hooks-nix_11",
         "nixpkgs": [
           "flake-catalog",
           "statusline",
@@ -242,7 +242,7 @@
     },
     "devkit_12": {
       "inputs": {
-        "git-hooks-nix": "git-hooks-nix_11",
+        "git-hooks-nix": "git-hooks-nix_12",
         "nixpkgs": [
           "flake-catalog",
           "wakatime-cli",
@@ -317,9 +317,7 @@
     },
     "devkit_4": {
       "inputs": {
-        "git-hooks-nix": [
-          "git-hooks-nix"
-        ],
+        "git-hooks-nix": "git-hooks-nix_4",
         "nixpkgs": [
           "nixpkgs"
         ],
@@ -344,7 +342,7 @@
     },
     "devkit_5": {
       "inputs": {
-        "git-hooks-nix": "git-hooks-nix_4",
+        "git-hooks-nix": "git-hooks-nix_5",
         "nixpkgs": [
           "flake-catalog",
           "activity-report",
@@ -369,7 +367,7 @@
     },
     "devkit_6": {
       "inputs": {
-        "git-hooks-nix": "git-hooks-nix_5",
+        "git-hooks-nix": "git-hooks-nix_6",
         "nixpkgs": [
           "flake-catalog",
           "agent-project-move",
@@ -394,7 +392,7 @@
     },
     "devkit_7": {
       "inputs": {
-        "git-hooks-nix": "git-hooks-nix_6",
+        "git-hooks-nix": "git-hooks-nix_7",
         "nixpkgs": [
           "flake-catalog",
           "nixpkgs"
@@ -418,7 +416,7 @@
     },
     "devkit_8": {
       "inputs": {
-        "git-hooks-nix": "git-hooks-nix_7",
+        "git-hooks-nix": "git-hooks-nix_8",
         "nixpkgs": [
           "flake-catalog",
           "listenbrainz-scrobbler",
@@ -443,7 +441,7 @@
     },
     "devkit_9": {
       "inputs": {
-        "git-hooks-nix": "git-hooks-nix_8",
+        "git-hooks-nix": "git-hooks-nix_9",
         "nixpkgs": [
           "flake-catalog",
           "oxide-code",
@@ -772,7 +770,7 @@
         "flake-compat": "flake-compat_10",
         "nixpkgs": [
           "flake-catalog",
-          "statusline",
+          "plugins",
           "devkit",
           "nixpkgs"
         ]
@@ -796,17 +794,17 @@
         "flake-compat": "flake-compat_11",
         "nixpkgs": [
           "flake-catalog",
-          "wakatime-cli",
+          "statusline",
           "devkit",
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1791909798,
-        "narHash": "sha256-VAhpCOmrun/KXimYfR8NM88bciKCui7CqHHhThSzgag=",
+        "lastModified": 1795742716,
+        "narHash": "sha256-ddfB/7u6gJk6VjxNOZit/MZssPhnFzC8BI5lfp6TuIk=",
         "owner": "cachix",
         "repo": "git-hooks.nix",
-        "rev": "1ba1dbfe28738c9a71c266be6efa5b89e75491a9",
+        "rev": "26f3f17f0d64137a569aa30ad953a59ab6662be2",
         "type": "github"
       },
       "original": {
@@ -819,15 +817,18 @@
       "inputs": {
         "flake-compat": "flake-compat_12",
         "nixpkgs": [
+          "flake-catalog",
+          "wakatime-cli",
+          "devkit",
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1796777749,
-        "narHash": "sha256-qcyNjaO/v0malsq7dh6Q8xyRVg1Q5GuRKPokD8iQVCM=",
+        "lastModified": 1791909798,
+        "narHash": "sha256-VAhpCOmrun/KXimYfR8NM88bciKCui7CqHHhThSzgag=",
         "owner": "cachix",
         "repo": "git-hooks.nix",
-        "rev": "98ad280009bf252197b1ea9f47830b1792c48659",
+        "rev": "1ba1dbfe28738c9a71c266be6efa5b89e75491a9",
         "type": "github"
       },
       "original": {
@@ -888,8 +889,6 @@
       "inputs": {
         "flake-compat": "flake-compat_4",
         "nixpkgs": [
-          "flake-catalog",
-          "activity-report",
           "devkit",
           "nixpkgs"
         ]
@@ -913,7 +912,7 @@
         "flake-compat": "flake-compat_5",
         "nixpkgs": [
           "flake-catalog",
-          "agent-project-move",
+          "activity-report",
           "devkit",
           "nixpkgs"
         ]
@@ -937,6 +936,7 @@
         "flake-compat": "flake-compat_6",
         "nixpkgs": [
           "flake-catalog",
+          "agent-project-move",
           "devkit",
           "nixpkgs"
         ]
@@ -960,7 +960,6 @@
         "flake-compat": "flake-compat_7",
         "nixpkgs": [
           "flake-catalog",
-          "listenbrainz-scrobbler",
           "devkit",
           "nixpkgs"
         ]
@@ -984,7 +983,7 @@
         "flake-compat": "flake-compat_8",
         "nixpkgs": [
           "flake-catalog",
-          "oxide-code",
+          "listenbrainz-scrobbler",
           "devkit",
           "nixpkgs"
         ]
@@ -1008,7 +1007,7 @@
         "flake-compat": "flake-compat_9",
         "nixpkgs": [
           "flake-catalog",
-          "plugins",
+          "oxide-code",
           "devkit",
           "nixpkgs"
         ]
@@ -1623,7 +1622,6 @@
         "devkit": "devkit_4",
         "disko": "disko",
         "flake-catalog": "flake-catalog",
-        "git-hooks-nix": "git-hooks-nix_12",
         "home-manager": "home-manager_3",
         "nix-darwin": "nix-darwin",
         "nixos-wsl": "nixos-wsl",
