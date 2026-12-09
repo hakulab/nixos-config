@@ -29,6 +29,28 @@ let
     runtimeInputs = [ config.programs.rclone.package ];
   };
 
+  toRcloneArgs = lib.cli.toCommandLine (optionName: {
+    option = if lib.stringLength optionName > 1 then "--${optionName}" else "-${optionName}";
+    sep = null;
+    explicitBool = false;
+  });
+
+  mountOptions = name: mount: {
+    config = configFile;
+    addr = "127.0.0.1:0";
+    cache-dir = "${config.xdg.cacheHome}/rclone/${name}";
+    vfs-cache-mode = mount.cacheMode;
+    vfs-cache-max-age = if mount.cacheMode == "writes" then "0s" else "1h";
+    vfs-cache-poll-interval = "1s";
+    vfs-write-back = "1s";
+    dir-cache-time = "1h";
+    poll-interval = "0";
+    o = "actimeo=1";
+    rc = true;
+    rc-addr = "unix://${socketPath name}";
+    rc-no-auth = true;
+  };
+
   agents = lib.concatMapAttrs (name: mount: {
     "rclone-mount-${name}" = {
       enable = true;
@@ -41,31 +63,8 @@ let
           "nfsmount"
           mount.remote
           "${mountRoot}/${name}"
-          "--config"
-          configFile
-          "--addr"
-          "127.0.0.1:0"
-          "--cache-dir"
-          "${config.xdg.cacheHome}/rclone/${name}"
-          "--vfs-cache-mode"
-          mount.cacheMode
-          "--vfs-cache-max-age"
-          (if mount.cacheMode == "writes" then "0s" else "1h")
-          "--vfs-cache-poll-interval"
-          "1s"
-          "--vfs-write-back"
-          "1s"
-          "--dir-cache-time"
-          "1h"
-          "--poll-interval"
-          "0"
-          "-o"
-          "actimeo=1"
-          "--rc"
-          "--rc-addr"
-          "unix://${socketPath name}"
-          "--rc-no-auth"
-        ];
+        ]
+        ++ toRcloneArgs (mountOptions name mount);
 
         EnvironmentVariables.PATH = "/usr/bin:/bin:/usr/sbin:/sbin";
         RunAtLoad = true;
