@@ -56,29 +56,33 @@ let
     "TCP:127.0.0.1:${toString localPort}"
   ];
 
+  sshOptions = {
+    BatchMode = "yes";
+    ConnectTimeout = 10;
+    # Keep launchd as the sole lifecycle owner because ControlPersist exits 0 after detaching.
+    ControlMaster = "no";
+    ControlPath = "none";
+    ControlPersist = "no";
+    ExitOnForwardFailure = "yes";
+    ForwardAgent = "no";
+    ServerAliveCountMax = 3;
+    ServerAliveInterval = 30;
+  };
+
   tunnelCommand = [
     (lib.getExe' pkgs.openssh "ssh")
 
     "-N"
 
-    "-o"
-    "BatchMode=yes"
-
-    "-o"
-    "ConnectTimeout=10"
-
-    "-o"
-    "ExitOnForwardFailure=yes"
-
-    "-o"
-    "ForwardAgent=no"
-
-    "-o"
-    "ServerAliveInterval=30"
-
     "-L"
     "127.0.0.1:${toString localPort}:${gatewayHost}:443"
-  ];
+  ]
+  ++ lib.concatLists (
+    lib.mapAttrsToList (name: value: [
+      "-o"
+      "${name}=${toString value}"
+    ]) sshOptions
+  );
 
   # The gate exits 0, which ends launchd's restarts after tunnel down.
   mkGatedScript =
