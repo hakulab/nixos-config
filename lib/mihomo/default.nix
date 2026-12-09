@@ -290,6 +290,7 @@ in
 
           prependRules = [
             "PROCESS-NAME,tailscaled,DIRECT"
+            "PROCESS-NAME,.tailscaled-wrapped,DIRECT"
             "DOMAIN,derp.hakula.xyz,DIRECT"
             "DOMAIN-SUFFIX,tailscale.com,DIRECT"
           ]

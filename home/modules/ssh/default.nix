@@ -30,12 +30,20 @@ in
     enableDefaultConfig = false;
 
     settings = {
-      "*" = { };
+      "*" = {
+        ControlMaster = "auto";
+        ControlPath = "~/.ssh/cm-%C";
+        ControlPersist = "10m";
+        ServerAliveInterval = 15;
+        ServerAliveCountMax = 3;
+      };
 
       "github.com-hakula139" = {
         HostName = "github.com";
         User = "git";
         IdentityFile = "${homeDir}/.ssh/GitHub/hakula139";
+        # %C hashes HostName, so isolate this alias from the default github.com socket.
+        ControlPath = "none";
       };
 
       "Hakula-MacBook" = {
