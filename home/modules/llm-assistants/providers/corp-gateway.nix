@@ -62,18 +62,27 @@ let
   # ------------------------------------------------------------------------------------------------
   # Claude Code per-profile workarounds
   # ------------------------------------------------------------------------------------------------
+  localMiniKey = modelCatalog.defaults.local.mini;
+  localMiniId = modelCatalog.models.${localMiniKey}.channelId.local or localMiniKey;
   localDefaultModel = modelCatalog.models.${modelCatalog.defaults.local.default};
 
   claudeProfileExtras = {
     corp-gateway-openai.nativeWebSearch = false;
+
+    # Gemini 4 Hydrogen ignores `thinking: disabled`, so clearing `rejects_disabled_thinking`
+    # truncates tight-budget helpers like auto-mode Stage 1.
+    corp-gateway-google.extraEnv.CLAUDE_CODE_AUTO_MODE_MODEL = localMiniId;
+
     corp-gateway-local.extraEnv.CLAUDE_CODE_MAX_CONTEXT_TOKENS = toString localDefaultModel.contextWindow;
   };
 
   claudeProfileOverrides = lib.mapAttrs (
     name: _:
     let
-      smallFastId = resolvedClaudeProfiles.${name}.workloads.mini.modelId;
       extras = claudeProfileExtras.${name} or { };
+      capabilityModelId =
+        extras.extraEnv.CLAUDE_CODE_AUTO_MODE_MODEL
+          or resolvedClaudeProfiles.${name}.workloads.mini.modelId;
     in
     extras
     // {
@@ -81,7 +90,7 @@ let
         # Undocumented: `-` clears `rejects_disabled_thinking` (matched against lowercased model
         # IDs), which Claude Code assumes on uncataloged gateway models, so prompt hooks and the
         # auto-mode classifier disable thinking.
-        CLAUDE_CODE_MODEL_CAPABILITIES = "${lib.toLower smallFastId}=-rejects_disabled_thinking";
+        CLAUDE_CODE_MODEL_CAPABILITIES = "${lib.toLower capabilityModelId}=-rejects_disabled_thinking";
       }
       // (extras.extraEnv or { });
     }
