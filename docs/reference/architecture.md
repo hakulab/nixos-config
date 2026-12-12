@@ -56,7 +56,6 @@ A flake-based NixOS / nix-darwin configuration. Every host registers through one
 │   ├── wrap-package.nix            # Package wrappers preserving upstream launcher identity
 │   ├── hosts/                      # Shared `/etc/hosts` updater script and Nix helper
 │   ├── mihomo/                     # Shared mihomo settings, update / start / port-check commands
-│   ├── nu/                         # Shared Nushell modules (`*.nu`) and test helpers (`*.testlib.nu`)
 │   ├── nu-command/                 # Nushell command adapter over devkit
 │   ├── proxy/                      # Proxy options, wrappers, environment scripts, and rule definitions
 │   ├── tmux/                       # Shared tmux launcher for editors

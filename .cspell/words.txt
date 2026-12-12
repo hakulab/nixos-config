@@ -22,7 +22,6 @@ bradlc
 btop
 busctl
 cachain
-cachix
 caldav
 catppuccin
 ccache

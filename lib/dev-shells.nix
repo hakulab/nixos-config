@@ -4,11 +4,13 @@
 
 {
   pkgs,
-  devkitNuLibDir,
+  inputs,
   preCommit,
 }:
 
 let
+  dk = inputs.devkit.lib.mkLib pkgs;
+
   tooling = import ./tooling.nix {
     inherit pkgs;
   };
@@ -21,9 +23,7 @@ in
 
     inputsFrom = [ preCommit ];
 
-    shellHook = ''
-      export NU_LIB_DIRS="$(git rev-parse --show-toplevel)/lib/nu:${devkitNuLibDir}"
-    '';
+    NU_LIB_DIRS = "${dk.nuLib}";
   };
 
   browser = pkgs.mkShell {

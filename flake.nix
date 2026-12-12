@@ -82,7 +82,7 @@
     };
 
     devkit = {
-      url = "github:hakulab/devkit/v6";
+      url = "github:hakulab/devkit/v7";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         nixpkgs-unstable.follows = "nixpkgs-unstable";
@@ -124,11 +124,11 @@
           config.allowUnfree = true;
         };
 
-      mkCachixPins =
+      mkCachePins =
         pkgs: names:
         nixpkgs.lib.genAttrs names (
           name:
-          pkgs.linkFarm "cachix-pin-${name}-${pkgs.stdenv.hostPlatform.system}" {
+          pkgs.linkFarm "cache-pin-${name}-${pkgs.stdenv.hostPlatform.system}" {
             package = pkgs.${name};
           }
         );
@@ -139,8 +139,8 @@
       preCommitFor =
         system:
         import ./lib/pre-commit.nix {
-          inherit inputs repoLib;
           pkgs = pkgsFor system;
+          inherit inputs;
         };
 
       # --------------------------------------------------------------------------------------------
@@ -287,18 +287,18 @@
       };
 
       # --------------------------------------------------------------------------------------------
-      # Cachix pins
+      # Cache pins
       # --------------------------------------------------------------------------------------------
-      cachixPins = {
-        us-1 = mkCachixPins self.nixosConfigurations.us-1.pkgs [
+      cachePins = {
+        us-1 = mkCachePins self.nixosConfigurations.us-1.pkgs [
           "peertube"
         ];
 
-        wsl = mkCachixPins self.nixosConfigurations.wsl.pkgs [
+        wsl = mkCachePins self.nixosConfigurations.wsl.pkgs [
           "wakatime-cli"
         ];
 
-        macbook = mkCachixPins self.darwinConfigurations.macbook.pkgs [
+        macbook = mkCachePins self.darwinConfigurations.macbook.pkgs [
           "peertube-runner"
           "thaw"
           "wakatime-cli"
@@ -323,7 +323,7 @@
         system:
         import ./lib/dev-shells.nix {
           pkgs = pkgsFor system;
-          inherit (repoLib) devkitNuLibDir;
+          inherit inputs;
           preCommit = preCommitFor system;
         }
       );
