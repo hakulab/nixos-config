@@ -9,12 +9,13 @@ stores:
     indent: 2
 
 keys:
-  # User SSH keys (~/.ssh/<provider>/id_ed25519)
-  - &cloudcone age1z33d7n5tnq0rx8xz6ezh44yvywacprpjnhyrmjf26ktm7alqs3wqh2qvt7
-  - &dmit age1d4rdad5tgw827e05jy7kqp040fxet5dvlvzrkz5kh79wqq6wp3ls7mgm6u
+  # Operator age identity (~/.config/sops/age/keys.txt)
+  - &operator age18p0ak7r2grwf0pqxk8dayqkthu8zzs8ft2px7hrgyw2sdz9xp4tqxs208t
+
+  # Container age identity (/root/.config/sops/identity)
+  - &devvm age134twkylks6phgztac8m6c32h2ye050xmnl0f52mt4ukaptvgm9sqnskmeu
 
   # Server SSH host keys (/etc/ssh/ssh_host_ed25519_key)
-  - &devvm age134twkylks6phgztac8m6c32h2ye050xmnl0f52mt4ukaptvgm9sqnskmeu
   - &us_1 age1amm3msgxv4np92qtsgv6m3e3uznsyuj9gwdc2ymg50y5r24rqezqu4v00j
   - &us_4 age1830hsfn9zyug494xyw8xq50j99z34fd4svtwcuzjrrkehm7q3u7q5zwady
 
@@ -29,29 +30,32 @@ creation_rules:
   - path_regex: ^secrets/beszel\.yaml$
     key_groups:
       - age:
-          - *cloudcone
-          - *dmit
           - *macbook
+          - *operator
           - *us_1
           - *us_4
-
-  - path_regex: ^secrets/common\.yaml$
-    key_groups:
-      - age:
-          - *cloudcone
-          - *devvm
-          - *dmit
-          - *macbook
-          - *us_1
-          - *us_4
-          - *wsl
 
   - path_regex: ^secrets/corp\.yaml$
     key_groups:
       - age:
           - *devvm
           - *macbook
+          - *operator
           - *wsl
+
+  - path_regex: ^secrets/developer-tools\.yaml$
+    key_groups:
+      - age:
+          - *devvm
+          - *macbook
+          - *operator
+          - *wsl
+
+  - path_regex: ^secrets/devvm\.yaml$
+    key_groups:
+      - age:
+          - *devvm
+          - *operator
 
   - path_regex: ^secrets/macbook\.yaml$
     key_groups:
@@ -61,25 +65,28 @@ creation_rules:
   - path_regex: ^secrets/servers\.yaml$
     key_groups:
       - age:
-          - *cloudcone
-          - *devvm
-          - *dmit
+          - *operator
           - *us_1
           - *us_4
 
   - path_regex: ^secrets/us-1\.yaml$
     key_groups:
       - age:
-          - *cloudcone
-          - *dmit
+          - *operator
           - *us_1
 
   - path_regex: ^secrets/us-4\.yaml$
     key_groups:
       - age:
-          - *cloudcone
-          - *dmit
+          - *operator
           - *us_4
+
+  - path_regex: ^secrets/work-tools\.yaml$
+    key_groups:
+      - age:
+          - *devvm
+          - *operator
+          - *wsl
 
   - path_regex: ^secrets/workstations\.yaml$
     key_groups:
@@ -98,9 +105,7 @@ creation_rules:
   - path_regex: ^secrets/backup\.env$
     key_groups:
       - age:
-          - *cloudcone
-          - *devvm
-          - *dmit
+          - *operator
           - *us_1
           - *us_4
 
@@ -112,8 +117,7 @@ creation_rules:
   - path_regex: ^secrets/peertube\.env$
     key_groups:
       - age:
-          - *cloudcone
-          - *dmit
+          - *operator
           - *us_1
 
   - path_regex: ^secrets/rclone\.ini$
@@ -131,8 +135,6 @@ creation_rules:
     encrypted_regex: ^(name|uuid|shortId)$
     key_groups:
       - age:
-          - *cloudcone
-          - *devvm
-          - *dmit
+          - *operator
           - *us_1
           - *us_4

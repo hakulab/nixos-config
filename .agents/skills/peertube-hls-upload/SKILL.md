@@ -28,17 +28,17 @@ The script targets `v.hakula.xyz`, database `peertube`, and bucket `hakula-video
 
 Local commands need Nushell, Python 3, FFmpeg / ffprobe, and Nix. `verify` also uses `strings` and `grep`. Database commands require SSH access to `CloudCone-US-1` and `sudo -u peertube psql -d peertube`. The upload helper obtains `awscli2` through `nix shell`.
 
-For S3 reads and uploads, inject decrypted credentials directly into the command without printing them or polluting the shell:
+For uploads, use the trusted Mac's SOPS operator identity to pass the PeerTube credentials to the helper. `CloudCone-US-1` SSH access is used for database operations. See the [SOPS skill](../sops/SKILL.md) for the file's recipients.
 
 ```bash
-sops exec-env secrets/peertube.env '"$hls" <subcommand> ...'
+export SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt"
+export hls VIDEO_UUID LOCAL_FILE
+sops exec-env secrets/peertube.env '"$hls" upload "${VIDEO_UUID:?}" "${LOCAL_FILE:?}"'
 ```
-
-If `~/.config/sops/age/keys.txt` does not contain the CloudCone age key, pass `SOPS_AGE_KEY="$(ssh-to-age -private-key -i ~/.ssh/CloudCone/id_ed25519)"` in the command prefix using `sops` and `ssh-to-age` from `nix develop`. Load the `sops` skill for recipient rules and key handling.
 
 ## Prepare the rendition
 
-For an existing file whose hashes alone are broken, download the matching media and rendition playlist from S3 and skip transcoding. Preserve the original master, SHA256 JSON, and any objects to be replaced for recovery. Use a separate backup directory because the helpers reuse fixed filenames under `/tmp/peertube-hls/`.
+For an existing file whose hashes alone are broken, download the matching media and rendition playlist through the public Cloudflare CDN and skip transcoding. Preserve the original master, SHA256 JSON, and any objects to be replaced for recovery. Use a separate backup directory because the helpers reuse fixed filenames under `/tmp/peertube-hls/`.
 
 For a manual transcode, use an absolute source path. `RESOLUTION` controls filenames only: neither mode scales the video. Prepare the source at the intended dimensions first. Both modes strip audio with `-an`, so use them only for video renditions whose master already supplies a working separate audio track, or for intentionally silent videos. Resolution `0` in the database denotes audio and must not be created with these transcode commands.
 
@@ -68,21 +68,16 @@ ffprobe -v error -show_format -show_streams -of json \
 
 ## Prepare playlists and integrity hashes
 
-Read the current master and SHA256 JSON from S3 to avoid starting from a stale CDN response. For example:
+Fetch the current master and SHA256 JSON through the public Cloudflare CDN. Use the same CDN path for all object reads, including ranges, retries and verification. If a response is stale, resolve the cache state before updating the manifest.
 
 ```bash
 mkdir -p /tmp/peertube-hls
-nix shell nixpkgs#awscli2 --command aws s3 cp \
-  's3://hakula-videos/streaming-playlists/hls/<VIDEO_UUID>/<MASTER_FILENAME>' \
-  /tmp/peertube-hls/master.m3u8 \
-  --endpoint-url https://s3.us-west-004.backblazeb2.com
-nix shell nixpkgs#awscli2 --command aws s3 cp \
-  's3://hakula-videos/streaming-playlists/hls/<VIDEO_UUID>/<SHA256_FILENAME>' \
-  /tmp/peertube-hls/segments-sha256.json \
-  --endpoint-url https://s3.us-west-004.backblazeb2.com
+base='https://b2.hakula.xyz/hakula-videos/streaming-playlists/hls/<VIDEO_UUID>'
+curl --fail --show-error "$base/<MASTER_FILENAME>" --output /tmp/peertube-hls/master.m3u8
+curl --fail --show-error "$base/<SHA256_FILENAME>" --output /tmp/peertube-hls/segments-sha256.json
 ```
 
-Adapt the same S3 read command for existing media and rendition playlists. Do not start an empty hash manifest for a video with other renditions: their entries must survive the repair.
+Preserve the existing entries for other renditions when updating the hash manifest.
 
 ### Master playlist
 
@@ -150,4 +145,4 @@ List URLs needing invalidation:
 
 This command only prints URLs. Perform the authorized purge through Cloudflare and confirm completion. Include every overwritten object, including media. Newly named media does not need purging unless a prior response for that name was cached.
 
-Read back the uploaded objects through S3 and the CDN, compare them with the prepared files, and re-run `identify` for the API / database view. Verify playback and seeking at each repaired quality, audio continuity, and the absence of segment-integrity errors in the browser. If browser verification is unavailable, report that limit explicitly. Remove only this repair's local working files and backups after verification, accounting for the shared `/tmp/peertube-hls/` directory.
+Read back the uploaded objects through the CDN, compare them with the prepared files, and re-run `identify` for the API / database view. Verify playback and seeking at each repaired quality, audio continuity, and the absence of segment-integrity errors in the browser. If browser verification is unavailable, report that limit explicitly. Remove only this repair's local working files and backups after verification, accounting for the shared `/tmp/peertube-hls/` directory.
