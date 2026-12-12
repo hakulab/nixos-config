@@ -20,7 +20,7 @@ let
       User = "hakula";
       Port = server.port;
       IdentityFile = "${homeDir}/.ssh/${server.provider}/id_ed25519";
-      ForwardAgent = true;
+      IdentitiesOnly = true;
     }
   ) servers;
 in

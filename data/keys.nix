@@ -2,9 +2,11 @@
 # SSH Public Keys
 # ==================================================================================================
 
+# cspell:ignoreRegExp /(?<= = "ssh-ed25519 )[A-Za-z0-9+/]{68}(?= )/g
+
 {
-  # Builder SSH key (~/.ssh/builder/id_ed25519.pub)
-  builder = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIUFhp4yJc8Mogop4/sy8SJ/3Li8sumpuETF7G8BPjCY builder";
+  # MacBook Nix daemon's builder key
+  builder = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOF5buKC24bpB1HlmtkEOG0nOlyF4shhpEewz5DCrvr0 builder";
 
   # User SSH keys (~/.ssh/<provider>/id_ed25519.pub)
   users = {

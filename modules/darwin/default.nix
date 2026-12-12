@@ -20,6 +20,7 @@ let
 
   sshCfg = config.hakula.access.ssh;
   serverList = lib.attrValues servers;
+  hasBuilders = lib.any (server: server.isBuilder) serverList;
   builderKeyPath = config.sops.secrets.builder-ssh-key.path;
 
   updateTelemetryHosts = lib.getExe (
@@ -67,19 +68,20 @@ in
     # ----------------------------------------------------------------------------------------------
     sops.age.sshKeyPaths = [ "${userHome}/.ssh/id_ed25519" ];
 
-    sops.secrets.builder-ssh-key = repoLib.secrets.mkSecret {
-      name = "builders/ssh-key";
-      owner = userName;
-    };
+    sops.secrets.builder-ssh-key = lib.mkIf hasBuilders (
+      repoLib.secrets.mkSecret {
+        name = "builders/ssh-key";
+      }
+    );
 
     # ----------------------------------------------------------------------------------------------
     # Nix Configuration
     # ----------------------------------------------------------------------------------------------
     nix = {
       enable = true;
-      distributedBuilds = true;
+      distributedBuilds = hasBuilders;
       buildMachines = repoLib.ssh.mkBuildMachines serverList builderKeyPath;
-      settings.builders-use-substitutes = true;
+      settings.builders-use-substitutes = lib.mkIf hasBuilders true;
     };
 
     # ----------------------------------------------------------------------------------------------
@@ -135,7 +137,7 @@ in
     # SSH Configuration (system-wide)
     # ----------------------------------------------------------------------------------------------
     programs.ssh = {
-      extraConfig = repoLib.ssh.mkExtraConfig serverList builderKeyPath;
+      extraConfig = repoLib.ssh.mkExtraConfig serverList;
       knownHosts = repoLib.ssh.mkKnownHosts serverList;
     };
 

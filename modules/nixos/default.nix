@@ -6,7 +6,6 @@
   config,
   pkgs,
   lib,
-  keys,
   isDesktop,
   repoLib,
   ...
@@ -140,7 +139,7 @@ in
 
     users.users = lib.mkMerge [
       {
-        root.openssh.authorizedKeys.keys = sshCfg.authorizedKeys ++ [ keys.builder ];
+        root.openssh.authorizedKeys.keys = sshCfg.authorizedKeys;
       }
 
       {

@@ -1,57 +1,39 @@
 # ==================================================================================================
-# NixOS Distributed Builders
+# NixOS Remote Builder
 # ==================================================================================================
 
 {
-  config,
   lib,
   hostName,
+  keys,
   repoLib,
   servers,
   ...
 }:
 
 let
-  cfg = config.hakula.builders;
-
   remoteServers = lib.filter (s: s.name != hostName) (lib.attrValues servers);
-  builderKeyPath = config.sops.secrets.builder-ssh-key.path;
 in
 {
   # ------------------------------------------------------------------------------------------------
-  # Module options
-  # ------------------------------------------------------------------------------------------------
-  options.hakula.builders = {
-    enable = lib.mkEnableOption "distributed builds using remote builders";
-  };
-
-  # ------------------------------------------------------------------------------------------------
   # Module config
   # ------------------------------------------------------------------------------------------------
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (builtins.hasAttr hostName servers) {
     # ----------------------------------------------------------------------------------------------
-    # Secrets
+    # Nix SSH Server
     # ----------------------------------------------------------------------------------------------
-    sops.secrets.builder-ssh-key = repoLib.secrets.mkSecret {
-      name = "builders/ssh-key";
-      owner = "root";
-      group = "root";
+    nix.sshServe = lib.mkIf servers.${hostName}.isBuilder {
+      enable = true;
+      protocol = "ssh-ng";
+      trusted = true;
+      keys = [ "restrict ${keys.builder}" ];
     };
 
     # ----------------------------------------------------------------------------------------------
-    # Nix Configuration
-    # ----------------------------------------------------------------------------------------------
-    nix = {
-      distributedBuilds = true;
-      buildMachines = repoLib.ssh.mkBuildMachines remoteServers builderKeyPath;
-      settings.builders-use-substitutes = true;
-    };
-
-    # ----------------------------------------------------------------------------------------------
-    # SSH Configuration (system-wide)
+    # SSH Client
     # ----------------------------------------------------------------------------------------------
     programs.ssh = {
-      extraConfig = repoLib.ssh.mkExtraConfig remoteServers builderKeyPath;
+      extraConfig = repoLib.ssh.mkExtraConfig remoteServers;
       knownHosts = repoLib.ssh.mkKnownHosts remoteServers;
     };
   };
