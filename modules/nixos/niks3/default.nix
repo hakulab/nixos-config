@@ -7,6 +7,7 @@
   lib,
   inputs,
   repoLib,
+  caches,
   ...
 }:
 
@@ -47,7 +48,7 @@ in
 
     cacheUrl = lib.mkOption {
       type = lib.types.str;
-      default = "https://cache.hakula.xyz";
+      default = caches.niks3.url;
       description = "Public URL where the binary cache is served";
     };
 
@@ -123,6 +124,8 @@ in
       ];
 
       readProxy.enable = false;
+      # R2 handles multipart abort via its bucket lifecycle rule; the scoped token only grants
+      # Object Read & Write.
       abortIncompleteUploadsDays = 0;
 
       gc = {
