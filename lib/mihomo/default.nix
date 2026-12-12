@@ -216,6 +216,7 @@ in
       pkgs,
       cfg,
       corpHosts,
+      tailscale,
       hostType,
       secretFile,
       subscriptionUrlFile,
@@ -304,7 +305,7 @@ in
               [
                 "DOMAIN,beszel.hakula.xyz,Tailscale"
                 "DOMAIN-SUFFIX,ts.net,Tailscale"
-                "IP-CIDR,100.64.0.0/10,Tailscale,no-resolve"
+                "IP-CIDR,${tailscale.ipv4Cidr},Tailscale,no-resolve"
               ]
           )
           ++ lib.optionals isWork [

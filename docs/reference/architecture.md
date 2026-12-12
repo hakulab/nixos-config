@@ -38,7 +38,8 @@ A flake-based NixOS / nix-darwin configuration. Every host registers through one
 │   ├── llm-models.nix              # Gateway model IDs, costs, and local defaults
 │   ├── platform-settings.nix       # Cross-platform locale, time zone, Nix, and GC settings
 │   ├── servers.nix                 # Deployment inventory, including SSH and optional proxy settings
-│   └── ssh.nix                     # SSH port shared by every sshd and client entry
+│   ├── ssh.nix                     # SSH port shared by every sshd and client entry
+│   └── tailscale.nix               # Tailscale IPv4 and IPv6 address ranges
 ├── lib/                            # Pure helpers and framework code
 │   ├── default.nix                 # Repository helper namespace exposed as repoLib
 │   ├── aria2.nix                   # Shared aria2 download and RPC settings
