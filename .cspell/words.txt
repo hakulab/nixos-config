@@ -207,6 +207,7 @@ nixpkgs
 nixsw
 nixup
 nlsv
+nodev
 nofile
 nohlsearch
 notitle
@@ -334,6 +335,7 @@ tsdown
 tulpn
 typst
 tzdata
+UEFI
 ulimits
 umami
 unapprove
@@ -346,6 +348,7 @@ utun
 vadimcn
 vdirsyncer
 vercel
+vfat
 vhdx
 vhost
 vimcmd

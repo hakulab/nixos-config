@@ -12,4 +12,5 @@
   platformSettings = import ./platform-settings.nix;
   servers = import ./servers.nix;
   ssh = import ./ssh.nix;
+  tailscale = import ./tailscale.nix;
 }

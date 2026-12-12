@@ -8,6 +8,7 @@
   lib,
   repoLib,
   corpHosts,
+  tailscale,
   hostType,
   ...
 }:
@@ -23,6 +24,7 @@ let
       pkgs
       cfg
       corpHosts
+      tailscale
       hostType
       ;
     secretFile = config.sops.secrets.mihomo-secret.path;

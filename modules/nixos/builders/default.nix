@@ -8,6 +8,7 @@
   keys,
   repoLib,
   servers,
+  tailscale,
   ...
 }:
 
@@ -26,7 +27,7 @@ in
       enable = true;
       protocol = "ssh-ng";
       trusted = true;
-      keys = [ "restrict ${keys.builder}" ];
+      keys = [ "from=\"${tailscale.ipv4Cidr},${tailscale.ipv6Cidr}\",restrict ${keys.builder}" ];
     };
 
     # ----------------------------------------------------------------------------------------------

@@ -41,14 +41,15 @@
   # an ARP conflict and loops on dropping and reacquiring the lease, which systemd-networkd avoids.
   networking.useDHCP = false;
 
-  systemd.network.enable = true;
-  systemd.network.networks."10-wan" = {
-    matchConfig.Name = "en*";
-    networkConfig = {
-      DHCP = "ipv4";
-      IPv6AcceptRA = true;
+  systemd.network = {
+    enable = true;
+    networks."10-wan" = {
+      matchConfig.Name = "en*";
+      networkConfig = {
+        DHCP = "ipv4";
+        IPv6AcceptRA = true;
+      };
+      linkConfig.RequiredForOnline = "routable";
     };
-
-    linkConfig.RequiredForOnline = "routable";
   };
 }

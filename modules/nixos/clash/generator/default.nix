@@ -59,7 +59,7 @@ let
     in
     if rankA != rankB then rankA < rankB else a.name < b.name;
 
-  sortedServers = lib.sort compareServer (lib.attrValues servers);
+  sortedServers = lib.sort compareServer (repoLib.proxy.rules.proxyServers servers);
 
   # ------------------------------------------------------------------------------------------------
   # Proxy & level builders

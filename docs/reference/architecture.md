@@ -7,6 +7,7 @@ A flake-based NixOS / nix-darwin configuration. Every host registers through one
 | Output                               | Platform         | Role                                  |
 | ------------------------------------ | ---------------- | ------------------------------------- |
 | `nixosConfigurations.us-1`           | `x86_64-linux`   | NixOS server, CloudCone SC2           |
+| `nixosConfigurations.us-2`           | `x86_64-linux`   | NixOS server, GCP                     |
 | `nixosConfigurations.us-4`           | `x86_64-linux`   | NixOS server, DMIT                    |
 | `nixosConfigurations.wsl`            | `x86_64-linux`   | NixOS-WSL workstation                 |
 | `darwinConfigurations.macbook`       | `aarch64-darwin` | macOS workstation with nix-darwin     |
@@ -21,7 +22,7 @@ A flake-based NixOS / nix-darwin configuration. Every host registers through one
 │   ├── _profiles/
 │   │   ├── platform/               # Hardware / runtime shape (cloudcone-sc2, container, wsl, ...)
 │   │   └── role/                   # Server or workstation role
-│   ├── servers/                    # NixOS servers (us-1, us-4), all personal
+│   ├── servers/                    # NixOS servers (us-1, us-2, us-4), all personal
 │   ├── workstations/
 │   │   ├── personal/               # macbook (Darwin)
 │   │   └── work/                   # wsl (NixOS-WSL)
@@ -36,8 +37,9 @@ A flake-based NixOS / nix-darwin configuration. Every host registers through one
 │   ├── keys.nix                    # SSH public keys (users, servers, workstations, builder)
 │   ├── llm-models.nix              # Local gateway model aliases and billed rates
 │   ├── platform-settings.nix       # Cross-platform locale, time zone, Nix, and GC settings
-│   ├── servers.nix                 # Server inventory (IP, port, provider, host keys, builders)
-│   └── ssh.nix                     # SSH port shared by every sshd and client entry
+│   ├── servers.nix                 # Deployment inventory, including SSH and optional proxy settings
+│   ├── ssh.nix                     # SSH port shared by every sshd and client entry
+│   └── tailscale.nix               # Tailscale IPv4 and IPv6 address ranges
 ├── lib/                            # Pure helpers and framework code
 │   ├── default.nix                 # Repository helper namespace exposed as repoLib
 │   ├── aria2.nix                   # Shared aria2 download and RPC settings

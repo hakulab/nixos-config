@@ -6,6 +6,10 @@
   lib,
 }:
 
+let
+  builderAlias = server: "${server.name}-builder";
+  builders = lib.filter (server: server.isBuilder);
+in
 {
   # ------------------------------------------------------------------------------------------------
   # Distributed builders
@@ -14,39 +18,43 @@
     servers: sshKey:
     map (server: {
       inherit sshKey;
-      hostName = server.name;
+      hostName = builderAlias server;
       system = "x86_64-linux";
       protocol = "ssh-ng";
       sshUser = "nix-ssh";
       maxJobs = server.maxJobs or 1;
       speedFactor = server.speedFactor or 1;
-      supportedFeatures = [
-        "big-parallel"
-        "kvm"
-        "nixos-test"
-      ];
-    }) (lib.filter (s: s.isBuilder) servers);
+      supportedFeatures = server.supportedFeatures or [ ];
+    }) (builders servers);
+
+  mkBuilderExtraConfig =
+    servers: tailscale:
+    lib.concatMapStringsSep "\n" (server: ''
+      Host ${builderAlias server}
+        HostName ${server.name}
+        Port ${toString server.port}
+        User nix-ssh
+        HostKeyAlias ${server.name}
+        StrictHostKeyChecking yes
+        UserKnownHostsFile /dev/null
+        IdentitiesOnly yes
+        IdentityAgent none
+        BatchMode yes
+        ProxyCommand ${tailscale} nc %h %p
+    '') (builders servers);
 
   # ------------------------------------------------------------------------------------------------
   # SSH configuration helpers
   # ------------------------------------------------------------------------------------------------
   mkExtraConfig =
     servers:
-    lib.concatMapStringsSep "\n" (
-      server:
-      ''
-        Host ${server.name}
-          HostName ${server.ip}
-          Port ${toString server.port}
-          User root
-          ServerAliveInterval 60
-      ''
-      + lib.optionalString server.isBuilder ''
-        Match originalhost ${server.name} user nix-ssh
-          StrictHostKeyChecking yes
-          IdentitiesOnly yes
-      ''
-    ) servers;
+    lib.concatMapStringsSep "\n" (server: ''
+      Host ${server.name}
+        HostName ${server.ip}
+        Port ${toString server.port}
+        User root
+        ServerAliveInterval 60
+    '') (lib.filter (server: server ? ip) servers);
 
   mkKnownHosts =
     servers:
@@ -54,7 +62,7 @@
       map (server: {
         inherit (server) name;
         value = {
-          extraHostNames = [
+          extraHostNames = lib.optionals (server ? ip) [
             server.displayName
             server.ip
             "[${server.ip}]:${toString server.port}"

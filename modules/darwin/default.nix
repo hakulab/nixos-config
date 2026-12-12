@@ -137,7 +137,11 @@ in
     # SSH Configuration (system-wide)
     # ----------------------------------------------------------------------------------------------
     programs.ssh = {
-      extraConfig = repoLib.ssh.mkExtraConfig serverList;
+      extraConfig =
+        repoLib.ssh.mkBuilderExtraConfig serverList (
+          lib.getExe' config.services.tailscale.package "tailscale"
+        )
+        + repoLib.ssh.mkExtraConfig serverList;
       knownHosts = repoLib.ssh.mkKnownHosts serverList;
     };
 

@@ -13,14 +13,49 @@
 let
   homeDir = config.home.homeDirectory;
 
-  serverSettings = lib.mapAttrs' (
+  serverSettings = lib.concatMapAttrs (
     _: server:
-    lib.nameValuePair server.displayName {
-      HostName = server.ip;
-      User = "hakula";
-      Port = server.port;
-      IdentityFile = "${homeDir}/.ssh/${server.provider}/id_ed25519";
-      IdentitiesOnly = true;
+    let
+      admin = {
+        HostName = server.name;
+        User = "hakula";
+        Port = server.port;
+        IdentityFile = "${homeDir}/.ssh/${server.provider}/id_ed25519";
+        IdentitiesOnly = true;
+        HostKeyAlias = server.name;
+        StrictHostKeyChecking = true;
+        GlobalKnownHostsFile = builtins.toFile "${server.name}-known-hosts" ''
+          ${server.name} ${server.hostKey}
+        '';
+        UserKnownHostsFile = "/dev/null";
+      };
+
+      recovery = admin // {
+        ControlPath = "none";
+      };
+    in
+    {
+      ${server.displayName} = admin // {
+        ProxyCommand = "tailscale nc %h %p";
+      };
+    }
+    // lib.optionalAttrs (server ? ip) {
+      "${server.displayName}-Direct" = recovery // {
+        HostName = server.ip;
+        ProxyCommand = "none";
+      };
+    }
+    // lib.optionalAttrs (server ? iap) {
+      "${server.displayName}-IAP" = recovery // {
+        ProxyCommand =
+          "nix shell 'nixpkgs#google-cloud-sdk' -c gcloud compute start-iap-tunnel %h %p "
+          + lib.escapeShellArgs [
+            "--listen-on-stdin"
+            "--zone=${server.iap.zone}"
+            "--project=${server.iap.project}"
+            "--verbosity=error"
+          ];
+      };
     }
   ) servers;
 in

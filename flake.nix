@@ -151,6 +151,7 @@
             cloudcone-sc2 = ./hosts/_profiles/platform/cloudcone-sc2;
             container = ./hosts/_profiles/platform/container;
             dmit = ./hosts/_profiles/platform/dmit;
+            gce = ./hosts/_profiles/platform/gce;
             wsl = ./hosts/_profiles/platform/wsl;
           };
 

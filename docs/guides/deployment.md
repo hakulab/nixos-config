@@ -12,4 +12,6 @@ Run `nixsw` to apply the local configuration.
 
 The servers build on target and fetch store paths that GitHub CI pushes to Cachix. Before running `nixdp`, sync to the `main` commit you want to deploy and wait for its CI run to pass.
 
-Every proxy node in `data/servers.nix` is a deploy target. Switch the workstation's proxy client to another node before deploying a node, because activation can restart its nginx or Xray and cut off a session routed through it. When proxy credentials rotate, deploy the subscription host `us-4` first through an undeployed node, then refresh the client's subscription before deploying the rest.
+Server SSH aliases use Tailscale by default. For direct access to CloudCone or DMIT, append `-Direct` to the alias. For GCP, sign in to gcloud with IAP permissions and run `ssh GCP-US-2-IAP`.
+
+Before deploying a proxy node, switch to another node. When rotating proxy credentials, deploy `us-4` first, then refresh the client subscription before deploying the rest.
