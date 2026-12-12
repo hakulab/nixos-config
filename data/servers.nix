@@ -18,6 +18,20 @@ in
     isBuilder = false;
   };
 
+  us-2 = {
+    ip = "10.243.0.2";
+    inherit (ssh) port;
+    name = "us-2";
+    displayName = "GCP-US-2";
+    provider = "GCP";
+    hostKey = keys.hosts.us-2;
+    isBuilder = false;
+    iap = {
+      project = "hakula-infra";
+      zone = "us-west1-b";
+    };
+  };
+
   us-4 = {
     ip = "64.186.235.130";
     inherit (ssh) port;
