@@ -30,6 +30,7 @@ in
     ./fhs-compat
     ./mihomo
     ./nginx
+    ./niks3
     ./nix-daemon-proxy
     ./nix-gc
     ./peertube

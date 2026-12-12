@@ -22,6 +22,7 @@ let
     ;
 
   cfg = config.hakula.services.nginx;
+  niks3Cfg = config.hakula.services.niks3;
 
   # ------------------------------------------------------------------------------------------------
   # Clash
@@ -53,6 +54,7 @@ let
   beszelUpstream = "http://127.0.0.1:${toString config.hakula.services.beszel.hub.port}";
   cloudreveUpstream = "http://127.0.0.1:${toString config.hakula.services.cloudreve.port}";
   derperUpstream = "http://127.0.0.1:${toString config.services.tailscale.derper.port}";
+  niks3Upstream = "http://127.0.0.1:${toString niks3Cfg.port}";
   peertubeUpstream = "http://127.0.0.1:${toString config.hakula.services.peertube.port}";
   umamiUpstream = "http://127.0.0.1:${toString config.hakula.services.umami.port}";
   xrayWsUpstream = "http://unix:${internalWsSocket}";
@@ -413,6 +415,19 @@ in
               };
             }
           );
+
+      # niks3 binary cache API
+      virtualHosts.${niks3Cfg.domain} = lib.mkIf niks3Cfg.enable (
+        cloudflareVhostConfig
+        // {
+          extraConfig = cloudflareVhostConfig.extraConfig + longTimeoutExtraConfig;
+
+          locations."/" = {
+            proxyPass = niks3Upstream;
+            extraConfig = noBufferingExtraConfig;
+          };
+        }
+      );
 
       # Umami analytics
       virtualHosts."umami.hakula.xyz" = lib.mkIf config.hakula.services.umami.enable (

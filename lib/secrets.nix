@@ -83,6 +83,10 @@ let
     ]
     // bundle "us-4.yaml" [
       "aria2/rpc-secret-cloudreve"
+      "niks3/api-token"
+      "niks3/r2-access-key"
+      "niks3/r2-secret-key"
+      "niks3/signing-key"
       "umami/app-secret"
       "umami/db-password"
     ]

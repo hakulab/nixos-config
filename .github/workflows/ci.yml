@@ -58,6 +58,9 @@ jobs:
     runs-on: ${{ matrix.config.runner }}
     needs: [changes, flake-check]
     timeout-minutes: 360
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       fail-fast: false
       matrix:
@@ -76,6 +79,7 @@ jobs:
             target: .#nixosConfigurations.us-2.config.system.build.toplevel
           - id: us-4
             deploy: true
+            niks3: true
             name: us-4 (x86_64-linux, DMIT)
             runner: ubuntu-latest
             target: .#nixosConfigurations.us-4.config.system.build.toplevel
@@ -109,6 +113,13 @@ jobs:
           extra_nix_config: |
             extra-substituters = https://cache.numtide.com
             extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
+
+      - name: Set up niks3 cache
+        if: matrix.config.niks3 && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        uses: Mic92/niks3-action@v1
+        with:
+          server-url: https://niks3.hakula.xyz
 
       - name: Check deployment derivation
         if: matrix.config.deploy

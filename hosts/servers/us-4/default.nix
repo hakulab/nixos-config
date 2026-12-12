@@ -50,6 +50,10 @@
       workerHost = "b2.hakula.xyz";
     };
   };
+  hakula.services.niks3 = {
+    enable = true;
+    s3.endpoint = "d9f3ff9721b3da6e674c0ce9db8b468e.r2.cloudflarestorage.com";
+  };
   hakula.services.postgresql.enable = true;
   hakula.services.tailscale.derper.enable = true;
   hakula.services.umami.enable = true;
