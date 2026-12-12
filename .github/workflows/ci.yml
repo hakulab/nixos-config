@@ -63,8 +63,8 @@ jobs:
     timeout-minutes: 360
     strategy:
       fail-fast: false
-      max-parallel: ${{ github.event_name == 'pull_request' && 2 || 5 }}
       matrix:
+        event: ['${{ github.event_name }}']
         config:
           - id: us-1
             deploy: true
@@ -84,24 +84,22 @@ jobs:
             target: .#nixosConfigurations.wsl.config.system.build.toplevel
             cachix_pins:
               wakatime-cli-x86_64-linux: .#cachixPins.wsl.wakatime-cli
+          - &macbook
+            id: macos
+            name: macbook (aarch64-darwin, macOS)
+            runner: macos-latest
+            target: .#darwinConfigurations.macbook.system
+            cachix_pins:
+              peertube-runner-aarch64-darwin: .#cachixPins.macbook.peertube-runner
+              thaw-aarch64-darwin: .#cachixPins.macbook.thaw
+              wakatime-cli-aarch64-darwin: .#cachixPins.macbook.wakatime-cli
           - id: docker
             name: devvm (x86_64-linux, Docker)
             runner: ubuntu-latest
             target: .#packages.x86_64-linux.devvm-docker
-        include: >-
-          ${{ fromJSON(github.event_name == 'pull_request' && '[]' || '[{
-            "config": {
-              "id": "macos",
-              "name": "macbook (aarch64-darwin, macOS)",
-              "runner": "macos-latest",
-              "target": ".#darwinConfigurations.macbook.system",
-              "cachix_pins": {
-                "peertube-runner-aarch64-darwin": ".#cachixPins.macbook.peertube-runner",
-                "thaw-aarch64-darwin": ".#cachixPins.macbook.thaw",
-                "wakatime-cli-aarch64-darwin": ".#cachixPins.macbook.wakatime-cli"
-              }
-            }
-          }]') }}
+        exclude:
+          - event: pull_request
+            config: *macbook
 
     steps:
       - name: Checkout repository
