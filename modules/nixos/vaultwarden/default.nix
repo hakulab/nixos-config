@@ -48,24 +48,56 @@ in
     ];
 
     # ----------------------------------------------------------------------------------------------
+    # Secrets
+    # ----------------------------------------------------------------------------------------------
+    sops.secrets.vaultwarden-push-installation-id = repoLib.secrets.mkSecret {
+      name = "us-2/vaultwarden/push-installation-id";
+    };
+
+    sops.secrets.vaultwarden-push-installation-key = repoLib.secrets.mkSecret {
+      name = "us-2/vaultwarden/push-installation-key";
+    };
+
+    sops.templates."vaultwarden.env" = {
+      restartUnits = [ "vaultwarden.service" ];
+      content = ''
+        PUSH_INSTALLATION_ID=${config.sops.placeholder.vaultwarden-push-installation-id}
+        PUSH_INSTALLATION_KEY=${config.sops.placeholder.vaultwarden-push-installation-key}
+      '';
+    };
+
+    # ----------------------------------------------------------------------------------------------
     # Vaultwarden service
     # ----------------------------------------------------------------------------------------------
     services.vaultwarden = {
       enable = true;
       dbBackend = "sqlite";
+      environmentFile = config.sops.templates."vaultwarden.env".path;
       config = {
         DOMAIN = "https://${cfg.domain}";
         ROCKET_ADDRESS = "127.0.0.1";
         ROCKET_PORT = cfg.port;
+        IP_HEADER = "X-Real-IP";
+        EXTENDED_LOGGING = true;
         SIGNUPS_ALLOWED = false;
         INVITATIONS_ALLOWED = false;
         SHOW_PASSWORD_HINT = false;
+        PUSH_ENABLED = true;
+        PUSH_RELAY_URI = "https://push.bitwarden.com";
+        PUSH_IDENTITY_URI = "https://identity.bitwarden.com";
       };
     };
 
     # ----------------------------------------------------------------------------------------------
     # Systemd service
     # ----------------------------------------------------------------------------------------------
-    systemd.services.vaultwarden = repoLib.systemd.restartUnit;
+    systemd.services.vaultwarden = lib.mkMerge [
+      repoLib.systemd.restartUnit
+
+      (lib.optionalAttrs (config.hakula.services.backup.vaultwarden.restoreSnapshot or null != null) {
+        after = [ "backup-restore-vaultwarden.service" ];
+        wants = [ "backup-restore-vaultwarden.service" ];
+      })
+    ];
   };
 }

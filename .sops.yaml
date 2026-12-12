@@ -137,6 +137,12 @@ creation_rules:
       - age:
           - *macbook
 
+  - path_regex: ^secrets/us-2-backup\.env$
+    key_groups:
+      - age:
+          - *operator
+          - *us_2
+
   - path_regex: ^secrets/wakatime\.ini$
     key_groups:
       - age:

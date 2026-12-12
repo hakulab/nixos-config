@@ -62,6 +62,7 @@ in
     ./targets/cloudreve.nix
     ./targets/peertube.nix
     ./targets/umami.nix
+    ./targets/vaultwarden.nix
   ];
 
   # ------------------------------------------------------------------------------------------------
@@ -74,6 +75,18 @@ in
       type = lib.types.str;
       example = "hakula-backup";
       description = "Backblaze B2 bucket name";
+    };
+
+    envSecret = lib.mkOption {
+      type = lib.types.str;
+      default = "backup/env";
+      description = "SOPS catalog name for the Backblaze B2 environment file";
+    };
+
+    resticPasswordSecret = lib.mkOption {
+      type = lib.types.str;
+      default = "backup/restic-password";
+      description = "SOPS catalog name for the Restic repository password";
     };
 
     schedule = lib.mkOption {
@@ -135,13 +148,13 @@ in
     # Secrets
     # ----------------------------------------------------------------------------------------------
     sops.secrets.backup-env = repoLib.secrets.mkSecret {
-      name = "backup/env";
+      name = cfg.envSecret;
       owner = serviceName;
       group = serviceName;
     };
 
     sops.secrets.backup-restic-password = repoLib.secrets.mkSecret {
-      name = "backup/restic-password";
+      name = cfg.resticPasswordSecret;
       owner = serviceName;
       group = serviceName;
     };

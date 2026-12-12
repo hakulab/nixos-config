@@ -43,6 +43,13 @@
   # ------------------------------------------------------------------------------------------------
   # Services
   # ------------------------------------------------------------------------------------------------
+  hakula.services.backup = {
+    enable = true;
+    b2Bucket = "hakula-vaultwarden-backup";
+    envSecret = "us-2/backup/env";
+    resticPasswordSecret = "us-2/backup/restic-password";
+    vaultwarden.enable = true;
+  };
   hakula.services.nginx = {
     enable = true;
     acmeDnsTokenSecret = "us-2/cloudflare/dns-api-token";

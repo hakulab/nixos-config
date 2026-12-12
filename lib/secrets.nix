@@ -92,7 +92,10 @@ let
       "peertube/secret"
     ]
     // hostBundle "us-2" [
+      "backup/restic-password"
       "cloudflare/dns-api-token"
+      "vaultwarden/push-installation-id"
+      "vaultwarden/push-installation-key"
     ]
     // bundle "us-4.yaml" [
       "aria2/rpc-secret-cloudreve"
@@ -105,6 +108,7 @@ let
     ]
     // {
       "peertube/env" = wholeFile "peertube.env" "dotenv";
+      "us-2/backup/env" = wholeFile "us-2-backup.env" "dotenv";
     }
     # ----------------------------------------------------------------------------------------------
     # Workstation secrets
