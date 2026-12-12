@@ -139,8 +139,8 @@
       preCommitFor =
         system:
         import ./lib/pre-commit.nix {
-          pkgs = pkgsFor system;
           inherit inputs;
+          pkgs = pkgsFor system;
         };
 
       # --------------------------------------------------------------------------------------------
@@ -322,8 +322,8 @@
       devShells = forAllSystems (
         system:
         import ./lib/dev-shells.nix {
-          pkgs = pkgsFor system;
           inherit inputs;
+          pkgs = pkgsFor system;
           preCommit = preCommitFor system;
         }
       );
