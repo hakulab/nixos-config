@@ -13,6 +13,7 @@
 }:
 
 let
+  inherit (inputs.agents-nix.lib.models) localCatalog;
   inherit (cfg.auth) enableCorpGateway;
   inherit (config.agents.resolved) clientProfiles modelCatalog;
 
@@ -59,10 +60,13 @@ in
       # Models, providers, and profiles
       # --------------------------------------------------------------------------------------------
       models = {
-        catalog = modelPolicy.models;
+        catalog = modelPolicy {
+          inherit lib;
+          inherit (localCatalog) models;
+        };
 
         defaults = {
-          local = lib.mapAttrs (_: lib.mkDefault) modelPolicy.local;
+          local = lib.mapAttrs (_: lib.mkDefault) localCatalog.defaults.local;
 
           hybrid = {
             default = lib.mkDefault (geminiDefaults.default or builtinModelDefaults.gemini.default);
