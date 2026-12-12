@@ -16,8 +16,8 @@ Register each secret in `lib/secrets.nix` (`catalog`):
 
 - `bundle` / `yaml` for keys inside a domain YAML bundle.
 - `wholeFile "<file>" "<format>"` for native whole-file formats (`dotenv`, `ini`, `json`, `binary`).
-- `hostBundle "<host>" [ "<service>/<key>" ... ]` for per-host bundles (`secrets/<host>.yaml`) whose internal keys repeat across hosts; registers catalog names as `"<host>/<service>/<key>"` while keeping the YAML keys inside `secrets/<host>.yaml` free of host suffixes.
-- `secrets/operator.yaml` holds operator-only personal API credentials (nested lowercase kebab-case grouped by service, e.g. `cloudflare.api-token`). It is intentionally omitted from `lib/secrets.nix` and `sops-nix` so plaintext never persists under `/run/secrets/`.
+- `hostBundle "<host>" [ "<service>/<key>" ... ]` for per-host bundles (`secrets/<host>.yaml`) whose keys repeat across hosts. It registers catalog names as `"<host>/<service>/<key>"` while keeping the YAML keys as `"<service>/<key>"`.
+- `secrets/operator.yaml` holds operator-only personal API credentials and stays out of `lib/secrets.nix` and `sops-nix` so plaintext never persists under `/run/secrets/`.
 
 Declare and consume by layer:
 
@@ -73,7 +73,7 @@ sops rotate -i secrets/<file>
 # Inject decrypted env into a command without eval or shell pollution
 sops exec-env secrets/<file>.env '<command>'
 
-# Extract a single on-demand operator secret directly into a command or variable (never print it)
+# Extract one operator secret into a command or variable (never print it)
 sops -d --extract '["<service>"]["<key>"]' secrets/operator.yaml
 ```
 
