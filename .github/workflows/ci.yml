@@ -79,7 +79,6 @@ jobs:
             target: .#nixosConfigurations.us-2.config.system.build.toplevel
           - id: us-4
             deploy: true
-            niks3: true
             name: us-4 (x86_64-linux, DMIT)
             runner: ubuntu-latest
             target: .#nixosConfigurations.us-4.config.system.build.toplevel
@@ -115,7 +114,8 @@ jobs:
             extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
 
       - name: Set up niks3 cache
-        if: matrix.config.niks3 && github.ref == 'refs/heads/main'
+        id: niks3
+        if: github.ref == 'refs/heads/main'
         continue-on-error: true
         uses: Mic92/niks3-action@v1
         with:
@@ -147,6 +147,40 @@ jobs:
         uses: hakulab/devkit/.github/actions/cachix-pin@v6
         with:
           pins: ${{ toJSON(matrix.config.cachix_pins) }}
+
+      - name: Pin critical store paths in niks3
+        if: >-
+          matrix.config.cachix_pins &&
+          github.ref == 'refs/heads/main' &&
+          steps.niks3.outputs.auth-token-script != ''
+        continue-on-error: true
+        shell: bash
+        env:
+          PINS: ${{ toJSON(matrix.config.cachix_pins) }}
+          NIKS3_BIN: ${{ steps.niks3.outputs.binary-dir }}/niks3
+          AUTH_TOKEN_SCRIPT: ${{ steps.niks3.outputs.auth-token-script }}
+          NIKS3_SERVER_URL: https://niks3.hakula.xyz
+        run: |
+          set -euo pipefail
+          umask 077
+          token_file=$(mktemp "$RUNNER_TEMP/niks3-token.XXXXXX")
+          trap 'rm -f "$token_file"' EXIT
+          "$AUTH_TOKEN_SCRIPT" | jq -r .token > "$token_file"
+          export NIKS3_AUTH_TOKEN_FILE="$token_file"
+
+          while IFS=$'\t' read -r name installable; do
+            store_path=$(
+              nix build "$installable" \
+                --no-link \
+                --print-out-paths \
+                --print-build-logs
+            )
+            "$NIKS3_BIN" push \
+              --server-url "$NIKS3_SERVER_URL" \
+              --auth-token-path "$token_file" \
+              "$store_path"
+            "$NIKS3_BIN" pins create --server-url "$NIKS3_SERVER_URL" "$name" "$store_path"
+          done < <(jq -r 'to_entries[] | "\(.key)\t\(.value)"' <<< "$PINS")
 
       - name: Check system closure size
         run: |
