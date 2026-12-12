@@ -16,16 +16,12 @@ let
   serverSettings = lib.concatMapAttrs (
     _: server:
     let
-      hasIap = server ? iap;
-
       admin = {
-        HostName = if hasIap then server.name else server.ip;
+        HostName = server.name;
         User = "hakula";
         Port = server.port;
         IdentityFile = "${homeDir}/.ssh/${server.provider}/id_ed25519";
         IdentitiesOnly = true;
-      }
-      // lib.optionalAttrs hasIap {
         HostKeyAlias = server.name;
         StrictHostKeyChecking = true;
         GlobalKnownHostsFile = builtins.toFile "${server.name}-known-hosts" ''
@@ -33,17 +29,24 @@ let
         '';
         UserKnownHostsFile = "/dev/null";
       };
+
+      recovery = admin // {
+        ControlPath = "none";
+      };
     in
     {
-      ${server.displayName} =
-        admin
-        // lib.optionalAttrs hasIap {
-          ProxyCommand = "tailscale nc %h %p";
-        };
+      ${server.displayName} = admin // {
+        ProxyCommand = "tailscale nc %h %p";
+      };
     }
-    // lib.optionalAttrs hasIap {
-      "${server.displayName}-IAP" = admin // {
-        ControlPath = "none";
+    // lib.optionalAttrs (server ? ip) {
+      "${server.displayName}-Direct" = recovery // {
+        HostName = server.ip;
+        ProxyCommand = "none";
+      };
+    }
+    // lib.optionalAttrs (server ? iap) {
+      "${server.displayName}-IAP" = recovery // {
         ProxyCommand =
           "nix shell 'nixpkgs#google-cloud-sdk' -c gcloud compute start-iap-tunnel %h %p "
           + lib.escapeShellArgs [

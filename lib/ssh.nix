@@ -54,7 +54,7 @@ in
         Port ${toString server.port}
         User root
         ServerAliveInterval 60
-    '') (lib.filter (server: !(server ? iap)) servers);
+    '') (lib.filter (server: server ? ip) servers);
 
   mkKnownHosts =
     servers:
@@ -62,7 +62,7 @@ in
       map (server: {
         inherit (server) name;
         value = {
-          extraHostNames = lib.optionals (!(server ? iap)) [
+          extraHostNames = lib.optionals (server ? ip) [
             server.displayName
             server.ip
             "[${server.ip}]:${toString server.port}"
