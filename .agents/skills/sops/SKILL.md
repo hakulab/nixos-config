@@ -53,7 +53,7 @@ The `devvm` identity uses its existing SSH Ed25519 host key, supplied at the ide
 
 ## Commands
 
-Run from the repository root inside `nix develop`. For a file whose rule includes `operator`, point SOPS at the operator's native age identity on the trusted Mac. Keep the file mode at `0600`. Files restricted to a workstation use that workstation's authorized identity. Current recipient rules exclude provider SSH login keys. A former recipient can still decrypt earlier file revisions. Replace any still-valid credential exposed by those revisions at its issuer.
+Run from the repository root inside `nix develop`. For a file whose rule includes `operator`, point SOPS at the operator's native age identity on the trusted Mac. Keep the file mode at `0600`. Files restricted to a workstation use that workstation's authorized identity.
 
 ```bash
 export SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt"

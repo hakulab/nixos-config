@@ -22,7 +22,7 @@ in
     domain = lib.mkOption {
       type = lib.types.str;
       default = "vault.hakula.xyz";
-      description = "Hostname for Vaultwarden (served over Nginx on port 443, Tailscale-only)";
+      description = "Hostname for Vaultwarden";
     };
 
     port = lib.mkOption {
