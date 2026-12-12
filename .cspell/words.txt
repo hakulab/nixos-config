@@ -136,7 +136,6 @@ karabiner
 kdelpf
 kdelrs
 keka
-kexec
 keyclu
 khal
 khtml
