@@ -148,8 +148,9 @@ let
   cliDirs =
     if isDarwin then
       [
+        "/opt/homebrew/bin"
         "/usr/local/bin"
-        "/Applications/Cursor.app/Contents/Resources/app/bin"
+        "/Applications/Grok Build.app/Contents/Resources/app/bin"
       ]
     else
       [
