@@ -76,12 +76,13 @@ let
     # Server secrets
     # ----------------------------------------------------------------------------------------------
     // bundle "servers.yaml" [
+      "backup/b2-access-key-id"
+      "backup/b2-secret-access-key"
       "backup/restic-password"
       "cloudflare/dns-api-token"
       "xray/reality-private-key"
     ]
     // {
-      "backup/env" = wholeFile "backup.env" "dotenv";
       "builders/ssh-key" = wholeFile "builders-ssh-key" "binary";
       "xray/users.json" = wholeFile "xray/users.json" "json";
     }
@@ -92,8 +93,12 @@ let
       "peertube/secret"
     ]
     // hostBundle "us-2" [
+      "backup/b2-access-key-id"
+      "backup/b2-secret-access-key"
       "backup/restic-password"
       "cloudflare/dns-api-token"
+    ]
+    // bundle "us-2.yaml" [
       "vaultwarden/push-installation-id"
       "vaultwarden/push-installation-key"
     ]
@@ -108,7 +113,6 @@ let
     ]
     // {
       "peertube/env" = wholeFile "peertube.env" "dotenv";
-      "us-2/backup/env" = wholeFile "us-2-backup.env" "dotenv";
     }
     # ----------------------------------------------------------------------------------------------
     # Workstation secrets

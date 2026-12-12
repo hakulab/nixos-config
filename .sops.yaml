@@ -114,13 +114,6 @@ creation_rules:
   # ------------------------------------------------------------------------------------------------
   # Structured & binary files (whole-file decryption)
   # ------------------------------------------------------------------------------------------------
-  - path_regex: ^secrets/backup\.env$
-    key_groups:
-      - age:
-          - *operator
-          - *us_1
-          - *us_4
-
   - path_regex: ^secrets/builders-ssh-key$
     key_groups:
       - age:
@@ -136,12 +129,6 @@ creation_rules:
     key_groups:
       - age:
           - *macbook
-
-  - path_regex: ^secrets/us-2-backup\.env$
-    key_groups:
-      - age:
-          - *operator
-          - *us_2
 
   - path_regex: ^secrets/wakatime\.ini$
     key_groups:

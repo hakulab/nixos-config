@@ -46,7 +46,8 @@
   hakula.services.backup = {
     enable = true;
     b2Bucket = "hakula-vaultwarden-backup";
-    envSecret = "us-2/backup/env";
+    b2AccessKeyIdSecret = "us-2/backup/b2-access-key-id";
+    b2SecretAccessKeySecret = "us-2/backup/b2-secret-access-key";
     resticPasswordSecret = "us-2/backup/restic-password";
     vaultwarden.enable = true;
   };

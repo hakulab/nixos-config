@@ -52,11 +52,11 @@ in
     # Secrets
     # ----------------------------------------------------------------------------------------------
     sops.secrets.vaultwarden-push-installation-id = repoLib.secrets.mkSecret {
-      name = "us-2/vaultwarden/push-installation-id";
+      name = "vaultwarden/push-installation-id";
     };
 
     sops.secrets.vaultwarden-push-installation-key = repoLib.secrets.mkSecret {
-      name = "us-2/vaultwarden/push-installation-key";
+      name = "vaultwarden/push-installation-key";
     };
 
     sops.templates."vaultwarden.env" = {

@@ -77,10 +77,16 @@ in
       description = "Backblaze B2 bucket name";
     };
 
-    envSecret = lib.mkOption {
+    b2AccessKeyIdSecret = lib.mkOption {
       type = lib.types.str;
-      default = "backup/env";
-      description = "SOPS catalog name for the Backblaze B2 environment file";
+      default = "backup/b2-access-key-id";
+      description = "SOPS catalog name for the Backblaze B2 access key ID";
+    };
+
+    b2SecretAccessKeySecret = lib.mkOption {
+      type = lib.types.str;
+      default = "backup/b2-secret-access-key";
+      description = "SOPS catalog name for the Backblaze B2 secret access key";
     };
 
     resticPasswordSecret = lib.mkOption {
@@ -147,16 +153,27 @@ in
     # ----------------------------------------------------------------------------------------------
     # Secrets
     # ----------------------------------------------------------------------------------------------
-    sops.secrets.backup-env = repoLib.secrets.mkSecret {
-      name = cfg.envSecret;
-      owner = serviceName;
-      group = serviceName;
+    sops.secrets.backup-b2-access-key-id = repoLib.secrets.mkSecret {
+      name = cfg.b2AccessKeyIdSecret;
+    };
+
+    sops.secrets.backup-b2-secret-access-key = repoLib.secrets.mkSecret {
+      name = cfg.b2SecretAccessKeySecret;
     };
 
     sops.secrets.backup-restic-password = repoLib.secrets.mkSecret {
       name = cfg.resticPasswordSecret;
       owner = serviceName;
       group = serviceName;
+    };
+
+    sops.templates."backup.env" = {
+      owner = serviceName;
+      group = serviceName;
+      content = ''
+        AWS_ACCESS_KEY_ID=${config.sops.placeholder.backup-b2-access-key-id}
+        AWS_SECRET_ACCESS_KEY=${config.sops.placeholder.backup-b2-secret-access-key}
+      '';
     };
 
     # ----------------------------------------------------------------------------------------------
@@ -181,7 +198,7 @@ in
       {
         initialize = true;
         repository = repositoryFor name;
-        environmentFile = config.sops.secrets.backup-env.path;
+        environmentFile = config.sops.templates."backup.env".path;
         passwordFile = config.sops.secrets.backup-restic-password.path;
 
         paths = if targetCfg.paths != [ ] then targetCfg.paths else [ stateDir ];
@@ -345,7 +362,7 @@ in
             serviceConfig = {
               Type = "oneshot";
               UMask = "0077";
-              EnvironmentFile = config.sops.secrets.backup-env.path;
+              EnvironmentFile = config.sops.templates."backup.env".path;
               TimeoutStartSec = resticTimeout;
             };
 
