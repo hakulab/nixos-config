@@ -25,7 +25,7 @@ in
     displayName = "GCP-US-2";
     provider = "GCP";
     hostKey = keys.hosts.us-2;
-    isBuilder = false;
+    isBuilder = true;
     iap = {
       project = "hakula-infra";
       zone = "us-west1-b";

@@ -6,6 +6,12 @@ These commands update hosts after initial [Bootstrap](bootstrap.md). Run them fr
 
 Run `nixsw` to apply the local configuration.
 
+On the Mac, the Nix daemon sends `x86_64-linux` builds to `us-2` over Tailscale using the `nix-ssh` account and a dedicated builder key. The Mac trusts the build outputs and is the sole SOPS recipient of the private key, which grants root-equivalent access to the Nix store on `us-2`. SSH checks the server against the `us-2` host key in `data/keys.nix`. After both configurations are active, verify access to the remote Nix store from the Mac.
+
+```bash
+sudo nix store info --store 'ssh-ng://nix-ssh@us-2-builder?ssh-key=/run/secrets/builder-ssh-key'
+```
+
 ## NixOS servers
 
 `nixdp` aliases `colmena apply` and accepts its flags: `nixdp` deploys every server, and `nixdp --on us-4` or `nixdp --on @cloudcone` selects hosts by name or provider tag.
