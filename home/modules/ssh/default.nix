@@ -13,41 +13,45 @@
 let
   homeDir = config.home.homeDirectory;
 
-  serverSettings = lib.mapAttrs' (
+  serverSettings = lib.concatMapAttrs (
     _: server:
-    lib.nameValuePair server.displayName (
-      {
-        HostName = server.ip;
+    let
+      hasIap = server ? iap;
+
+      admin = {
+        HostName = if hasIap then server.name else server.ip;
         User = "hakula";
         Port = server.port;
         IdentityFile = "${homeDir}/.ssh/${server.provider}/id_ed25519";
         IdentitiesOnly = true;
       }
-      // lib.optionalAttrs (server ? iap) {
+      // lib.optionalAttrs hasIap {
         HostKeyAlias = server.name;
         StrictHostKeyChecking = true;
         GlobalKnownHostsFile = builtins.toFile "${server.name}-known-hosts" ''
           ${server.name} ${server.hostKey}
         '';
         UserKnownHostsFile = "/dev/null";
-        ControlPath = "~/.ssh/cm-iap-%C";
-        ProxyCommand = lib.escapeShellArgs [
-          "nix"
-          "shell"
-          "nixpkgs#google-cloud-sdk"
-          "-c"
-          "gcloud"
-          "compute"
-          "start-iap-tunnel"
-          server.name
-          "%p"
-          "--listen-on-stdin"
-          "--zone=${server.iap.zone}"
-          "--project=${server.iap.project}"
-          "--verbosity=error"
+      };
+    in
+    {
+      ${server.displayName} =
+        admin
+        // lib.optionalAttrs hasIap {
+          ProxyCommand = "tailscale nc %h %p";
+        };
+    }
+    // lib.optionalAttrs hasIap {
+      "${server.displayName}-IAP" = admin // {
+        ControlPath = "none";
+        ProxyCommand = lib.concatStringsSep " " [
+          "nix shell 'nixpkgs#google-cloud-sdk' -c gcloud compute start-iap-tunnel"
+          "%h %p --listen-on-stdin --verbosity=error"
+          (lib.escapeShellArg "--zone=${server.iap.zone}")
+          (lib.escapeShellArg "--project=${server.iap.project}")
         ];
-      }
-    )
+      };
+    }
   ) servers;
 in
 {

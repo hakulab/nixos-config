@@ -42,11 +42,13 @@
   # ------------------------------------------------------------------------------------------------
   networking.useDHCP = false;
 
-  systemd.network.enable = true;
-  systemd.network.networks."10-wan" = {
-    matchConfig.Driver = "virtio_net";
-    networkConfig.DHCP = "ipv4";
-    dhcpV4Config.UseMTU = true;
-    linkConfig.RequiredForOnline = "routable";
+  systemd.network = {
+    enable = true;
+    networks."10-wan" = {
+      matchConfig.Driver = "virtio_net";
+      networkConfig.DHCP = "ipv4";
+      dhcpV4Config.UseMTU = true;
+      linkConfig.RequiredForOnline = "routable";
+    };
   };
 }

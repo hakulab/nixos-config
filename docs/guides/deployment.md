@@ -12,6 +12,6 @@ Run `nixsw` to apply the local configuration.
 
 The servers build on target and fetch store paths that GitHub CI pushes to Cachix. Before running `nixdp`, sync to the `main` commit you want to deploy and wait for its CI run to pass.
 
-For `us-2`, sign in to gcloud with IAP access.
+`ssh GCP-US-2` uses Tailscale. For fallback access, sign in to gcloud with IAP permissions and run `ssh GCP-US-2-IAP`.
 
 Before deploying a proxy node, switch to another node. When rotating proxy credentials, deploy `us-4` first, then refresh the client subscription before deploying the rest.

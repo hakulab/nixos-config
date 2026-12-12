@@ -19,7 +19,6 @@ in
   };
 
   us-2 = {
-    ip = "10.243.0.2";
     inherit (ssh) port;
     name = "us-2";
     displayName = "GCP-US-2";
