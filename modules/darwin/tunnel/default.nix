@@ -13,6 +13,7 @@
 
 let
   cfg = config.hakula.services.tunnel;
+  esc = lib.escapeShellArg;
 
   userName = config.hakula.user.name;
   homeDir = config.users.users.${userName}.home;
@@ -85,19 +86,13 @@ let
   );
 
   # The gate exits 0, which ends launchd's restarts after tunnel down.
-  mkGatedScript =
-    name: body:
-    pkgs.writeShellScript name ''
-      set -euo pipefail
+  upFlagGate = "[ -s ${esc upFlag} ] || exit 0";
 
-      [[ -s ${lib.escapeShellArg upFlag} ]] || exit 0
-      ${body}
-    '';
+  tunnelScript = pkgs.writeShellScript "tunnel" ''
+    set -euo pipefail
 
-  relayScript = mkGatedScript "tunnel-relay" "exec ${lib.escapeShellArgs relayCommand}";
-
-  tunnelScript = mkGatedScript "tunnel" ''
-    host=$(<${lib.escapeShellArg upFlag})
+    ${upFlagGate}
+    host=$(<${esc upFlag})
     exec ${lib.escapeShellArgs tunnelCommand} -- "$host"
   '';
 in
@@ -134,7 +129,16 @@ in
       # Launchd daemons (macOS)
       # --------------------------------------------------------------------------------------------
       launchd.daemons.tunnel.serviceConfig = {
-        ProgramArguments = [ "${relayScript}" ];
+        # The system shell can check the flag before the Nix store is mounted.
+        ProgramArguments = [
+          "/bin/sh"
+          "-c"
+          ''
+            ${upFlagGate}
+            exec ${lib.escapeShellArgs relayCommand}
+          ''
+        ];
+
         RunAtLoad = true;
         KeepAlive.SuccessfulExit = false;
         ProcessType = "Standard";
