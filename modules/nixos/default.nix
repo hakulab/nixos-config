@@ -39,6 +39,7 @@ in
     ./ssh
     ./tailscale
     ./umami
+    ./vaultwarden
     ./xray
 
     ../shared/base

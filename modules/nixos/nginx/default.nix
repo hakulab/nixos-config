@@ -23,6 +23,8 @@ let
 
   cfg = config.hakula.services.nginx;
   niks3Cfg = config.hakula.services.niks3;
+  vaultwardenCfg = config.hakula.services.vaultwarden;
+  xrayEnabled = config.hakula.services.xray.enable;
 
   # ------------------------------------------------------------------------------------------------
   # Clash
@@ -57,6 +59,7 @@ let
   niks3Upstream = "http://127.0.0.1:${toString niks3Cfg.port}";
   peertubeUpstream = "http://127.0.0.1:${toString config.hakula.services.peertube.port}";
   umamiUpstream = "http://127.0.0.1:${toString config.hakula.services.umami.port}";
+  vaultwardenUpstream = "http://127.0.0.1:${toString vaultwardenCfg.port}";
   xrayWsUpstream = "http://unix:${internalWsSocket}";
 
   # ------------------------------------------------------------------------------------------------
@@ -66,13 +69,28 @@ let
     useACMEHost = "hakula.xyz";
     onlySSL = true;
     http2 = true;
-    listen = [
-      {
-        addr = "unix:${internalHttpsSocket}";
-        ssl = true;
-        proxyProtocol = true;
-      }
-    ];
+    listen =
+      if xrayEnabled then
+        [
+          {
+            addr = "unix:${internalHttpsSocket}";
+            ssl = true;
+            proxyProtocol = true;
+          }
+        ]
+      else
+        [
+          {
+            addr = "0.0.0.0";
+            port = 443;
+            ssl = true;
+          }
+        ]
+        ++ lib.optional config.networking.enableIPv6 {
+          addr = "[::]";
+          port = 443;
+          ssl = true;
+        };
 
     extraConfig = ''
       ssl_stapling off;
@@ -111,6 +129,14 @@ let
     proxy_hide_header Expires;
   ''
   + noCacheExtraConfig;
+
+  tailscaleAllowExtraConfig = ''
+    allow ${tailscale.ipv4Cidr};
+    allow ${tailscale.ipv6Cidr};
+    allow 127.0.0.1;
+    allow ::1;
+    deny all;
+  '';
 in
 {
   # ------------------------------------------------------------------------------------------------
@@ -118,6 +144,12 @@ in
   # ------------------------------------------------------------------------------------------------
   options.hakula.services.nginx = {
     enable = lib.mkEnableOption "Nginx web server";
+
+    acmeDnsTokenSecret = lib.mkOption {
+      type = lib.types.str;
+      default = "cloudflare/dns-api-token";
+      description = "Secret catalog name for the Cloudflare DNS API token used by ACME";
+    };
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -149,7 +181,7 @@ in
     # Secrets
     # ----------------------------------------------------------------------------------------------
     sops.secrets.cloudflare-dns-api-token = repoLib.secrets.mkSecret {
-      name = "cloudflare/dns-api-token";
+      name = cfg.acmeDnsTokenSecret;
     };
 
     # ----------------------------------------------------------------------------------------------
@@ -179,10 +211,10 @@ in
     systemd.services.nginx = lib.mkMerge [
       repoLib.systemd.restartUnit
 
-      {
+      (lib.mkIf xrayEnabled {
         # Xray's DynamicUser must traverse the runtime directory to reach the socket.
         serviceConfig.RuntimeDirectoryMode = lib.mkForce "0755";
-      }
+      })
     ];
 
     services.nginx = {
@@ -205,45 +237,48 @@ in
         multi_accept on;
       '';
 
-      commonHttpConfig = ''
-        set_real_ip_from unix:;
-        real_ip_header proxy_protocol;
+      commonHttpConfig =
+        lib.optionalString xrayEnabled ''
+          set_real_ip_from unix:;
+          real_ip_header proxy_protocol;
 
-        map $host $log_host {
-          _ -;
-          default $host;
-        }
-
-        map $remote_addr $log_addr {
-          unix: $proxy_protocol_addr;
-          default $remote_addr;
-        }
-
-        log_format main escape=json '${
-          builtins.toJSON {
-            time = "$time_iso8601";
-            host = "$log_host";
-            remote_addr = "$log_addr";
-            proxy_protocol_addr = "$proxy_protocol_addr";
-            remote_user = "$remote_user";
-            request = "$request";
-            status = "$status";
-            body_bytes_sent = "$body_bytes_sent";
-            request_length = "$request_length";
-            request_time = "$request_time";
-            upstream_response_time = "$upstream_response_time";
-            http_referer = "$http_referer";
-            http_user_agent = "$http_user_agent";
+        ''
+        + ''
+          map $host $log_host {
+            _ -;
+            default $host;
           }
-        }';
-        access_log /var/log/nginx/access.log main;
-      '';
+
+          map $remote_addr $log_addr {
+            unix: $proxy_protocol_addr;
+            default $remote_addr;
+          }
+
+          log_format main escape=json '${
+            builtins.toJSON {
+              time = "$time_iso8601";
+              host = "$log_host";
+              remote_addr = "$log_addr";
+              proxy_protocol_addr = "$proxy_protocol_addr";
+              remote_user = "$remote_user";
+              request = "$request";
+              status = "$status";
+              body_bytes_sent = "$body_bytes_sent";
+              request_length = "$request_length";
+              request_time = "$request_time";
+              upstream_response_time = "$upstream_response_time";
+              http_referer = "$http_referer";
+              http_user_agent = "$http_user_agent";
+            }
+          }';
+          access_log /var/log/nginx/access.log main;
+        '';
 
       # Route by TLS Server Name Indication (SNI):
       # - REALITY → Xray
       # - Everything else → nginx HTTPS (Unix socket)
       # `proxy_protocol` applies to every backend, so each must accept the PROXY header.
-      streamConfig = ''
+      streamConfig = lib.mkIf xrayEnabled ''
         map $ssl_preread_server_name $backend {
           ${realitySniHost} unix:${internalRealitySocket};
           default unix:${internalHttpsSocket};
@@ -263,20 +298,26 @@ in
       # --------------------------------------------------------------------------------------------
       # Virtual hosts
       # --------------------------------------------------------------------------------------------
-      # Default: Proxy to REALITY host (anti-fingerprint)
+      # Default: Proxy to REALITY host (anti-fingerprint) when Xray is enabled, else drop
       virtualHosts."_" = baseVhostConfig // {
         default = true;
 
-        locations."/" = {
-          proxyPass = "https://$reality_upstream";
-          extraConfig = ''
-            set $reality_upstream ${realitySniHost};
-            proxy_ssl_server_name on;
-            proxy_ssl_name ${realitySniHost};
-            proxy_set_header Host ${realitySniHost};
-            resolver 8.8.8.8 1.1.1.1;
-          '';
-        };
+        locations."/" =
+          if xrayEnabled then
+            {
+              proxyPass = "https://$reality_upstream";
+              extraConfig = ''
+                set $reality_upstream ${realitySniHost};
+                proxy_ssl_server_name on;
+                proxy_ssl_name ${realitySniHost};
+                proxy_set_header Host ${realitySniHost};
+                resolver 8.8.8.8 1.1.1.1;
+              '';
+            }
+          else
+            {
+              return = "444";
+            };
       };
 
       # Beszel monitoring hub (Tailscale-only)
@@ -285,13 +326,7 @@ in
           (
             baseVhostConfig
             // {
-              extraConfig = baseVhostConfig.extraConfig + ''
-                allow ${tailscale.ipv4Cidr};
-                allow ${tailscale.ipv6Cidr};
-                allow 127.0.0.1;
-                allow ::1;
-                deny all;
-              '';
+              extraConfig = baseVhostConfig.extraConfig + tailscaleAllowExtraConfig;
 
               locations."/" = {
                 proxyPass = beszelUpstream;
@@ -486,26 +521,61 @@ in
         }
       );
 
+      # Vaultwarden password manager (Tailscale-only)
+      virtualHosts.${vaultwardenCfg.domain} = lib.mkIf vaultwardenCfg.enable (
+        baseVhostConfig
+        // {
+          extraConfig =
+            baseVhostConfig.extraConfig
+            + ''
+              client_max_body_size 525M;
+            ''
+            + tailscaleAllowExtraConfig;
+
+          locations = {
+            "/admin" = {
+              return = "404";
+            };
+
+            "/notifications/hub" = {
+              proxyPass = vaultwardenUpstream;
+              proxyWebsockets = true;
+              extraConfig = noBufferingExtraConfig + ''
+                proxy_read_timeout 3600s;
+                proxy_send_timeout 3600s;
+              '';
+            };
+
+            "/" = {
+              proxyPass = vaultwardenUpstream;
+            };
+          };
+        }
+      );
+
       # Xray WebSocket proxy (with Cloudflare CDN)
       # WebSocket avoids the false positives that Cloudflare's DDoS protection raises against gRPC.
-      virtualHosts."${config.networking.hostName}-cdn.hakula.xyz" = cloudflareVhostConfig // {
-        http2 = false;
+      virtualHosts."${config.networking.hostName}-cdn.hakula.xyz" = lib.mkIf xrayEnabled (
+        cloudflareVhostConfig
+        // {
+          http2 = false;
 
-        locations."/ws" = {
-          proxyPass = xrayWsUpstream;
-          proxyWebsockets = true;
-          extraConfig = ''
-            proxy_redirect off;
-            proxy_connect_timeout 60s;
-            proxy_send_timeout 60s;
-            proxy_read_timeout 300s;
-          '';
-        };
+          locations."/ws" = {
+            proxyPass = xrayWsUpstream;
+            proxyWebsockets = true;
+            extraConfig = ''
+              proxy_redirect off;
+              proxy_connect_timeout 60s;
+              proxy_send_timeout 60s;
+              proxy_read_timeout 300s;
+            '';
+          };
 
-        locations."/" = {
-          return = "302 https://hakula.xyz";
-        };
-      };
+          locations."/" = {
+            return = "302 https://hakula.xyz";
+          };
+        }
+      );
     };
   };
 }

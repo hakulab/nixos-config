@@ -41,11 +41,11 @@ Group entries by the workloads that need to decrypt them. Every recipient in a f
 
 Runtime identities use the following paths:
 
-| Host class                      | Runtime identity path           |
-| ------------------------------- | ------------------------------- |
-| NixOS servers (`us-1`, `us-4`)  | `/etc/ssh/ssh_host_ed25519_key` |
-| Workstations (`wsl`, `macbook`) | `~/.ssh/id_ed25519`             |
-| `devvm` container               | `/root/.config/sops/identity`   |
+| Host class                             | Runtime identity path           |
+| -------------------------------------- | ------------------------------- |
+| NixOS servers (`us-1`, `us-2`, `us-4`) | `/etc/ssh/ssh_host_ed25519_key` |
+| Workstations (`wsl`, `macbook`)        | `~/.ssh/id_ed25519`             |
+| `devvm` container                      | `/root/.config/sops/identity`   |
 
 The `devvm` identity uses its existing SSH Ed25519 host key, supplied at the identity path in the persistent Docker volume. The container also mounts the workstation SSH directory and Docker socket, so the separate recipient does not isolate it from the Docker host.
 

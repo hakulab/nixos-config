@@ -82,6 +82,9 @@ let
     // bundle "us-1.yaml" [
       "peertube/secret"
     ]
+    // bundle "us-2.yaml" [
+      "cloudflare/dns-api-token-us-2"
+    ]
     // bundle "us-4.yaml" [
       "aria2/rpc-secret-cloudreve"
       "niks3/api-token"
