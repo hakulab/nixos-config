@@ -71,7 +71,7 @@ jobs:
               peertube-x86_64-linux: .#cachixPins.us-1.peertube
           - id: us-2
             deploy: true
-            name: us-2 (x86_64-linux, Google Compute Engine)
+            name: us-2 (x86_64-linux, GCP)
             runner: ubuntu-latest
             target: .#nixosConfigurations.us-2.config.system.build.toplevel
           - id: us-4
