@@ -11,6 +11,7 @@
 
 let
   cfg = config.hakula.services.vaultwarden;
+  hasRestore = config.hakula.services.backup.vaultwarden.restoreSnapshot or null != null;
 in
 {
   # ------------------------------------------------------------------------------------------------
@@ -94,7 +95,7 @@ in
     systemd.services.vaultwarden = lib.mkMerge [
       repoLib.systemd.restartUnit
 
-      (lib.optionalAttrs (config.hakula.services.backup.vaultwarden.restoreSnapshot or null != null) {
+      (lib.optionalAttrs hasRestore {
         after = [ "backup-restore-vaultwarden.service" ];
         wants = [ "backup-restore-vaultwarden.service" ];
       })

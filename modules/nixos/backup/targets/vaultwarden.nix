@@ -75,10 +75,7 @@ in
       prepareCommand = ''
         echo "==> Backing up Vaultwarden data..."
 
-        mkdir -p ${stateDir}
-        if [ -f "${dataDir}/db.sqlite3" ]; then
-          sqlite3 "${dataDir}/db.sqlite3" ".backup '${stateDir}/db.sqlite3'"
-        fi
+        sqlite3 "${dataDir}/db.sqlite3" ".backup '${stateDir}/db.sqlite3'"
 
         if [ -f "${dataDir}/rsa_key.pem" ]; then
           install -m0600 "${dataDir}/rsa_key.pem" "${stateDir}/rsa_key.pem"
@@ -110,15 +107,12 @@ in
       restoreCommand = ''
         srcDir="${restoreDir}${stateDir}"
 
-        if [ -d "$srcDir" ]; then
+        if [ -f "$srcDir/db.sqlite3" ]; then
           echo "==> Restoring Vaultwarden data..."
 
           install -dm0750 "${dataDir}"
           rm -f "${dataDir}/db.sqlite3-shm" "${dataDir}/db.sqlite3-wal"
-
-          if [ -f "$srcDir/db.sqlite3" ]; then
-            install -m0640 "$srcDir/db.sqlite3" "${dataDir}/db.sqlite3"
-          fi
+          install -m0640 "$srcDir/db.sqlite3" "${dataDir}/db.sqlite3"
 
           if [ -f "$srcDir/rsa_key.pem" ]; then
             install -m0600 "$srcDir/rsa_key.pem" "${dataDir}/rsa_key.pem"
@@ -144,7 +138,8 @@ in
 
           chown -R vaultwarden:vaultwarden "${dataDir}"
         else
-          echo "Vaultwarden backup directory not found in snapshot, skipping restore"
+          echo "db.sqlite3 not found in backup, aborting Vaultwarden restore" >&2
+          exit 1
         fi
       '';
 
