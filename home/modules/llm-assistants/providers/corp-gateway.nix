@@ -103,6 +103,7 @@ let
     "claude-code"
     "codex"
     "omp"
+    "oxide-code"
   ];
 
   # Background `modelCall` clients that only call `corp-gateway` via hooks rather than using it as

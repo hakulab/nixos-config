@@ -130,6 +130,8 @@ in
       };
 
       omp.auth.defaultProfile = mkGatewayDefaultProfile "omp" "corp-gateway-google";
+
+      oxide-code.auth.defaultProfile = mkGatewayDefaultProfile "oxide-code" "corp-gateway-google";
     };
 
     # ----------------------------------------------------------------------------------------------
