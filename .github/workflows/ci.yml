@@ -91,7 +91,7 @@ jobs:
           - id: docker
             name: devvm (x86_64-linux, Docker)
             runner: ubuntu-latest
-            target: .#packages.x86_64-linux.devvm-docker
+            target: .#packages.x86_64-linux.devvm-docker.stream
 
     steps:
       - name: Checkout repository
@@ -119,6 +119,12 @@ jobs:
           nix build ${{ matrix.config.target }} \
             --print-build-logs \
             --show-trace
+
+      # Stream the image so Cachix can reuse the inputs without storing a full archive per build.
+      - name: Validate Docker archive
+        if: matrix.config.id == 'docker'
+        shell: bash
+        run: ./result | tar --ignore-zeros -tf - manifest.json > /dev/null
 
       - name: Pin critical store paths
         if: matrix.config.cachix_pins && github.ref == 'refs/heads/main'
