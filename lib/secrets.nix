@@ -26,26 +26,26 @@ let
 
   catalog =
     # ----------------------------------------------------------------------------------------------
-    # Common secrets (all keys)
+    # Developer tools
     # ----------------------------------------------------------------------------------------------
-    bundle "common.yaml" [
-      "cachix/auth-token"
+    bundle "developer-tools.yaml" [
       "github/pat"
-      "gitlab/pat"
       "llm-assistants/claude-oauth-token"
       "llm-assistants/google-ai-studio-api-key"
-      "llm-assistants/mcp/confluence-pat"
       "llm-assistants/mcp/context7-api-key"
       "llm-assistants/mcp/exa-api-key"
       "llm-assistants/telegram-bot-token"
       "llm-assistants/third-party/ikuncode-api-key"
       "llm-assistants/third-party/yescode-api-key"
     ]
+    // bundle "work-tools.yaml" [
+      "gitlab/pat"
+      "llm-assistants/mcp/confluence-pat"
+    ]
     # ----------------------------------------------------------------------------------------------
     # Corp secrets
     # ----------------------------------------------------------------------------------------------
     // bundle "corp.yaml" [
-      "devvm/proxy-url"
       "llm-assistants/corp-gateway/api-key/agy"
       "llm-assistants/corp-gateway/api-key/claude-code"
       "llm-assistants/corp-gateway/api-key/codex"
@@ -55,6 +55,7 @@ let
       "llm-assistants/corp-gateway/cachain.crt"
       "llm-assistants/corp-gateway/portal-token"
     ]
+    // bundle "devvm.yaml" [ "devvm/proxy-url" ]
     # ----------------------------------------------------------------------------------------------
     # Monitoring secrets
     # ----------------------------------------------------------------------------------------------
