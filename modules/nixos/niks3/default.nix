@@ -69,7 +69,7 @@ in
     githubOwners = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ "hakulab" ];
-      description = "GitHub organizations or users allowed to push via OIDC from main.";
+      description = "GitHub organizations or users allowed to push via OIDC from main";
     };
   };
 
@@ -139,6 +139,11 @@ in
         issuer = "https://token.actions.githubusercontent.com";
         audience = "https://${cfg.domain}";
         boundClaims = {
+          event_name = [
+            "push"
+            "schedule"
+            "workflow_dispatch"
+          ];
           repository_owner = cfg.githubOwners;
           ref = [ "refs/heads/main" ];
         };

@@ -165,7 +165,6 @@ jobs:
           umask 077
           token_file=$(mktemp "$RUNNER_TEMP/niks3-token.XXXXXX")
           trap 'rm -f "$token_file"' EXIT
-          "$AUTH_TOKEN_SCRIPT" | jq -r .token > "$token_file"
           export NIKS3_AUTH_TOKEN_FILE="$token_file"
 
           while IFS=$'\t' read -r name installable; do
@@ -175,11 +174,9 @@ jobs:
                 --print-out-paths \
                 --print-build-logs
             )
-            "$NIKS3_BIN" push \
-              --server-url "$NIKS3_SERVER_URL" \
-              --auth-token-path "$token_file" \
-              "$store_path"
-            "$NIKS3_BIN" pins create --server-url "$NIKS3_SERVER_URL" "$name" "$store_path"
+            "$NIKS3_BIN" push --auth-token-script "$AUTH_TOKEN_SCRIPT" "$store_path"
+            "$AUTH_TOKEN_SCRIPT" | jq -er '.token | strings' > "$token_file"
+            "$NIKS3_BIN" pins create "$name" "$store_path"
           done < <(jq -r 'to_entries[] | "\(.key)\t\(.value)"' <<< "$PINS")
 
       - name: Check system closure size
