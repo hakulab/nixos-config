@@ -82,7 +82,6 @@ in
         assertion = config.services.postgresql.enable;
         message = "niks3 requires PostgreSQL. Enable it via hakula.services.postgresql.enable = true.";
       }
-
       {
         assertion = config.hakula.services.nginx.enable;
         message = "niks3 requires Nginx. Enable it via hakula.services.nginx.enable = true.";
@@ -124,8 +123,8 @@ in
       ];
 
       readProxy.enable = false;
-      # R2 handles multipart abort via its bucket lifecycle rule; the scoped token only grants
-      # Object Read & Write.
+      # R2 aborts incomplete uploads via its bucket lifecycle rule, and the scoped token only
+      # grants Object Read & Write.
       abortIncompleteUploadsDays = 0;
 
       gc = {
