@@ -62,11 +62,11 @@ let
   };
 
   # ------------------------------------------------------------------------------------------------
-  # Devkit settings
+  # Nix settings
   # ------------------------------------------------------------------------------------------------
-  # This store path has no portable value, so the local User file carries it too.
-  devkitSettings = {
+  nixSettings = {
     "markdownlint.configFile" = "${inputs.devkit}/.markdownlint-cli2.jsonc";
+    "python.defaultInterpreterPath" = "${config.home.profileDirectory}/bin/python";
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -100,7 +100,7 @@ let
   # ------------------------------------------------------------------------------------------------
   # Machine settings
   # ------------------------------------------------------------------------------------------------
-  # Remote windows also read the local User file, so keep store paths in the remote Machine file.
+  # Remote windows read the local User file, so set the remote host's tool paths here.
   machineSettings = {
     "bashIde.shellcheckPath" = lib.getExe pkgs.shellcheck;
     "bashIde.shfmt.path" = lib.getExe pkgs.shfmt;
@@ -111,13 +111,6 @@ let
     }
     // nixdCompletions;
     "nushellLanguageServer.nushellExecutablePath" = lib.getExe pkgs.nushell;
-  };
-
-  # ------------------------------------------------------------------------------------------------
-  # Python interpreter settings
-  # ------------------------------------------------------------------------------------------------
-  pythonSettings = {
-    "python.defaultInterpreterPath" = "${config.home.profileDirectory}/bin/python";
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -140,14 +133,10 @@ let
   # Final settings
   # ------------------------------------------------------------------------------------------------
   settingsJson = json.generate "cursor-settings.json" (
-    baseSettings // portableSettings // devkitSettings // lib.optionalAttrs isDarwin pythonSettings
+    baseSettings // portableSettings // nixSettings
   );
   machineSettingsJson = json.generate "cursor-machine-settings.json" (
-    portableSettings
-    // devkitSettings
-    // machineSettings
-    // pythonSettings
-    // mirroredNetworkingSettings
+    portableSettings // nixSettings // machineSettings // mirroredNetworkingSettings
   );
   windowsSettingsJson = json.generate "cursor-windows-settings.json" (
     baseSettings // portableSettings // windowsDisplaySettings
