@@ -150,7 +150,6 @@ let
         nameserver-policy =
           lib.genAttrs localDomains (_: "system")
           // {
-            # cspell:ignore rcode
             "+.invalid" = "rcode://name_error";
           }
           // lib.optionalAttrs isWork {
