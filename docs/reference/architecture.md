@@ -71,7 +71,8 @@ A flake-based NixOS / nix-darwin configuration. Every host registers through one
 ├── tests/                          # `checks.<system>`, one aggregator over per-case directories
 │   ├── default.nix                 # Aggregator importing each check case
 │   ├── nu-command/                 # Nushell command adapter check with its fixtures
-│   └── scripts/                    # `checks.<system>.scripts`, Nushell script tests
+│   ├── scripts/                    # `checks.<system>.scripts`, Nushell script tests
+│   └── sops/                       # SOPS recipient rules and encrypted file metadata
 ├── .sops.yaml                      # SOPS age recipients and file creation rules
 ├── docs/                           # This knowledge base
 └── .github/workflows/ci.yml        # CI pipeline

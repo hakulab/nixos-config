@@ -37,7 +37,9 @@ hakula.secrets.required."<service>/<secret>" = { };
 
 ## Recipients and identities
 
-Rules and `age1...` recipients live in `.sops.yaml` (converted from SSH ed25519 keys in `data/keys.nix` via `ssh-to-age`):
+Group entries by the workloads that need to decrypt them. Every recipient in a file rule can read every entry in that file. Match the encrypted file's recipients to the rule in `.sops.yaml`, including whole-file formats. Only GitHub Actions provisions the Cachix publishing token. Hosts verify cache signatures with the public key.
+
+Runtime identities use the following paths:
 
 | Host class                      | Runtime identity path           |
 | ------------------------------- | ------------------------------- |
@@ -45,11 +47,15 @@ Rules and `age1...` recipients live in `.sops.yaml` (converted from SSH ed25519 
 | Workstations (`wsl`, `macbook`) | `~/.ssh/id_ed25519`             |
 | `devvm` container               | `/root/.config/sops/identity`   |
 
+The `devvm` identity uses its existing SSH Ed25519 host key, supplied at the identity path in the persistent Docker volume. The container also mounts the workstation SSH directory and Docker socket, so the separate recipient does not isolate it from the Docker host.
+
 ## Commands
 
-Run from the repository root inside `nix develop`. Store converted age keys in `~/.config/sops/age/keys.txt` (`0600`) to omit `SOPS_AGE_KEY`, or pass an SSH key inline per command:
+Run from the repository root inside `nix develop`. For a file whose rule includes `operator`, point SOPS at the operator's native age identity on the trusted Mac. Keep the file mode at `0600`. Files restricted to a workstation use that workstation's authorized identity. Current recipient rules exclude provider SSH login keys. A former recipient can still decrypt earlier file revisions. Replace any still-valid credential exposed by those revisions at its issuer.
 
 ```bash
+export SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt"
+
 # Interactive edit
 sops secrets/<file>
 
@@ -64,9 +70,6 @@ sops rotate -i secrets/<file>
 
 # Inject decrypted env into a command without eval or shell pollution
 sops exec-env secrets/<file>.env '<command>'
-
-# One-off SSH key prefix (when not in ~/.config/sops/age/keys.txt)
-SOPS_AGE_KEY="$(ssh-to-age -private-key -i ~/.ssh/<private-key>)" sops secrets/<file>
 ```
 
 - Pass `--input-type binary` (and `--output-type binary` when editing) for extensionless binary files such as `secrets/builders-ssh-key`.

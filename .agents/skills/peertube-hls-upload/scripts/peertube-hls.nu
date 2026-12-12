@@ -68,9 +68,7 @@ def require-b2-credentials []: nothing -> nothing {
 
         sops exec-env secrets/peertube.env "$hls <subcommand> ..."
 
-      If ~/.config/sops/age/keys.txt does not hold the CloudCone key, prefix with:
-
-        SOPS_AGE_KEY="$(ssh-to-age -private-key -i ~/.ssh/CloudCone/id_ed25519)"
+      Use the local SOPS operator identity in ~/.config/sops/age/keys.txt.
       '
       | str dedent
     )

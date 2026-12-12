@@ -41,7 +41,6 @@ in
     ./xray
 
     ../shared/base
-    ../shared/cachix
     ../shared/nix-caches
     ../shared/tailscale
     ../shared/user
