@@ -44,25 +44,11 @@ let
         cacheWrite = 10.0;
       };
 
-      sol = {
-        input = 2.0;
-        output = 10.0;
-        cacheRead = 0.1;
-        cacheWrite = 2.5;
-      };
-
       terra = {
         input = 1.0;
         output = 5.0;
         cacheRead = 0.05;
         cacheWrite = 1.25;
-      };
-
-      luna = {
-        input = 0.1;
-        output = 0.5;
-        cacheRead = 0.01;
-        cacheWrite = 0.125;
       };
     };
 
@@ -141,20 +127,8 @@ in
       channelCost.openai = costs.gpt.astra;
     };
 
-    "gpt-6.2-astra" = {
-      channelCost.openai = costs.gpt.astra;
-    };
-
-    "gpt-6.2-sol" = {
-      channelCost.openai = costs.gpt.sol;
-    };
-
     "gpt-6.1-terra" = {
       channelCost.openai = costs.gpt.terra;
-    };
-
-    "gpt-6-luna" = {
-      channelCost.openai = costs.gpt.luna;
     };
 
     # ----------------------------------------------------------------------------------------------
