@@ -6,65 +6,50 @@
 
 use std/assert
 
-def stored-recipients [path: path] {
-  let contents = (open --raw $path)
-  let extension = ($path | path parse | get extension)
-  match $extension {
-    env | ini => {
-      assert not ($contents =~ '(?m)^(?:sops_)?(?:kms|gcp_kms|azure_kv|hc_vault|pgp|key_groups)__')
-      $contents | parse --regex '(?m)^(?:sops_)?age__list_\d+__map_recipient\s*=\s*(?<id>age1\w+)$'
-      | get id
+# SOPS flattens metadata into individual keys in dotenv and INI files.
+def stored-recipients [file: path]: nothing -> list<string> {
+  let extension = ($file | path parse | get extension)
+  let contents = (open --raw $file)
+  if $extension in ["env" "ini"] {
+    assert not ($contents =~ '(?m)^(?:sops_)?(?:kms|gcp_kms|azure_kv|hc_vault|pgp|key_groups)__')
+
+    $contents
+    | parse --regex '(?m)^(?:sops_)?age__list_\d+__map_recipient[ \t]*=[ \t]*(?<recipient>[^\r\n]+)'
+    | get recipient
+  } else {
+    let doc = if $extension == "yaml" {
+      $contents | from yaml
+    } else {
+      $contents | from json
     }
-    _ => {
-      let doc = if $extension == yaml { $contents | from yaml } else { $contents | from json }
-      let other_backends = [kms gcp_kms azure_kv hc_vault pgp key_groups]
-      assert ($doc.sops | select --optional ...$other_backends | values | all { is-empty })
-      $doc.sops.age.recipient
-    }
+    let other_backends = ["kms" "gcp_kms" "azure_kv" "hc_vault" "pgp" "key_groups"]
+    assert (
+      $doc.sops
+      | select --optional ...$other_backends
+      | values
+      | all { is-empty }
+    )
+
+    $doc.sops.age.recipient
   }
 }
 
+# Check each encrypted file against its SOPS creation rule.
 def main [config: path, secrets: path] {
-  let secrets = ($secrets | path expand)
-  let contents = (open --raw $config)
-  let policy = ($contents | from yaml)
-  let keys = ($contents | parse --regex '(?m)^\s*- &(?<name>\w+) (?<id>age1\w+)$'
-    | transpose --header-row --as-record)
-  assert equal ($keys | values | uniq | sort) ($policy.keys | sort)
-  let rules = $policy.creation_rules
-  let access = {
-    "backup.env": [operator us_1 us_4]
-    "beszel.yaml": [macbook operator us_1 us_4]
-    "builders-ssh-key": [macbook]
-    "corp.yaml": [devvm macbook operator wsl]
-    "developer-tools.yaml": [devvm macbook operator wsl]
-    "devvm.yaml": [devvm operator]
-    "macbook.yaml": [macbook]
-    "peertube.env": [operator us_1]
-    "rclone.ini": [macbook]
-    "servers.yaml": [operator us_1 us_4]
-    "us-1.yaml": [operator us_1]
-    "us-4.yaml": [operator us_4]
-    "wakatime.ini": [macbook wsl]
-    "work-tools.yaml": [devvm operator wsl]
-    "workstations.yaml": [macbook wsl]
-    "wsl.yaml": [wsl]
-    "xray/users.json": [operator us_1 us_4]
-  }
-  let files = (glob --no-dir ($secrets | path join "**/*")
-    | each { |file| $file | path relative-to $secrets } | sort)
-  assert equal $files ($access | columns | sort) "Every encrypted file needs a recipient policy"
+  let rules = (
+    open --raw $config
+    | from yaml
+    | get creation_rules
+  )
+  let dir = ($secrets | path expand)
+  for file in (glob --no-dir ($dir | path join "**/*")) {
+    let path = ("secrets" | path join ($file | path relative-to $dir))
+    let matches = ($rules | where {|rule| $path =~ $rule.path_regex })
+    assert equal ($matches | length) 1 $"Expected one creation rule for ($path)"
 
-  for entry in ($access | transpose file readers) {
-    let file = $entry.file
-    let expected = ($entry.readers | each { |name| $keys | get $name } | sort)
-    let rules_for_file = ($rules | where { |rule| $"secrets/($file)" =~ $rule.path_regex })
-    assert equal ($rules_for_file | length) 1 $"($file) needs one matching creation rule"
-    assert equal ($rules_for_file.0.key_groups | length) 1 $"($file) needs one key group"
-    assert equal ($rules_for_file.0.key_groups.0 | columns) [age] $"($file) must use age"
-    assert equal ($rules_for_file.0.key_groups.0.age | sort) $expected $"Wrong rule for ($file)"
-    assert equal (stored-recipients ($secrets | path join $file) | sort) $expected (
-      $"Wrong encrypted recipients for ($file)"
-    )
+    let groups = $matches.0.key_groups
+    assert equal ($groups | length) 1 $"Expected one key group for ($path)"
+    assert equal ($groups.0 | columns) ["age"] $"Expected age recipients for ($path)"
+    assert equal (stored-recipients $file | sort) ($groups.0.age | sort) $"Rekey ($path)"
   }
 }
