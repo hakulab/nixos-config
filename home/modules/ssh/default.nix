@@ -44,12 +44,14 @@ let
     // lib.optionalAttrs hasIap {
       "${server.displayName}-IAP" = admin // {
         ControlPath = "none";
-        ProxyCommand = lib.concatStringsSep " " [
-          "nix shell 'nixpkgs#google-cloud-sdk' -c gcloud compute start-iap-tunnel"
-          "%h %p --listen-on-stdin --verbosity=error"
-          (lib.escapeShellArg "--zone=${server.iap.zone}")
-          (lib.escapeShellArg "--project=${server.iap.project}")
-        ];
+        ProxyCommand =
+          "nix shell 'nixpkgs#google-cloud-sdk' -c gcloud compute start-iap-tunnel %h %p "
+          + lib.escapeShellArgs [
+            "--listen-on-stdin"
+            "--zone=${server.iap.zone}"
+            "--project=${server.iap.project}"
+            "--verbosity=error"
+          ];
       };
     }
   ) servers;
