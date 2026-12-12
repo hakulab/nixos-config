@@ -113,6 +113,8 @@ let
         fake-ip-range6 = "2001:2::/64";
         fake-ip-filter-mode = "blacklist";
         fake-ip-filter = localDomains ++ [
+          "+.invalid"
+
           "ntp.*.com"
           "time.*.com"
           "+.pool.ntp.org"
@@ -147,6 +149,9 @@ let
 
         nameserver-policy =
           lib.genAttrs localDomains (_: "system")
+          // {
+            "+.invalid" = "rcode://name_error";
+          }
           // lib.optionalAttrs isWork {
             "+.${corpHosts.domain}" = "system";
           }
