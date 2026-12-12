@@ -23,7 +23,11 @@
   # ------------------------------------------------------------------------------------------------
   networking = {
     inherit hostName;
-    firewall.enable = true;
+    domain = "hakula.xyz";
+    firewall = {
+      enable = true;
+      interfaces.${config.services.tailscale.interfaceName}.allowedTCPPorts = [ 443 ];
+    };
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -39,8 +43,13 @@
   # ------------------------------------------------------------------------------------------------
   # Services
   # ------------------------------------------------------------------------------------------------
+  hakula.services.nginx = {
+    enable = true;
+    acmeDnsTokenSecret = "us-2/cloudflare/dns-api-token";
+  };
   hakula.services.openssh.enable = true;
   hakula.services.tailscale.enable = true;
+  hakula.services.vaultwarden.enable = true;
 
   # ------------------------------------------------------------------------------------------------
   # System State

@@ -15,7 +15,9 @@ Secrets are encrypted with [sops](https://github.com/getsops/sops) and decrypted
 Register each secret in `lib/secrets.nix` (`catalog`):
 
 - `bundle` / `yaml` for keys inside a domain YAML bundle.
+- `hostBundle "<host>" [ "<service>/<key>" ... ]` for per-host bundles (`secrets/<host>.yaml`) whose keys repeat across hosts. It registers catalog names as `"<host>/<service>/<key>"` while keeping the YAML keys as `"<service>/<key>"`.
 - `wholeFile "<file>" "<format>"` for native whole-file formats (`dotenv`, `ini`, `json`, `binary`).
+- `secrets/operator.yaml` holds operator-only personal API credentials and stays out of `lib/secrets.nix` and `sops-nix` so plaintext never persists under `/run/secrets/`.
 
 Declare and consume by layer:
 
@@ -41,17 +43,17 @@ Group entries by the workloads that need to decrypt them. Every recipient in a f
 
 Runtime identities use the following paths:
 
-| Host class                      | Runtime identity path           |
-| ------------------------------- | ------------------------------- |
-| NixOS servers (`us-1`, `us-4`)  | `/etc/ssh/ssh_host_ed25519_key` |
-| Workstations (`wsl`, `macbook`) | `~/.ssh/id_ed25519`             |
-| `devvm` container               | `/root/.config/sops/identity`   |
+| Host class                             | Runtime identity path           |
+| -------------------------------------- | ------------------------------- |
+| NixOS servers (`us-1`, `us-2`, `us-4`) | `/etc/ssh/ssh_host_ed25519_key` |
+| Workstations (`wsl`, `macbook`)        | `~/.ssh/id_ed25519`             |
+| `devvm` container                      | `/root/.config/sops/identity`   |
 
 The `devvm` identity uses its existing SSH Ed25519 host key, supplied at the identity path in the persistent Docker volume. The container also mounts the workstation SSH directory and Docker socket, so the separate recipient does not isolate it from the Docker host.
 
 ## Commands
 
-Run from the repository root inside `nix develop`. For a file whose rule includes `operator`, point SOPS at the operator's native age identity on the trusted Mac. Keep the file mode at `0600`. Files restricted to a workstation use that workstation's authorized identity. Current recipient rules exclude provider SSH login keys. A former recipient can still decrypt earlier file revisions. Replace any still-valid credential exposed by those revisions at its issuer.
+Run from the repository root inside `nix develop`. For a file whose rule includes `operator`, point SOPS at the operator's native age identity on the trusted Mac. Keep the file mode at `0600`. Files restricted to a workstation use that workstation's authorized identity.
 
 ```bash
 export SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt"
@@ -70,6 +72,9 @@ sops rotate -i secrets/<file>
 
 # Inject decrypted env into a command without eval or shell pollution
 sops exec-env secrets/<file>.env '<command>'
+
+# Extract one operator secret into a command or variable (never print it)
+sops -d --extract '["<service>"]["<key>"]' secrets/operator.yaml
 ```
 
 - Pass `--input-type binary` (and `--output-type binary` when editing) for extensionless binary files such as `secrets/builders-ssh-key`.

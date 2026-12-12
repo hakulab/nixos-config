@@ -17,6 +17,7 @@ keys:
 
   # Server SSH host keys (/etc/ssh/ssh_host_ed25519_key)
   - &us_1 age1amm3msgxv4np92qtsgv6m3e3uznsyuj9gwdc2ymg50y5r24rqezqu4v00j
+  - &us_2 age1sz43v5mruhnc3mhcg55qt9jl2jmtmarm99ack9vv53chetnl5vrsp9kg7l
   - &us_4 age1830hsfn9zyug494xyw8xq50j99z34fd4svtwcuzjrrkehm7q3u7q5zwady
 
   # Workstation SSH keys (~/.ssh/id_ed25519)
@@ -79,6 +80,12 @@ creation_rules:
       - age:
           - *operator
           - *us_1
+
+  - path_regex: ^secrets/us-2\.yaml$
+    key_groups:
+      - age:
+          - *operator
+          - *us_2
 
   - path_regex: ^secrets/us-4\.yaml$
     key_groups:
