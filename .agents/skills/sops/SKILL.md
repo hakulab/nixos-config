@@ -15,8 +15,8 @@ Secrets are encrypted with [sops](https://github.com/getsops/sops) and decrypted
 Register each secret in `lib/secrets.nix` (`catalog`):
 
 - `bundle` / `yaml` for keys inside a domain YAML bundle.
-- `wholeFile "<file>" "<format>"` for native whole-file formats (`dotenv`, `ini`, `json`, `binary`).
 - `hostBundle "<host>" [ "<service>/<key>" ... ]` for per-host bundles (`secrets/<host>.yaml`) whose keys repeat across hosts. It registers catalog names as `"<host>/<service>/<key>"` while keeping the YAML keys as `"<service>/<key>"`.
+- `wholeFile "<file>" "<format>"` for native whole-file formats (`dotenv`, `ini`, `json`, `binary`).
 - `secrets/operator.yaml` holds operator-only personal API credentials and stays out of `lib/secrets.nix` and `sops-nix` so plaintext never persists under `/run/secrets/`.
 
 Declare and consume by layer:
