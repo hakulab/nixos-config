@@ -115,12 +115,14 @@ let
   ipRule =
     server: "${if lib.hasInfix ":" server.ip then "IP-CIDR6" else "IP-CIDR"},${ipToCidr server.ip}";
 
+  proxyServers = servers: lib.filter (server: server ? proxyLevel) (lib.attrValues servers);
+
   mkHakulaPayload =
     servers:
     [
       "DOMAIN-SUFFIX,hakula.xyz"
     ]
-    ++ map ipRule (lib.sort (a: b: a.name < b.name) (lib.attrValues servers));
+    ++ map ipRule (lib.sort (a: b: a.name < b.name) (proxyServers servers));
 
   mkHttpRuleProvider =
     {
@@ -283,6 +285,8 @@ let
     .${entry.kind};
 in
 {
+  inherit proxyServers;
+
   mkMihomoConfig =
     {
       servers,

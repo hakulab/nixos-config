@@ -20,11 +20,7 @@
       sshUser = "nix-ssh";
       maxJobs = server.maxJobs or 1;
       speedFactor = server.speedFactor or 1;
-      supportedFeatures = [
-        "big-parallel"
-        "kvm"
-        "nixos-test"
-      ];
+      supportedFeatures = server.supportedFeatures or [ ];
     }) (lib.filter (s: s.isBuilder) servers);
 
   # ------------------------------------------------------------------------------------------------
@@ -46,7 +42,7 @@
           StrictHostKeyChecking yes
           IdentitiesOnly yes
       ''
-    ) servers;
+    ) (lib.filter (server: !(server ? iap)) servers);
 
   mkKnownHosts =
     servers:
@@ -54,7 +50,7 @@
       map (server: {
         inherit (server) name;
         value = {
-          extraHostNames = [
+          extraHostNames = lib.optionals (!(server ? iap)) [
             server.displayName
             server.ip
             "[${server.ip}]:${toString server.port}"
