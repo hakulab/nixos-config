@@ -37,7 +37,7 @@ let
   # USD per million tokens.
   costs = {
     gpt = {
-      astra-6-2 = {
+      astra = {
         input = 8.0;
         output = 40.0;
         cacheRead = 0.4;
@@ -137,8 +137,12 @@ in
     # ----------------------------------------------------------------------------------------------
     # GPT
     # ----------------------------------------------------------------------------------------------
+    "gpt-6.3-astra" = {
+      channelCost.openai = costs.gpt.astra;
+    };
+
     "gpt-6.2-astra" = {
-      channelCost.openai = costs.gpt.astra-6-2;
+      channelCost.openai = costs.gpt.astra;
     };
 
     "gpt-6.2-sol" = {
