@@ -100,7 +100,7 @@ let
   # ------------------------------------------------------------------------------------------------
   # Machine settings
   # ------------------------------------------------------------------------------------------------
-  # The local User file also reaches remote windows, so these paths stay in the remote Machine file.
+  # Remote windows also read the local User file, so keep store paths in the remote Machine file.
   machineSettings = {
     "bashIde.shellcheckPath" = lib.getExe pkgs.shellcheck;
     "bashIde.shfmt.path" = lib.getExe pkgs.shfmt;
@@ -111,6 +111,12 @@ let
     }
     // nixdCompletions;
     "nushellLanguageServer.nushellExecutablePath" = lib.getExe pkgs.nushell;
+  };
+
+  # ------------------------------------------------------------------------------------------------
+  # Python interpreter settings
+  # ------------------------------------------------------------------------------------------------
+  pythonSettings = {
     "python.defaultInterpreterPath" = "${config.home.profileDirectory}/bin/python";
   };
 
@@ -134,10 +140,14 @@ let
   # Final settings
   # ------------------------------------------------------------------------------------------------
   settingsJson = json.generate "cursor-settings.json" (
-    baseSettings // portableSettings // devkitSettings
+    baseSettings // portableSettings // devkitSettings // lib.optionalAttrs isDarwin pythonSettings
   );
   machineSettingsJson = json.generate "cursor-machine-settings.json" (
-    portableSettings // devkitSettings // machineSettings // mirroredNetworkingSettings
+    portableSettings
+    // devkitSettings
+    // machineSettings
+    // pythonSettings
+    // mirroredNetworkingSettings
   );
   windowsSettingsJson = json.generate "cursor-windows-settings.json" (
     baseSettings // portableSettings // windowsDisplaySettings
