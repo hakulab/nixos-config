@@ -114,6 +114,11 @@ creation_rules:
       - age:
           - *macbook
 
+  - path_regex: ^secrets/operator-ops\.env$
+    key_groups:
+      - age:
+          - *operator
+
   - path_regex: ^secrets/peertube\.env$
     key_groups:
       - age:
