@@ -26,8 +26,6 @@ in
     provider = "DMIT";
     hostKey = keys.hosts.us-4;
     proxyLevel = "admin";
-    isBuilder = true;
-    maxJobs = 1;
-    speedFactor = 6;
+    isBuilder = false;
   };
 }

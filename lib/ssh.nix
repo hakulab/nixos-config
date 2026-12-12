@@ -17,7 +17,7 @@
       hostName = server.name;
       system = "x86_64-linux";
       protocol = "ssh-ng";
-      sshUser = "root";
+      sshUser = "nix-ssh";
       maxJobs = server.maxJobs or 1;
       speedFactor = server.speedFactor or 1;
       supportedFeatures = [
@@ -31,15 +31,22 @@
   # SSH configuration helpers
   # ------------------------------------------------------------------------------------------------
   mkExtraConfig =
-    servers: sshKey:
-    lib.concatMapStringsSep "\n" (server: ''
-      Host ${server.name}
-        HostName ${server.ip}
-        Port ${toString server.port}
-        User root
-        IdentityFile ${sshKey}
-        ServerAliveInterval 60
-    '') servers;
+    servers:
+    lib.concatMapStringsSep "\n" (
+      server:
+      ''
+        Host ${server.name}
+          HostName ${server.ip}
+          Port ${toString server.port}
+          User root
+          ServerAliveInterval 60
+      ''
+      + lib.optionalString server.isBuilder ''
+        Match originalhost ${server.name} user nix-ssh
+          StrictHostKeyChecking yes
+          IdentitiesOnly yes
+      ''
+    ) servers;
 
   mkKnownHosts =
     servers:

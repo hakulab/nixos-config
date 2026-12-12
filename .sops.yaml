@@ -107,12 +107,7 @@ creation_rules:
   - path_regex: ^secrets/builders-ssh-key$
     key_groups:
       - age:
-          - *cloudcone
-          - *devvm
-          - *dmit
           - *macbook
-          - *us_1
-          - *us_4
 
   - path_regex: ^secrets/peertube\.env$
     key_groups:
