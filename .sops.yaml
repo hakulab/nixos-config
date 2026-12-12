@@ -62,6 +62,11 @@ creation_rules:
       - age:
           - *macbook
 
+  - path_regex: ^secrets/operator\.yaml$
+    key_groups:
+      - age:
+          - *operator
+
   - path_regex: ^secrets/servers\.yaml$
     key_groups:
       - age:
