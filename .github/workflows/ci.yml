@@ -52,10 +52,12 @@ jobs:
   build:
     name: Build ${{ matrix.config.name }}
     if: >-
-      !cancelled()
-      && needs.flake-check.result == 'success'
-      && (github.event_name != 'pull_request'
-        || (needs.changes.result == 'success' && needs.changes.outputs.build == 'true'))
+      !cancelled() &&
+      needs.flake-check.result == 'success' &&
+      (
+        github.event_name != 'pull_request' ||
+        (needs.changes.result == 'success' && needs.changes.outputs.build == 'true')
+      )
     runs-on: ${{ matrix.config.runner }}
     needs: [changes, flake-check]
     timeout-minutes: 360
