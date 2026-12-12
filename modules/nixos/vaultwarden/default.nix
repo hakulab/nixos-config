@@ -45,7 +45,8 @@ in
       }
       {
         assertion = config.hakula.services.tailscale.enable;
-        message = "Vaultwarden requires Tailscale. Enable it via hakula.services.tailscale.enable = true.";
+        message =
+          "Vaultwarden requires Tailscale. " + "Enable it via hakula.services.tailscale.enable = true.";
       }
     ];
 

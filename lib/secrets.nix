@@ -24,6 +24,15 @@ let
 
   bundle = file: keys: lib.genAttrs keys (yaml file);
 
+  hostBundle =
+    host: keys:
+    lib.listToAttrs (
+      map (key: {
+        name = "${host}/${key}";
+        value = yaml "${host}.yaml" key;
+      }) keys
+    );
+
   catalog =
     # ----------------------------------------------------------------------------------------------
     # Developer tools
@@ -82,8 +91,8 @@ let
     // bundle "us-1.yaml" [
       "peertube/secret"
     ]
-    // bundle "us-2.yaml" [
-      "cloudflare/dns-api-token-us-2"
+    // hostBundle "us-2" [
+      "cloudflare/dns-api-token"
     ]
     // bundle "us-4.yaml" [
       "aria2/rpc-secret-cloudreve"

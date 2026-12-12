@@ -45,7 +45,7 @@
   # ------------------------------------------------------------------------------------------------
   hakula.services.nginx = {
     enable = true;
-    acmeDnsTokenSecret = "cloudflare/dns-api-token-us-2";
+    acmeDnsTokenSecret = "us-2/cloudflare/dns-api-token";
   };
   hakula.services.openssh.enable = true;
   hakula.services.tailscale.enable = true;
