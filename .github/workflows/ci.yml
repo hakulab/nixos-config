@@ -61,7 +61,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        event: ['${{ github.event_name }}']
         config:
           - id: us-1
             deploy: true
@@ -81,8 +80,7 @@ jobs:
             target: .#nixosConfigurations.wsl.config.system.build.toplevel
             cachix_pins:
               wakatime-cli-x86_64-linux: .#cachixPins.wsl.wakatime-cli
-          - &macbook
-            id: macos
+          - id: macos
             name: macbook (aarch64-darwin, macOS)
             runner: macos-latest
             target: .#darwinConfigurations.macbook.system
@@ -94,9 +92,6 @@ jobs:
             name: devvm (x86_64-linux, Docker)
             runner: ubuntu-latest
             target: .#packages.x86_64-linux.devvm-docker
-        exclude:
-          - event: pull_request
-            config: *macbook
 
     steps:
       - name: Checkout repository
