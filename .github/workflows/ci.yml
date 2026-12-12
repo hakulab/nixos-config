@@ -6,7 +6,7 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    - cron: '0 20 * * *' # Nominally 04:00 Asia/Shanghai; GitHub may delay it
+    - cron: '0 20 * * *' # Nominally 04:00 Asia/Shanghai, though GitHub may delay it
   workflow_dispatch:
 
 jobs:

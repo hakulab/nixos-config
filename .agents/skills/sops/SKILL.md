@@ -28,7 +28,8 @@ Declare and consume by layer:
 # System module (optional overrides: owner, group, mode, path, restartUnits, reloadUnits)
 sops.secrets.<attr> = repoLib.secrets.mkSecret { name = "<service>/<secret>"; };
 
-# Home Manager module (optional overrides: name, path; each path must be unique)
+# Home Manager module (optional overrides: name, path)
+# Each path must be unique.
 hakula.secrets.required."<service>/<secret>" = { };
 ```
 
