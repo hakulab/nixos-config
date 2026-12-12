@@ -41,7 +41,7 @@ Place a file description inside the header banner after the title, and close it 
 
 ## Verification
 
-`nix develop -c run-hooks` runs the pre-commit hooks, while `nix flake check` evaluates every NixOS host and runs script tests without building hosts or running hooks. Build affected host outputs directly, and build `macbook` on a Mac or through CI's macOS job:
+`nix develop -c run-hooks` runs the pre-commit hooks, while `nix flake check` evaluates every NixOS host and runs script tests without building hosts or running hooks. Build affected host outputs directly. For `macbook`, build on a Mac before merging or let CI build the merged commit on `main`.
 
 ```bash
 nix build '.#nixosConfigurations.wsl.config.system.build.toplevel'
