@@ -9,7 +9,39 @@ on:
     - cron: '0 20 * * *' # Nominally 04:00 Asia/Shanghai; GitHub may delay it
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
+  changes:
+    name: Detect Changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      build: ${{ steps.filter.outputs.build }}
+
+    steps:
+      - name: Check changed files
+        id: filter
+        uses: dorny/paths-filter@v4
+        with:
+          predicate-quantifier: some-with-excludes
+          filters: |
+            build:
+              - '**'
+              - '!docs/**/*.md'
+              - '!README.md'
+              - '!AGENTS.md'
+              - '!LICENSE'
+              - '!.cspell/words.txt'
+
   flake-check:
     uses: hakulab/devkit/.github/workflows/nix.yml@v6
     with:
@@ -19,8 +51,12 @@ jobs:
 
   build:
     name: Build ${{ matrix.config.name }}
+    if: >-
+      !cancelled() &&
+      !failure() &&
+      (github.event_name != 'pull_request' || needs.changes.outputs.build == 'true')
     runs-on: ${{ matrix.config.runner }}
-    needs: flake-check
+    needs: [changes, flake-check]
     timeout-minutes: 360
     strategy:
       fail-fast: false
@@ -97,7 +133,7 @@ jobs:
   result:
     name: CI Result
     if: ${{ !cancelled() }}
-    needs: [flake-check, build]
+    needs: [changes, flake-check, build]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

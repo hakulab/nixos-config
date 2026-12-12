@@ -65,6 +65,7 @@ diskutil
 dmit
 doctoc
 dont
+dorny
 dotenv
 drblury
 dreamin
