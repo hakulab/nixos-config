@@ -39,7 +39,7 @@ hakula.secrets.required."<service>/<secret>" = { };
 
 ## Recipients and identities
 
-Group entries by the workloads that need to decrypt them. Every recipient in a file rule can read every entry in that file. Match the encrypted file's recipients to the rule in `.sops.yaml`, including whole-file formats. Only GitHub Actions provisions the Cachix publishing token. Hosts verify cache signatures with the public key.
+Group entries by the workloads that need to decrypt them. Every recipient in a file rule can read every entry in that file. Match the encrypted file's recipients to the rule in `.sops.yaml`, including whole-file formats.
 
 Runtime identities use the following paths:
 

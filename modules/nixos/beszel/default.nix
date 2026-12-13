@@ -25,7 +25,7 @@ in
       domain = lib.mkOption {
         type = lib.types.str;
         default = "beszel.hakula.xyz";
-        description = "Hostname for the Beszel hub (served over Nginx on port 443, Tailscale-only)";
+        description = "Hostname for the Beszel hub";
       };
 
       port = lib.mkOption {
