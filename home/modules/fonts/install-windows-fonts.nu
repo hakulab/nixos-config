@@ -47,11 +47,11 @@ def main [
         "skipped"
       } else {
         try {
-          ^cp --force $font.path $partial
+          ^cp -f $font.path $partial
           mv $partial $target
           "installed"
         } catch {
-          rm --force $partial
+          rm -f $partial
           "failed"
         }
       }
@@ -93,7 +93,7 @@ def main [
 
   let win_registry_file = (^/bin/wslpath -w $registry_file | str trim)
   let import_result = (^/mnt/c/Windows/System32/reg.exe import $win_registry_file | complete)
-  rm --force $registry_file
+  rm -f $registry_file
 
   if $import_result.exit_code != 0 {
     error make {msg: $"Font registration failed: ($import_result.stderr | str trim)"}

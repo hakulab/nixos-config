@@ -17,7 +17,7 @@ def invoke [
   --inspect-fail
   --after: string = ""
 ]: nothing -> record {
-  let dir = (mktemp --directory)
+  let dir = (mktemp -d)
   let log = ($dir | path join "calls.jsonl")
 
   let base_env = {

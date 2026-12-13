@@ -11,7 +11,7 @@ const SCRIPT_DIR = path self "."
 const SCRIPT = ($SCRIPT_DIR | path join "activate-access-tokens.nu")
 
 def "test activation writes trimmed access token with 0600 permissions" [] {
-  let dir = (mktemp --directory | path expand --strict)
+  let dir = (mktemp -d | path expand --strict)
   let token_file = ($dir | path join "pat")
   let output_file = ($dir | path join "nix/access-tokens.conf")
   "  ghp_example_token_12345 \n" | save --raw $token_file
@@ -25,7 +25,7 @@ def "test activation writes trimmed access token with 0600 permissions" [] {
 
   let actual = (open --raw $output_file | into string)
   assert equal $actual "extra-access-tokens = github.com=ghp_example_token_12345\n"
-  assert equal (ls --long $output_file | get 0.mode) "rw-------"
+  assert equal (ls -l $output_file | get 0.mode) "rw-------"
 }
 
 def "test activation removes existing output when token file is missing or blank" [] {
@@ -34,7 +34,7 @@ def "test activation removes existing output when token file is missing or blank
     ["missing-pat" null]
     ["blank-pat" "  \n\t\n"]
   ] {
-    let dir = (mktemp --directory | path expand --strict)
+    let dir = (mktemp -d | path expand --strict)
     let token_file = ($dir | path join $case.name)
     let output_file = ($dir | path join "access-tokens.conf")
     if $case.content != null {

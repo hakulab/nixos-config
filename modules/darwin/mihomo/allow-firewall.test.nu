@@ -18,7 +18,7 @@ def stub-path [] {
 }
 
 def "test allow adds and unblocks active mihomo binary" [] {
-  let dir = (mktemp --directory)
+  let dir = (mktemp -d)
   let log = ($dir | path join "calls.jsonl")
   touch $log
 
@@ -42,7 +42,7 @@ def "test allow adds and unblocks active mihomo binary" [] {
 }
 
 def "test prune removes stale mihomo entries and preserves active and unrelated apps" [] {
-  let dir = (mktemp --directory)
+  let dir = (mktemp -d)
   let log = ($dir | path join "calls.jsonl")
   touch $log
 
@@ -84,7 +84,7 @@ def "test prune removes stale mihomo entries and preserves active and unrelated 
 }
 
 def "test prune handles empty listapps output" [] {
-  let dir = (mktemp --directory)
+  let dir = (mktemp -d)
   let log = ($dir | path join "calls.jsonl")
   touch $log
 
@@ -108,7 +108,7 @@ def "test prune handles empty listapps output" [] {
 }
 
 def "test non-zero socketfilterfw exits log warnings with stderr and stdout" [] {
-  let dir = (mktemp --directory)
+  let dir = (mktemp -d)
   let prune_log = ($dir | path join "prune.jsonl")
   let allow_log = ($dir | path join "allow.jsonl")
   touch $prune_log
@@ -158,7 +158,7 @@ def "test non-zero socketfilterfw exits log warnings with stderr and stdout" [] 
 }
 
 def "test missing socketfilterfw exits cleanly" [] {
-  let dir = (mktemp --directory)
+  let dir = (mktemp -d)
 
   let run = with-env {
     SOCKETFILTERFW: ($dir | path join "missing-socketfilterfw")

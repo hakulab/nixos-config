@@ -139,7 +139,7 @@ def "test multiple owners do not reorder each other across repeated runs" [] {
 }
 
 def "test in-place update writes atomically and is idempotent" [] {
-  let dir = (mktemp --directory)
+  let dir = (mktemp -d)
   let hosts_file = ($dir | path join "hosts")
   "127.0.0.1 localhost\n" | save --force $hosts_file
 
@@ -168,11 +168,11 @@ def "test in-place update writes atomically and is idempotent" [] {
   let run3 = (apply-update $hosts_file "telemetry" $telemetry)
   assert equal $run3.exit_code 0 $run3.stderr
   assert equal (open --raw $hosts_file) $expected
-  assert equal (ls --all $dir | get name | path basename) ["hosts"]
+  assert equal (ls -a $dir | get name | path basename) ["hosts"]
 }
 
 def "test an unreadable hosts file fails without creating it" [] {
-  let hosts_file = (mktemp --directory | path join "missing")
+  let hosts_file = (mktemp -d | path join "missing")
 
   let run = (apply-update $hosts_file "tunnel" ["127.0.0.1 new-gateway.example.test"])
 

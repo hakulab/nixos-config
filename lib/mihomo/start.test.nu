@@ -19,7 +19,7 @@ def "test mihomo replaces the start process unless a failed update finds no conf
   ]
 
   for case in $cases {
-    let dir = (mktemp --directory)
+    let dir = (mktemp -d)
     let config_dir = ($dir | path join "mihomo")
     let external_ui = ($dir | path join "dashboard")
     let log = ($dir | path join "calls.jsonl")

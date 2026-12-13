@@ -26,7 +26,7 @@ const PREPEND_PROXY = {
 }
 
 def setup-env [previous: bool]: nothing -> record {
-  let dir = (mktemp --directory)
+  let dir = (mktemp -d)
   let config_dir = ($dir | path join "mihomo")
   let secret_file = ($dir | path join "secret")
   let url_file = ($dir | path join "subscription-url")
@@ -84,7 +84,7 @@ def run-update-in [
   }
 
   let staging = (
-    ls --all $env_info.config_dir
+    ls -a $env_info.config_dir
     | get name
     | path basename
     | where {|name| $name | str starts-with ".config.staging." }

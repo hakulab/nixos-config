@@ -11,7 +11,7 @@ const SCRIPT_DIR = path self "."
 const SCRIPT = ($SCRIPT_DIR | path join "sync-windows-settings.nu")
 
 def setup-fixture []: nothing -> record {
-  let dir = (mktemp --directory)
+  let dir = (mktemp -d)
   let app_data = ($dir | path join "AppData/Roaming")
   let interop = ($dir | path join "windows-interop")
   let settings_src = ($dir | path join "settings.json")

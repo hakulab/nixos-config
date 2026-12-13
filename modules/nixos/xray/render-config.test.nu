@@ -52,7 +52,7 @@ const SETTINGS = {
 }
 
 def render [min_level: string]: nothing -> record {
-  let dir = (mktemp --directory)
+  let dir = (mktemp -d)
   let users_file = ($dir | path join "users.json")
   let key_file = ($dir | path join "private-key")
   let config_file = ($dir | path join "render.json")

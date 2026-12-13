@@ -16,7 +16,7 @@ const REFUSAL = "none is started inside a Nix shell"
 # caller's PATH plus `env_vars`, and asserts it exits with `status`. `calls` lists the stub
 # invocations in order, and `script` is the wrapper path direnv receives as the command to rerun.
 def wrap [argv: list<string>, env_vars: record = {}, --status: int = 0]: nothing -> record {
-  let dir = (mktemp --directory)
+  let dir = (mktemp -d)
   let log = ($dir | path join "calls.jsonl")
   let script = ($dir | path join "wrapper.sh")
 

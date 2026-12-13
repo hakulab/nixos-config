@@ -47,7 +47,7 @@ const RULES = [
 
 # Run the renderer in a temporary directory pre-populated with a stale YAML and an unrelated file.
 def render [users_raw: string]: nothing -> record {
-  let dir = (mktemp --directory)
+  let dir = (mktemp -d)
   let users_file = ($dir | path join "users.json")
   let config_file = ($dir | path join "render.json")
   let output = ($dir | path join "out")
