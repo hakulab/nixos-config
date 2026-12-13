@@ -83,8 +83,8 @@ def main [
       ($target_file | path exists)
       and ((open --raw $target_file | into binary) == (open --raw $staging_file | into binary))
     ) {
-      rm --force $staging_file
-      rm --force $marker_file
+      rm -f $staging_file
+      rm -f $marker_file
       print "Mihomo config unchanged, skipping update"
       return
     }
@@ -94,10 +94,10 @@ def main [
       ^cp $target_file $"($target_file).bak"
     }
 
-    ^mv --force $staging_file $target_file
+    ^mv -f $staging_file $target_file
     "" | save --force $marker_file
   } catch {|error|
-    rm --force $staging_file
+    rm -f $staging_file
     error make $error
   }
 

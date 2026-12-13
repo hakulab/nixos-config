@@ -20,7 +20,7 @@ def sync [
   --listing-exit: int = 0
   --failing-id: string = ""
 ]: nothing -> record {
-  let dir = (mktemp --directory)
+  let dir = (mktemp -d)
   let log = ($dir | path join "calls.jsonl")
   touch $log
 

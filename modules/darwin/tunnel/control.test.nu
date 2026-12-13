@@ -22,7 +22,7 @@ def control [
   --follow-up: list<string>
 ]: nothing -> record {
   let log = (mktemp)
-  let up_flag = (mktemp --directory | path join "tunnel.up")
+  let up_flag = (mktemp -d | path join "tunnel.up")
   if $flag != null {
     $flag | save $up_flag
   }

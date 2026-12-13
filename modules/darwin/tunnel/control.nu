@@ -77,7 +77,7 @@ def main [
         let restart = $service.name == "ssh" and $restart_ssh
         start-service $service --restart=$restart
         if $restart {
-          rm --force $switch_pending
+          rm -f $switch_pending
         }
       }
 
@@ -85,7 +85,7 @@ def main [
     }
 
     "down" => {
-      rm --force $up_flag $switch_pending
+      rm -f $up_flag $switch_pending
 
       mut failures = []
       for service in $targets {

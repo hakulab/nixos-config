@@ -36,6 +36,6 @@ def --wrapped main [
     ^/sbin/umount -f $mountpoint
   }
 
-  rm --force $socket
+  rm -f $socket
   exec $command ...$args
 }

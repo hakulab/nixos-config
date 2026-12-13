@@ -23,7 +23,7 @@ def main [
   }
 
   if ($token | is-empty) {
-    rm --force $output_file
+    rm -f $output_file
     return
   }
 
