@@ -117,7 +117,7 @@ in
         config.services.postgresql.package
       ];
 
-      heartbeatUrl = "https://uptime.betterstack.com/api/v1/heartbeat/26L1dR77wW57QC9T8VkoYS4t";
+      heartbeatUrlSecret = "peertube/backup-heartbeat-url";
 
       prepareCommand = ''
         echo "==> Dumping PostgreSQL database..."
