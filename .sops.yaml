@@ -34,6 +34,7 @@ creation_rules:
           - *macbook
           - *operator
           - *us_1
+          - *us_2
           - *us_4
 
   - path_regex: ^secrets/corp\.yaml$

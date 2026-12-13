@@ -51,6 +51,7 @@
     resticPasswordSecret = "us-2/backup/restic-password";
     vaultwarden.enable = true;
   };
+  hakula.services.beszel.agent.enable = true;
   hakula.services.nginx = {
     enable = true;
     acmeDnsTokenSecret = "us-2/cloudflare/dns-api-token";
