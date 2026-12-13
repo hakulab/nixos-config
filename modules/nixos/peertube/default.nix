@@ -52,11 +52,12 @@ in
     # ----------------------------------------------------------------------------------------------
     # Secrets
     # ----------------------------------------------------------------------------------------------
-    sops.secrets.peertube-env = repoLib.secrets.mkSecret {
-      name = "peertube/env";
-      owner = "peertube";
-      group = "peertube";
-      restartUnits = [ "peertube.service" ];
+    sops.secrets.peertube-b2-access-key-id = repoLib.secrets.mkSecret {
+      name = "peertube/b2-access-key-id";
+    };
+
+    sops.secrets.peertube-b2-secret-access-key = repoLib.secrets.mkSecret {
+      name = "peertube/b2-secret-access-key";
     };
 
     sops.secrets.peertube-secret = repoLib.secrets.mkSecret {
@@ -64,6 +65,16 @@ in
       owner = "peertube";
       group = "peertube";
       restartUnits = [ "peertube.service" ];
+    };
+
+    sops.templates."peertube.env" = {
+      owner = "peertube";
+      group = "peertube";
+      restartUnits = [ "peertube.service" ];
+      content = ''
+        AWS_ACCESS_KEY_ID=${config.sops.placeholder.peertube-b2-access-key-id}
+        AWS_SECRET_ACCESS_KEY=${config.sops.placeholder.peertube-b2-secret-access-key}
+      '';
     };
 
     # ----------------------------------------------------------------------------------------------
@@ -82,7 +93,7 @@ in
       redis.createLocally = true;
 
       secrets.secretsFile = config.sops.secrets.peertube-secret.path;
-      serviceEnvironmentFile = config.sops.secrets.peertube-env.path;
+      serviceEnvironmentFile = config.sops.templates."peertube.env".path;
 
       settings = {
         object_storage = {

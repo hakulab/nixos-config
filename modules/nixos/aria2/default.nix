@@ -18,6 +18,12 @@ in
   # ------------------------------------------------------------------------------------------------
   options.hakula.services.aria2 = {
     enable = lib.mkEnableOption "aria2 download utility with RPC server";
+
+    rpcSecret = lib.mkOption {
+      type = lib.types.str;
+      default = "aria2/rpc-secret";
+      description = "Secret catalog name for the aria2 RPC secret";
+    };
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -28,7 +34,7 @@ in
     # Secrets
     # ----------------------------------------------------------------------------------------------
     sops.secrets.aria2-rpc-secret = repoLib.secrets.mkSecret {
-      name = "aria2/rpc-secret-cloudreve";
+      name = cfg.rpcSecret;
       owner = "aria2";
       group = "aria2";
       restartUnits = [ "aria2.service" ];
