@@ -5,10 +5,12 @@
 {
   pkgs,
   inputs,
-  repoLib,
 }:
 
-(inputs.devkit.lib.mkLib pkgs).preCommit {
+let
+  dk = inputs.devkit.lib.mkLib pkgs;
+in
+dk.preCommit {
   src = inputs.self;
 
   hooks = {
@@ -17,10 +19,7 @@
     markdownlint-cli2.settings.configPath = "";
     nu-check = {
       enable = true;
-      settings.libDirs = [
-        repoLib.nuTestLib
-        repoLib.devkitNuLibDir
-      ];
+      settings.libDirs = [ dk.nuLib ];
     };
     prettier = {
       enable = true;

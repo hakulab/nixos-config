@@ -43,11 +43,12 @@ jobs:
               - '!.cspell/words.txt'
 
   flake-check:
-    uses: hakulab/devkit/.github/workflows/nix.yml@v6
+    permissions:
+      contents: read
+      id-token: write
+    uses: hakulab/devkit/.github/workflows/nix.yml@v7
     with:
       macos: false
-    secrets:
-      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
   build:
     name: Build ${{ matrix.config.name }}
@@ -70,8 +71,8 @@ jobs:
             name: us-1 (x86_64-linux, CloudCone SC2)
             runner: ubuntu-latest
             target: .#nixosConfigurations.us-1.config.system.build.toplevel
-            cachix_pins:
-              peertube-x86_64-linux: .#cachixPins.us-1.peertube
+            cache_pins:
+              peertube-x86_64-linux: .#cachePins.us-1.peertube
           - id: us-2
             deploy: true
             name: us-2 (x86_64-linux, GCP)
@@ -79,7 +80,6 @@ jobs:
             target: .#nixosConfigurations.us-2.config.system.build.toplevel
           - id: us-4
             deploy: true
-            niks3: true
             name: us-4 (x86_64-linux, DMIT)
             runner: ubuntu-latest
             target: .#nixosConfigurations.us-4.config.system.build.toplevel
@@ -87,16 +87,16 @@ jobs:
             name: wsl (x86_64-linux, NixOS-WSL)
             runner: ubuntu-latest
             target: .#nixosConfigurations.wsl.config.system.build.toplevel
-            cachix_pins:
-              wakatime-cli-x86_64-linux: .#cachixPins.wsl.wakatime-cli
+            cache_pins:
+              wakatime-cli-x86_64-linux: .#cachePins.wsl.wakatime-cli
           - id: macos
             name: macbook (aarch64-darwin, macOS)
             runner: macos-latest
             target: .#darwinConfigurations.macbook.system
-            cachix_pins:
-              peertube-runner-aarch64-darwin: .#cachixPins.macbook.peertube-runner
-              thaw-aarch64-darwin: .#cachixPins.macbook.thaw
-              wakatime-cli-aarch64-darwin: .#cachixPins.macbook.wakatime-cli
+            cache_pins:
+              peertube-runner-aarch64-darwin: .#cachePins.macbook.peertube-runner
+              thaw-aarch64-darwin: .#cachePins.macbook.thaw
+              wakatime-cli-aarch64-darwin: .#cachePins.macbook.wakatime-cli
           - id: docker
             name: devvm (x86_64-linux, Docker)
             runner: ubuntu-latest
@@ -107,19 +107,12 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up Nix
-        uses: hakulab/devkit/.github/actions/setup-nix@v6
+        id: setup-nix
+        uses: hakulab/devkit/.github/actions/setup-nix@v7
         with:
-          cachix_auth_token: ${{ secrets.CACHIX_AUTH_TOKEN }}
           extra_nix_config: |
             extra-substituters = https://cache.numtide.com
             extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
-
-      - name: Set up niks3 cache
-        if: matrix.config.niks3 && github.ref == 'refs/heads/main'
-        continue-on-error: true
-        uses: Mic92/niks3-action@v1
-        with:
-          server-url: https://niks3.hakula.xyz
 
       - name: Check deployment derivation
         if: matrix.config.deploy
@@ -136,17 +129,23 @@ jobs:
             --print-build-logs \
             --show-trace
 
-      # Stream the image so Cachix can reuse the inputs without storing a full archive per build.
+      # Stream the image so niks3 can reuse the inputs without storing a full archive per build.
       - name: Validate Docker archive
         if: matrix.config.id == 'docker'
         shell: bash
         run: ./result | tar --ignore-zeros -tf - manifest.json > /dev/null
 
       - name: Pin critical store paths
-        if: matrix.config.cachix_pins && github.ref == 'refs/heads/main'
-        uses: hakulab/devkit/.github/actions/cachix-pin@v6
+        if: >-
+          matrix.config.cache_pins &&
+          github.ref == 'refs/heads/main' &&
+          steps.setup-nix.outputs.niks3_auth_token_script != ''
+        continue-on-error: true
+        uses: hakulab/devkit/.github/actions/niks3-pin@v7
         with:
-          pins: ${{ toJSON(matrix.config.cachix_pins) }}
+          pins: ${{ toJSON(matrix.config.cache_pins) }}
+          niks3_bin: ${{ steps.setup-nix.outputs.niks3_binary_dir }}/niks3
+          auth_token_script: ${{ steps.setup-nix.outputs.niks3_auth_token_script }}
 
       - name: Check system closure size
         run: |
@@ -162,4 +161,4 @@ jobs:
       actions: read
     steps:
       - name: Check results
-        uses: hakulab/devkit/.github/actions/ci-result@v6
+        uses: hakulab/devkit/.github/actions/ci-result@v7
