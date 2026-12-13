@@ -6,6 +6,7 @@
   config,
   pkgs,
   lib,
+  repoLib,
   ...
 }:
 
@@ -24,7 +25,17 @@ let
   redisStateDir = "/var/lib/${redisServiceName}";
 
   stateDir = "/var/lib/backups/cloudreve";
-  restoreDir = "${stateDir}/restore";
+
+  postgresConfig = {
+    inherit dbName stateDir;
+    dbOwner = serviceName;
+    redis = {
+      socket = redisSocket;
+      stateDir = redisStateDir;
+      user = redisUser;
+      group = redisGroup;
+    };
+  };
 in
 {
   # ------------------------------------------------------------------------------------------------
@@ -67,8 +78,6 @@ in
 
       inherit (backupCloudreveCfg) schedule;
 
-      paths = [ stateDir ];
-
       extraBackupArgs = [
         "--tag"
         "postgresql"
@@ -80,70 +89,35 @@ in
         redisGroup
       ];
 
-      runtimeInputs = [
-        pkgs.gnutar
-        pkgs.gzip
-        pkgs.redis
-        pkgs.util-linux
-        config.services.postgresql.package
-      ];
-
       heartbeatUrlSecret = "cloudreve/backup-heartbeat-url";
 
-      prepareCommand = ''
-        echo "==> Dumping PostgreSQL database..."
+      prepareCommand = repoLib.mkNuCommand {
+        inherit pkgs;
+        name = "backup-prepare-cloudreve";
+        script = ../scripts/prepare-postgres.nu;
+        runtimeInputs = [
+          pkgs.gnutar
+          pkgs.gzip
+          pkgs.redis
+          pkgs.util-linux
+          config.services.postgresql.package
+        ];
+        config = postgresConfig;
+      };
 
-        runuser -u postgres -- pg_dump -d ${dbName} >"${stateDir}/cloudreve.sql"
-
-        echo "==> Creating Redis data archive..."
-
-        redis-cli \
-          -s ${lib.escapeShellArg redisSocket} \
-          --rdb "${stateDir}/dump.rdb"
-
-        tar -czf "${stateDir}/redis_data.tgz" \
-          -C "${stateDir}" \
-          dump.rdb
-        rm -f "${stateDir}/dump.rdb"
-
-        echo "==> Backup preparation complete"
-      '';
-
-      cleanupCommand = ''
-        rm -rf ${stateDir}
-      '';
-
-      restoreCommand = ''
-        sqlFile="${restoreDir}${stateDir}/cloudreve.sql"
-        redisTgz="${restoreDir}${stateDir}/redis_data.tgz"
-
-        if [ -f "$sqlFile" ]; then
-          echo "==> Restoring PostgreSQL database..."
-
-          runuser -u postgres -- dropdb --if-exists ${dbName}
-          runuser -u postgres -- createdb -O ${serviceName} ${dbName}
-          runuser -u postgres -- \
-            psql \
-              -d ${dbName} \
-              -v ON_ERROR_STOP=1 \
-              <"$sqlFile"
-        else
-          echo "cloudreve.sql not found in backup, skipping database restore"
-        fi
-
-        if [ -f "$redisTgz" ]; then
-          echo "==> Restoring Redis data..."
-
-          mkdir -p "${redisStateDir}"
-          tar -xzf "$redisTgz" \
-            -C "${redisStateDir}" \
-            --no-same-owner
-          chown -R ${redisUser}:${redisGroup} "${redisStateDir}"
-          chmod 0600 "${redisStateDir}/dump.rdb" 2>/dev/null || true
-        else
-          echo "redis_data.tgz not found in backup, skipping Redis restore"
-        fi
-      '';
+      restoreCommand = repoLib.mkNuCommand {
+        inherit pkgs;
+        name = "backup-restore-cloudreve";
+        script = ../scripts/restore-postgres.nu;
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.gnutar
+          pkgs.gzip
+          pkgs.util-linux
+          config.services.postgresql.package
+        ];
+        config = postgresConfig;
+      };
 
       inherit (backupCloudreveCfg) restoreSnapshot;
     };
