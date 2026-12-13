@@ -33,12 +33,6 @@ in
         default = 8090;
         description = "Localhost port for the Beszel hub";
       };
-
-      heartbeatUrl = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        default = null;
-        description = "External heartbeat URL pinged periodically by the Beszel hub";
-      };
     };
 
     agent = {
@@ -73,6 +67,20 @@ in
         ];
 
         # ------------------------------------------------------------------------------------------
+        # Secrets
+        # ------------------------------------------------------------------------------------------
+        sops.secrets.beszel-heartbeat-url = repoLib.secrets.mkSecret {
+          name = "beszel/heartbeat-url";
+        };
+
+        sops.templates."beszel-hub.env" = {
+          restartUnits = [ "beszel-hub.service" ];
+          content = ''
+            HEARTBEAT_URL=${config.sops.placeholder.beszel-heartbeat-url}
+          '';
+        };
+
+        # ------------------------------------------------------------------------------------------
         # Beszel hub service
         # ------------------------------------------------------------------------------------------
         services.beszel.hub = {
@@ -82,9 +90,6 @@ in
           environment = {
             APP_URL = "https://${cfg.hub.domain}";
             DISABLE_SSH = "true";
-          }
-          // lib.optionalAttrs (cfg.hub.heartbeatUrl != null) {
-            HEARTBEAT_URL = cfg.hub.heartbeatUrl;
           };
         };
 
@@ -100,6 +105,9 @@ in
             ];
             wants = lib.optionals (config.hakula.services.backup.beszel.restoreSnapshot or null != null) [
               "backup-restore-beszel.service"
+            ];
+            serviceConfig.EnvironmentFile = [
+              config.sops.templates."beszel-hub.env".path
             ];
           }
         ];

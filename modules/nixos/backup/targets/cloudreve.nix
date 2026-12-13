@@ -88,7 +88,7 @@ in
         config.services.postgresql.package
       ];
 
-      heartbeatUrl = "https://uptime.betterstack.com/api/v1/heartbeat/aEq66Y6nTJfjh4DVkDvQMjUj";
+      heartbeatUrlSecret = "cloudreve/backup-heartbeat-url";
 
       prepareCommand = ''
         echo "==> Dumping PostgreSQL database..."

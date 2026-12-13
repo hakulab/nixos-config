@@ -28,7 +28,7 @@ let
     inherit lib;
   };
   enabledTargets = lib.filterAttrs (_: t: t.enable) cfg.targets;
-  heartbeatTargets = lib.filterAttrs (_: t: t.heartbeatUrl != null) enabledTargets;
+  heartbeatTargets = lib.filterAttrs (_: t: t.heartbeatUrlSecret != null) enabledTargets;
   restoreTargets = lib.filterAttrs (_: t: t.restoreSnapshot != null) enabledTargets;
   allExtraGroups = lib.unique (lib.flatten (lib.mapAttrsToList (_: t: t.extraGroups) enabledTargets));
 
@@ -153,19 +153,31 @@ in
     # ----------------------------------------------------------------------------------------------
     # Secrets
     # ----------------------------------------------------------------------------------------------
-    sops.secrets.backup-b2-access-key-id = repoLib.secrets.mkSecret {
-      name = cfg.b2AccessKeyIdSecret;
-    };
+    sops.secrets = {
+      backup-b2-access-key-id = repoLib.secrets.mkSecret {
+        name = cfg.b2AccessKeyIdSecret;
+      };
 
-    sops.secrets.backup-b2-secret-access-key = repoLib.secrets.mkSecret {
-      name = cfg.b2SecretAccessKeySecret;
-    };
+      backup-b2-secret-access-key = repoLib.secrets.mkSecret {
+        name = cfg.b2SecretAccessKeySecret;
+      };
 
-    sops.secrets.backup-restic-password = repoLib.secrets.mkSecret {
-      name = cfg.resticPasswordSecret;
-      owner = serviceName;
-      group = serviceName;
-    };
+      backup-restic-password = repoLib.secrets.mkSecret {
+        name = cfg.resticPasswordSecret;
+        owner = serviceName;
+        group = serviceName;
+      };
+    }
+    // lib.mapAttrs' (
+      name: targetCfg:
+      lib.nameValuePair "backup-heartbeat-${name}" (
+        repoLib.secrets.mkSecret {
+          name = targetCfg.heartbeatUrlSecret;
+          owner = serviceName;
+          group = serviceName;
+        }
+      )
+    ) heartbeatTargets;
 
     sops.templates."backup.env" = {
       owner = serviceName;
@@ -265,7 +277,7 @@ in
         name: targetCfg:
         lib.nameValuePair (resticServiceFor name) {
           serviceConfig.TimeoutStartSec = resticTimeout;
-          unitConfig = lib.optionalAttrs (targetCfg.heartbeatUrl != null) {
+          unitConfig = lib.optionalAttrs (targetCfg.heartbeatUrlSecret != null) {
             OnSuccess = [ "${heartbeatServiceFor "succeeded" name}.service" ];
             OnFailure = [ "${heartbeatServiceFor "failed" name}.service" ];
           };
@@ -276,67 +288,63 @@ in
       # Heartbeat services
       # --------------------------------------------------------------------------------------------
       (lib.mapAttrs' (
-        name: targetCfg:
-        lib.nameValuePair (heartbeatServiceFor "succeeded" name) (
-          let
-            inherit (targetCfg) heartbeatUrl;
-          in
-          {
-            description = "Report backup success for ${name} to heartbeat URL";
-            serviceConfig = heartbeatServiceConfig;
+        name: _:
+        lib.nameValuePair (heartbeatServiceFor "succeeded" name) {
+          description = "Report backup success for ${name} to heartbeat URL";
+          serviceConfig = heartbeatServiceConfig;
 
-            path = [
-              pkgs.curl
-            ];
+          path = [
+            pkgs.coreutils
+            pkgs.curl
+          ];
 
-            script = ''
-              curl ${esc heartbeatUrl} ${heartbeatCurlArgs} >/dev/null || true
-            '';
-          }
-        )
+          script = ''
+            url="$(cat ${esc config.sops.secrets."backup-heartbeat-${name}".path})"
+            printf 'url = "%s"\n' "$url" \
+              | curl ${heartbeatCurlArgs} \
+                -K - \
+                >/dev/null || true
+          '';
+        }
       ) heartbeatTargets)
 
       (lib.mapAttrs' (
-        name: targetCfg:
-        lib.nameValuePair (heartbeatServiceFor "failed" name) (
-          let
-            inherit (targetCfg) heartbeatUrl;
-          in
-          {
-            description = "Report backup failure for ${name} to heartbeat URL";
-            serviceConfig = heartbeatServiceConfig;
+        name: _:
+        lib.nameValuePair (heartbeatServiceFor "failed" name) {
+          description = "Report backup failure for ${name} to heartbeat URL";
+          serviceConfig = heartbeatServiceConfig;
 
-            path = [
-              pkgs.coreutils
-              pkgs.curl
-              pkgs.systemd
-            ];
+          path = [
+            pkgs.coreutils
+            pkgs.curl
+            pkgs.systemd
+          ];
 
-            script = ''
-              # init.scope mirrors -u's PID 1 match
-              match=(
-                _SYSTEMD_INVOCATION_ID="$MONITOR_INVOCATION_ID"
-                +
-                INVOCATION_ID="$MONITOR_INVOCATION_ID"
-                _SYSTEMD_CGROUP=/init.scope
-              )
+          script = ''
+            # init.scope mirrors -u's PID 1 match
+            match=(
+              _SYSTEMD_INVOCATION_ID="$MONITOR_INVOCATION_ID"
+              +
+              INVOCATION_ID="$MONITOR_INVOCATION_ID"
+              _SYSTEMD_CGROUP=/init.scope
+            )
 
-              output="$(
-                journalctl "''${match[@]}" \
-                  -n 100 \
-                  --no-pager \
-                  2>&1 \
-                  | head -c 20000
-              )"
+            output="$(
+              journalctl "''${match[@]}" \
+                -n 100 \
+                --no-pager \
+                2>&1 \
+                | head -c 20000
+            )"
 
-              printf '%s' "$output" \
-                | curl ${esc "${heartbeatUrl}/fail"} \
-                  ${heartbeatCurlArgs} \
-                  --data-binary @- \
-                  >/dev/null || true
-            '';
-          }
-        )
+            url="$(cat ${esc config.sops.secrets."backup-heartbeat-${name}".path})"
+            printf '%s' "$output" \
+              | curl ${heartbeatCurlArgs} \
+                -K <(printf 'url = "%s/fail"\n' "$url") \
+                --data-binary @- \
+                >/dev/null || true
+          '';
+        }
       ) heartbeatTargets)
 
       # --------------------------------------------------------------------------------------------

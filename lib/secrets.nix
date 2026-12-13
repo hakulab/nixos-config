@@ -90,6 +90,7 @@ let
     # Host-specific secrets
     # ----------------------------------------------------------------------------------------------
     // bundle "us-1.yaml" [
+      "peertube/backup-heartbeat-url"
       "peertube/secret"
     ]
     // hostBundle "us-2" [
@@ -99,16 +100,22 @@ let
       "cloudflare/dns-api-token"
     ]
     // bundle "us-2.yaml" [
+      "vaultwarden/backup-heartbeat-url"
+      "vaultwarden/heartbeat-url"
       "vaultwarden/push-installation-id"
       "vaultwarden/push-installation-key"
     ]
     // bundle "us-4.yaml" [
       "aria2/rpc-secret-cloudreve"
+      "beszel/backup-heartbeat-url"
+      "beszel/heartbeat-url"
+      "cloudreve/backup-heartbeat-url"
       "niks3/api-token"
       "niks3/r2-access-key"
       "niks3/r2-secret-key"
       "niks3/signing-key"
       "umami/app-secret"
+      "umami/backup-heartbeat-url"
       "umami/db-password"
     ]
     // {

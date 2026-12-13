@@ -70,7 +70,7 @@ in
         pkgs.sqlite
       ];
 
-      heartbeatUrl = "https://uptime.betterstack.com/api/v1/heartbeat/3whgjNDaJMdHasKRf91TnYJP";
+      heartbeatUrlSecret = "beszel/backup-heartbeat-url";
 
       prepareCommand = ''
         echo "==> Backing up Beszel SQLite databases..."

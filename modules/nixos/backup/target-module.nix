@@ -41,10 +41,10 @@ lib.types.submodule (_: {
       description = "Extra packages available during prepareCommand";
     };
 
-    heartbeatUrl = lib.mkOption {
+    heartbeatUrlSecret = lib.mkOption {
       type = with lib.types; nullOr str;
       default = null;
-      description = "Heartbeat URL to ping after successful (or failed) backup";
+      description = "Secret catalog name for a BetterStack heartbeat URL";
     };
 
     prepareCommand = lib.mkOption {
