@@ -28,7 +28,9 @@ let
     inherit lib;
   };
   enabledTargets = lib.filterAttrs (_: t: t.enable) cfg.targets;
-  heartbeatTargets = lib.filterAttrs (_: t: t.heartbeatUrl != null) enabledTargets;
+  hasHeartbeat = t: t.heartbeatUrl != null || t.heartbeatUrlSecret != null;
+  heartbeatTargets = lib.filterAttrs (_: hasHeartbeat) enabledTargets;
+  secretHeartbeatTargets = lib.filterAttrs (_: t: t.heartbeatUrlSecret != null) enabledTargets;
   restoreTargets = lib.filterAttrs (_: t: t.restoreSnapshot != null) enabledTargets;
   allExtraGroups = lib.unique (lib.flatten (lib.mapAttrsToList (_: t: t.extraGroups) enabledTargets));
 
@@ -137,7 +139,11 @@ in
         assertion = cfg.b2Bucket != "";
         message = "hakula.services.backup.b2Bucket must be set.";
       }
-    ];
+    ]
+    ++ lib.mapAttrsToList (name: targetCfg: {
+      assertion = !(targetCfg.heartbeatUrl != null && targetCfg.heartbeatUrlSecret != null);
+      message = "hakula.services.backup.targets.${name} cannot set both heartbeatUrl and heartbeatUrlSecret.";
+    }) enabledTargets;
 
     # ----------------------------------------------------------------------------------------------
     # User & Group
@@ -153,19 +159,31 @@ in
     # ----------------------------------------------------------------------------------------------
     # Secrets
     # ----------------------------------------------------------------------------------------------
-    sops.secrets.backup-b2-access-key-id = repoLib.secrets.mkSecret {
-      name = cfg.b2AccessKeyIdSecret;
-    };
+    sops.secrets = {
+      backup-b2-access-key-id = repoLib.secrets.mkSecret {
+        name = cfg.b2AccessKeyIdSecret;
+      };
 
-    sops.secrets.backup-b2-secret-access-key = repoLib.secrets.mkSecret {
-      name = cfg.b2SecretAccessKeySecret;
-    };
+      backup-b2-secret-access-key = repoLib.secrets.mkSecret {
+        name = cfg.b2SecretAccessKeySecret;
+      };
 
-    sops.secrets.backup-restic-password = repoLib.secrets.mkSecret {
-      name = cfg.resticPasswordSecret;
-      owner = serviceName;
-      group = serviceName;
-    };
+      backup-restic-password = repoLib.secrets.mkSecret {
+        name = cfg.resticPasswordSecret;
+        owner = serviceName;
+        group = serviceName;
+      };
+    }
+    // lib.mapAttrs' (
+      name: targetCfg:
+      lib.nameValuePair "backup-heartbeat-${name}" (
+        repoLib.secrets.mkSecret {
+          name = targetCfg.heartbeatUrlSecret;
+          owner = serviceName;
+          group = serviceName;
+        }
+      )
+    ) secretHeartbeatTargets;
 
     sops.templates."backup.env" = {
       owner = serviceName;
@@ -265,7 +283,7 @@ in
         name: targetCfg:
         lib.nameValuePair (resticServiceFor name) {
           serviceConfig.TimeoutStartSec = resticTimeout;
-          unitConfig = lib.optionalAttrs (targetCfg.heartbeatUrl != null) {
+          unitConfig = lib.optionalAttrs (hasHeartbeat targetCfg) {
             OnSuccess = [ "${heartbeatServiceFor "succeeded" name}.service" ];
             OnFailure = [ "${heartbeatServiceFor "failed" name}.service" ];
           };
@@ -279,19 +297,30 @@ in
         name: targetCfg:
         lib.nameValuePair (heartbeatServiceFor "succeeded" name) (
           let
-            inherit (targetCfg) heartbeatUrl;
+            inherit (targetCfg) heartbeatUrl heartbeatUrlSecret;
           in
           {
             description = "Report backup success for ${name} to heartbeat URL";
             serviceConfig = heartbeatServiceConfig;
 
             path = [
+              pkgs.coreutils
               pkgs.curl
             ];
 
-            script = ''
-              curl ${esc heartbeatUrl} ${heartbeatCurlArgs} >/dev/null || true
-            '';
+            script =
+              if heartbeatUrlSecret != null then
+                ''
+                  url="$(cat ${esc config.sops.secrets."backup-heartbeat-${name}".path})"
+                  printf 'url = "%s"\n' "$url" \
+                    | curl ${heartbeatCurlArgs} \
+                      -K - \
+                      >/dev/null || true
+                ''
+              else
+                ''
+                  curl ${esc heartbeatUrl} ${heartbeatCurlArgs} >/dev/null || true
+                '';
           }
         )
       ) heartbeatTargets)
@@ -300,7 +329,7 @@ in
         name: targetCfg:
         lib.nameValuePair (heartbeatServiceFor "failed" name) (
           let
-            inherit (targetCfg) heartbeatUrl;
+            inherit (targetCfg) heartbeatUrl heartbeatUrlSecret;
           in
           {
             description = "Report backup failure for ${name} to heartbeat URL";
@@ -329,11 +358,25 @@ in
                   | head -c 20000
               )"
 
-              printf '%s' "$output" \
-                | curl ${esc "${heartbeatUrl}/fail"} \
-                  ${heartbeatCurlArgs} \
-                  --data-binary @- \
-                  >/dev/null || true
+              ${
+                if heartbeatUrlSecret != null then
+                  ''
+                    url="$(cat ${esc config.sops.secrets."backup-heartbeat-${name}".path})"
+                    printf '%s' "$output" \
+                      | curl ${heartbeatCurlArgs} \
+                        -K <(printf 'url = "%s/fail"\n' "$url") \
+                        --data-binary @- \
+                        >/dev/null || true
+                  ''
+                else
+                  ''
+                    printf '%s' "$output" \
+                      | curl ${esc "${heartbeatUrl}/fail"} \
+                        ${heartbeatCurlArgs} \
+                        --data-binary @- \
+                        >/dev/null || true
+                  ''
+              }
             '';
           }
         )

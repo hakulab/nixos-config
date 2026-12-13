@@ -99,6 +99,8 @@ let
       "cloudflare/dns-api-token"
     ]
     // bundle "us-2.yaml" [
+      "vaultwarden/backup-heartbeat-url"
+      "vaultwarden/heartbeat-url"
       "vaultwarden/push-installation-id"
       "vaultwarden/push-installation-key"
     ]

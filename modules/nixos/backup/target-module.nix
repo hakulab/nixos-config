@@ -47,6 +47,12 @@ lib.types.submodule (_: {
       description = "Heartbeat URL to ping after successful (or failed) backup";
     };
 
+    heartbeatUrlSecret = lib.mkOption {
+      type = with lib.types; nullOr str;
+      default = null;
+      description = "Secret catalog name for a BetterStack heartbeat URL";
+    };
+
     prepareCommand = lib.mkOption {
       type = lib.types.lines;
       default = "";

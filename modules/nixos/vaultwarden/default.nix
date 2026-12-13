@@ -4,12 +4,15 @@
 
 {
   config,
+  pkgs,
   lib,
   repoLib,
   ...
 }:
 
 let
+  esc = lib.escapeShellArg;
+
   cfg = config.hakula.services.vaultwarden;
   hasRestore = config.hakula.services.backup.vaultwarden.restoreSnapshot or null != null;
 in
@@ -51,6 +54,12 @@ in
     # ----------------------------------------------------------------------------------------------
     # Secrets
     # ----------------------------------------------------------------------------------------------
+    sops.secrets.vaultwarden-heartbeat-url = repoLib.secrets.mkSecret {
+      name = "vaultwarden/heartbeat-url";
+      owner = "vaultwarden";
+      group = "vaultwarden";
+    };
+
     sops.secrets.vaultwarden-push-installation-id = repoLib.secrets.mkSecret {
       name = "vaultwarden/push-installation-id";
     };
@@ -90,7 +99,7 @@ in
     };
 
     # ----------------------------------------------------------------------------------------------
-    # Systemd service
+    # Systemd services
     # ----------------------------------------------------------------------------------------------
     systemd.services.vaultwarden = lib.mkMerge [
       repoLib.systemd.restartUnit
@@ -100,5 +109,62 @@ in
         wants = [ "backup-restore-vaultwarden.service" ];
       })
     ];
+
+    systemd.services.vaultwarden-heartbeat = {
+      description = "Report Vaultwarden liveness to BetterStack heartbeat";
+
+      after = [
+        "network-online.target"
+        "vaultwarden.service"
+      ];
+      wants = [
+        "network-online.target"
+      ];
+
+      serviceConfig = {
+        Type = "oneshot";
+        User = "vaultwarden";
+        Group = "vaultwarden";
+      };
+
+      path = [
+        pkgs.coreutils
+        pkgs.curl
+      ];
+
+      script = ''
+        set -euo pipefail
+
+        curl "http://127.0.0.1:${toString cfg.port}/alive" \
+          -fsSL \
+          --connect-timeout 5 \
+          --max-time 10 \
+          >/dev/null
+
+        url="$(cat ${esc config.sops.secrets.vaultwarden-heartbeat-url.path})"
+        printf 'url = "%s"\n' "$url" \
+          | curl \
+            -fsSL \
+            --connect-timeout 5 \
+            --max-time 15 \
+            -o /dev/null \
+            -K -
+      '';
+    };
+
+    # ----------------------------------------------------------------------------------------------
+    # Systemd timer
+    # ----------------------------------------------------------------------------------------------
+    systemd.timers.vaultwarden-heartbeat = {
+      description = "Timer for Vaultwarden liveness heartbeat";
+      wantedBy = [
+        "timers.target"
+      ];
+
+      timerConfig = {
+        OnBootSec = "1min";
+        OnUnitActiveSec = "60s";
+      };
+    };
   };
 }

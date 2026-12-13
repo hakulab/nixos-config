@@ -70,7 +70,7 @@ in
         pkgs.sqlite
       ];
 
-      heartbeatUrl = null;
+      heartbeatUrlSecret = "vaultwarden/backup-heartbeat-url";
 
       prepareCommand = ''
         echo "==> Backing up Vaultwarden data..."
