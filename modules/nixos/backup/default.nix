@@ -21,6 +21,7 @@ let
   resticServiceFor = name: "restic-backups-${name}";
   heartbeatServiceFor = result: name: "backup-heartbeat-${result}-${name}";
   restoreServiceFor = name: "backup-restore-${name}";
+  verifyServiceFor = name: "backup-verify-${name}";
 
   targetModule = import ./target-module.nix {
     inherit lib;
@@ -28,6 +29,7 @@ let
   enabledTargets = lib.filterAttrs (_: t: t.enable) cfg.targets;
   heartbeatTargets = lib.filterAttrs (_: t: t.heartbeatUrlSecret != null) enabledTargets;
   restoreTargets = lib.filterAttrs (_: t: t.restoreSnapshot != null) enabledTargets;
+  verifyTargets = lib.filterAttrs (_: t: t.verifyCommand != null) enabledTargets;
   allExtraGroups = lib.unique (lib.flatten (lib.mapAttrsToList (_: t: t.extraGroups) enabledTargets));
 
   repositoryFor = name: "s3:https://${backblaze.s3Endpoint}/${cfg.b2Bucket}/${name}";
@@ -86,6 +88,12 @@ in
       type = lib.types.str;
       default = "*-*-* 04:00:00";
       description = "Default schedule for backups";
+    };
+
+    verifySchedule = lib.mkOption {
+      type = lib.types.str;
+      default = "Sun *-*-* 06:00:00";
+      description = "Default schedule for backup verification";
     };
 
     retention = {
@@ -368,6 +376,75 @@ in
           }
         )
       ) restoreTargets)
+
+      # --------------------------------------------------------------------------------------------
+      # Verify services
+      # --------------------------------------------------------------------------------------------
+      (lib.mapAttrs' (
+        name: targetCfg:
+        lib.nameValuePair (verifyServiceFor name) {
+          description = "Verify ${name} Restic backup";
+
+          after = [
+            "network-online.target"
+            "${resticServiceFor name}.service"
+          ];
+          wants = [
+            "network-online.target"
+          ];
+
+          unitConfig = lib.optionalAttrs (targetCfg.heartbeatUrlSecret != null) {
+            OnFailure = [ "${heartbeatServiceFor "failed" name}.service" ];
+          };
+
+          environment = {
+            RESTIC_REPOSITORY = repositoryFor name;
+            RESTIC_PASSWORD_FILE = config.sops.secrets.backup-restic-password.path;
+          };
+
+          serviceConfig = repoLib.systemd.hardening // {
+            Type = "oneshot";
+            User = serviceName;
+            Group = serviceName;
+            UMask = "0077";
+            PrivateDevices = true;
+            EnvironmentFile = config.sops.templates."backup.env".path;
+            TimeoutStartSec = resticTimeout;
+            ExecStart = lib.getExe (
+              repoLib.mkNuCommand {
+                inherit pkgs;
+                name = verifyServiceFor name;
+                script = ./scripts/verify.nu;
+                runtimeInputs = [
+                  pkgs.coreutils
+                  pkgs.restic
+                ];
+                flags = {
+                  target = name;
+                  path = stateDirFor name;
+                  command = lib.getExe targetCfg.verifyCommand;
+                };
+              }
+            );
+          };
+        }
+      ) verifyTargets)
     ];
+
+    # ----------------------------------------------------------------------------------------------
+    # Systemd timers (for each verify target)
+    # ----------------------------------------------------------------------------------------------
+    systemd.timers = lib.mapAttrs' (
+      name: _:
+      lib.nameValuePair (verifyServiceFor name) {
+        description = "Schedule backup verification for ${name}";
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnCalendar = cfg.verifySchedule;
+          Persistent = true;
+          RandomizedDelaySec = "15m";
+        };
+      }
+    ) verifyTargets;
   };
 }

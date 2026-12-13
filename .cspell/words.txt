@@ -209,6 +209,7 @@ nlsv
 nodev
 nofile
 nohlsearch
+noout
 notitle
 npmjs
 nscd
@@ -239,6 +240,7 @@ peertube
 pgrep
 phoityne
 pipx
+pkey
 pkgs
 pkief
 pkill
