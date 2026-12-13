@@ -59,5 +59,11 @@ lib.types.submodule (_: {
       example = "latest";
       description = "Snapshot ID to restore from (e.g., 'latest', or a specific snapshot ID)";
     };
+
+    verifyCommand = lib.mkOption {
+      type = with lib.types; nullOr package;
+      default = null;
+      description = "Package run during verification with the restored directory as its argument";
+    };
   };
 })
