@@ -12,8 +12,6 @@
 }:
 
 let
-  esc = lib.escapeShellArg;
-
   cfg = config.hakula.services.backup;
   serviceName = "backup";
 
@@ -37,23 +35,12 @@ let
   # Above restic's 15-minute backend retry window, so only a stalled run hits it.
   resticTimeout = "1h";
 
-  heartbeatCurlArgs = lib.escapeShellArgs [
-    "-fsSL"
-
-    "--connect-timeout"
-    "10"
-
-    "--max-time"
-    "30"
-
-    "--request"
-    "POST"
-  ];
-
   heartbeatServiceConfig = {
     Type = "oneshot";
     User = serviceName;
     Group = serviceName;
+    PrivateTmp = true;
+    UMask = "0077";
   };
 in
 {
@@ -221,33 +208,25 @@ in
         ]
         ++ targetCfg.extraBackupArgs;
 
-        backupPrepareCommand =
-          let
-            runtimePath = lib.makeBinPath (
-              [
-                pkgs.coreutils
-              ]
-              ++ targetCfg.runtimeInputs
-            );
-          in
-          lib.optionalString (targetCfg.prepareCommand != "") ''
-            set -euo pipefail
-            export PATH="${runtimePath}:$PATH"
+        backupPrepareCommand = lib.optionalString (targetCfg.prepareCommand != null) (
+          lib.getExe (
+            repoLib.mkNuCommand {
+              inherit pkgs;
+              name = "backup-prepare-${name}";
+              script = ./scripts/prepare.nu;
+              runtimeInputs = [ pkgs.coreutils ];
+              flags = {
+                state-dir = stateDir;
+                owner = serviceName;
+                command = lib.getExe targetCfg.prepareCommand;
+              };
+            }
+          )
+        );
 
-            rm -rf ${stateDir}
-            install -dm0700 \
-              -o ${serviceName} \
-              -g ${serviceName} \
-              ${stateDir}
-
-            ${targetCfg.prepareCommand}
-
-            chown -R ${serviceName}:${serviceName} ${stateDir}
-          '';
-
-        backupCleanupCommand = lib.optionalString (targetCfg.cleanupCommand != "") ''
-          ${targetCfg.cleanupCommand}
-        '';
+        backupCleanupCommand = lib.optionalString (
+          targetCfg.prepareCommand != null
+        ) "rm -rf ${lib.escapeShellArg stateDir}";
 
         pruneOpts = [
           "--keep-daily"
@@ -291,20 +270,22 @@ in
         name: _:
         lib.nameValuePair (heartbeatServiceFor "succeeded" name) {
           description = "Report backup success for ${name} to heartbeat URL";
-          serviceConfig = heartbeatServiceConfig;
-
-          path = [
-            pkgs.coreutils
-            pkgs.curl
-          ];
-
-          script = ''
-            url="$(cat ${esc config.sops.secrets."backup-heartbeat-${name}".path})"
-            printf 'url = "%s"\n' "$url" \
-              | curl ${heartbeatCurlArgs} \
-                -K - \
-                >/dev/null || true
-          '';
+          serviceConfig = heartbeatServiceConfig // {
+            ExecStart = lib.getExe (
+              repoLib.mkNuCommand {
+                inherit pkgs;
+                name = "backup-heartbeat-succeeded-${name}";
+                script = ./scripts/heartbeat.nu;
+                runtimeInputs = [
+                  pkgs.coreutils
+                  pkgs.curl
+                ];
+                flags = {
+                  url-file = config.sops.secrets."backup-heartbeat-${name}".path;
+                };
+              }
+            );
+          };
         }
       ) heartbeatTargets)
 
@@ -312,38 +293,24 @@ in
         name: _:
         lib.nameValuePair (heartbeatServiceFor "failed" name) {
           description = "Report backup failure for ${name} to heartbeat URL";
-          serviceConfig = heartbeatServiceConfig;
-
-          path = [
-            pkgs.coreutils
-            pkgs.curl
-            pkgs.systemd
-          ];
-
-          script = ''
-            # init.scope mirrors -u's PID 1 match
-            match=(
-              _SYSTEMD_INVOCATION_ID="$MONITOR_INVOCATION_ID"
-              +
-              INVOCATION_ID="$MONITOR_INVOCATION_ID"
-              _SYSTEMD_CGROUP=/init.scope
-            )
-
-            output="$(
-              journalctl "''${match[@]}" \
-                -n 100 \
-                --no-pager \
-                2>&1 \
-                | head -c 20000
-            )"
-
-            url="$(cat ${esc config.sops.secrets."backup-heartbeat-${name}".path})"
-            printf '%s' "$output" \
-              | curl ${heartbeatCurlArgs} \
-                -K <(printf 'url = "%s/fail"\n' "$url") \
-                --data-binary @- \
-                >/dev/null || true
-          '';
+          serviceConfig = heartbeatServiceConfig // {
+            ExecStart = lib.getExe (
+              repoLib.mkNuCommand {
+                inherit pkgs;
+                name = "backup-heartbeat-failed-${name}";
+                script = ./scripts/heartbeat.nu;
+                runtimeInputs = [
+                  pkgs.coreutils
+                  pkgs.curl
+                  pkgs.systemd
+                ];
+                flags = {
+                  url-file = config.sops.secrets."backup-heartbeat-${name}".path;
+                  failed = true;
+                };
+              }
+            );
+          };
         }
       ) heartbeatTargets)
 
@@ -372,39 +339,32 @@ in
               UMask = "0077";
               EnvironmentFile = config.sops.templates."backup.env".path;
               TimeoutStartSec = resticTimeout;
+              ExecStart = lib.getExe (
+                repoLib.mkNuCommand {
+                  inherit pkgs;
+                  name = "backup-restore-${name}";
+                  script = ./scripts/restore.nu;
+                  runtimeInputs = [
+                    pkgs.coreutils
+                    pkgs.restic
+                  ];
+                  flags = {
+                    state-dir = stateDir;
+                    restore-dir = restoreDir;
+                    owner = serviceName;
+                    snapshot = targetCfg.restoreSnapshot;
+                  }
+                  // lib.optionalAttrs (targetCfg.restoreCommand != null) {
+                    command = lib.getExe targetCfg.restoreCommand;
+                  };
+                }
+              );
             };
-
-            path = [
-              pkgs.coreutils
-              pkgs.restic
-              pkgs.util-linux
-            ]
-            ++ targetCfg.runtimeInputs;
 
             environment = {
               RESTIC_REPOSITORY = repositoryFor name;
               RESTIC_PASSWORD_FILE = config.sops.secrets.backup-restic-password.path;
             };
-
-            script = ''
-              set -euo pipefail
-
-              rm -rf ${restoreDir}
-              install -dm0700 \
-                -o ${serviceName} \
-                -g ${serviceName} \
-                ${restoreDir}
-
-              echo "==> Restoring snapshot ${targetCfg.restoreSnapshot} from Restic..."
-              restic restore ${targetCfg.restoreSnapshot} \
-                --target ${restoreDir} \
-                --path ${stateDir}
-
-              echo "==> Running restore command..."
-              ${targetCfg.restoreCommand}
-
-              echo "==> Restore complete for ${name}!"
-            '';
           }
         )
       ) restoreTargets)

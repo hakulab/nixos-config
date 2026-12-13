@@ -6,6 +6,7 @@
   config,
   pkgs,
   lib,
+  repoLib,
   ...
 }:
 
@@ -18,7 +19,11 @@ let
   dbName = serviceName;
 
   stateDir = "/var/lib/backups/umami";
-  restoreDir = "${stateDir}/restore";
+
+  postgresConfig = {
+    inherit dbName stateDir;
+    dbOwner = serviceName;
+  };
 in
 {
   # ------------------------------------------------------------------------------------------------
@@ -61,49 +66,34 @@ in
 
       inherit (backupUmamiCfg) schedule;
 
-      paths = [ stateDir ];
-
       extraBackupArgs = [
         "--tag"
         "postgresql"
       ];
 
-      runtimeInputs = [
-        pkgs.util-linux
-        config.services.postgresql.package
-      ];
-
       heartbeatUrlSecret = "umami/backup-heartbeat-url";
 
-      prepareCommand = ''
-        echo "==> Dumping PostgreSQL database..."
+      prepareCommand = repoLib.mkNuCommand {
+        inherit pkgs;
+        name = "backup-prepare-umami";
+        script = ../scripts/prepare-postgres.nu;
+        runtimeInputs = [
+          pkgs.util-linux
+          config.services.postgresql.package
+        ];
+        config = postgresConfig;
+      };
 
-        runuser -u postgres -- pg_dump -d ${dbName} >"${stateDir}/umami.sql"
-
-        echo "==> Backup preparation complete"
-      '';
-
-      cleanupCommand = ''
-        rm -rf ${stateDir}
-      '';
-
-      restoreCommand = ''
-        sqlFile="${restoreDir}${stateDir}/umami.sql"
-
-        if [ -f "$sqlFile" ]; then
-          echo "==> Restoring PostgreSQL database..."
-
-          runuser -u postgres -- dropdb --if-exists ${dbName}
-          runuser -u postgres -- createdb -O ${serviceName} ${dbName}
-          runuser -u postgres -- \
-            psql \
-              -d ${dbName} \
-              -v ON_ERROR_STOP=1 \
-              <"$sqlFile"
-        else
-          echo "umami.sql not found in backup, skipping database restore"
-        fi
-      '';
+      restoreCommand = repoLib.mkNuCommand {
+        inherit pkgs;
+        name = "backup-restore-umami";
+        script = ../scripts/restore-postgres.nu;
+        runtimeInputs = [
+          pkgs.util-linux
+          config.services.postgresql.package
+        ];
+        config = postgresConfig;
+      };
 
       inherit (backupUmamiCfg) restoreSnapshot;
     };

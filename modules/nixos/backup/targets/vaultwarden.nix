@@ -6,6 +6,7 @@
   config,
   pkgs,
   lib,
+  repoLib,
   ...
 }:
 
@@ -16,7 +17,32 @@ let
 
   dataDir = "/var/lib/vaultwarden";
   stateDir = "/var/lib/backups/vaultwarden";
-  restoreDir = "${stateDir}/restore";
+
+  sqliteConfig = {
+    inherit dataDir stateDir;
+    name = "Vaultwarden";
+    primaryDb = "db.sqlite3";
+    files = [
+      {
+        name = "rsa_key.pem";
+        mode = "0600";
+      }
+      {
+        name = "rsa_key.pub.pem";
+        mode = "0644";
+      }
+      {
+        name = "config.json";
+        mode = "0640";
+      }
+    ];
+    dirs = [
+      "attachments"
+      "sends"
+    ];
+    failOnMissing = true;
+    owner = "vaultwarden:vaultwarden";
+  };
 in
 {
   # ------------------------------------------------------------------------------------------------
@@ -59,89 +85,31 @@ in
 
       inherit (backupVaultwardenCfg) schedule;
 
-      paths = [ stateDir ];
-
       extraBackupArgs = [
         "--tag"
         "sqlite"
       ];
 
-      runtimeInputs = [
-        pkgs.sqlite
-      ];
-
       heartbeatUrlSecret = "vaultwarden/backup-heartbeat-url";
 
-      prepareCommand = ''
-        echo "==> Backing up Vaultwarden data..."
+      prepareCommand = repoLib.mkNuCommand {
+        inherit pkgs;
+        name = "backup-prepare-vaultwarden";
+        script = ../scripts/prepare-sqlite.nu;
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.sqlite
+        ];
+        config = sqliteConfig;
+      };
 
-        sqlite3 "${dataDir}/db.sqlite3" ".backup '${stateDir}/db.sqlite3'"
-
-        if [ -f "${dataDir}/rsa_key.pem" ]; then
-          install -m0600 "${dataDir}/rsa_key.pem" "${stateDir}/rsa_key.pem"
-        fi
-
-        if [ -f "${dataDir}/rsa_key.pub.pem" ]; then
-          install -m0644 "${dataDir}/rsa_key.pub.pem" "${stateDir}/rsa_key.pub.pem"
-        fi
-
-        if [ -f "${dataDir}/config.json" ]; then
-          install -m0640 "${dataDir}/config.json" "${stateDir}/config.json"
-        fi
-
-        if [ -d "${dataDir}/attachments" ]; then
-          cp -a "${dataDir}/attachments" "${stateDir}/attachments"
-        fi
-
-        if [ -d "${dataDir}/sends" ]; then
-          cp -a "${dataDir}/sends" "${stateDir}/sends"
-        fi
-
-        echo "==> Backup preparation complete"
-      '';
-
-      cleanupCommand = ''
-        rm -rf ${stateDir}
-      '';
-
-      restoreCommand = ''
-        srcDir="${restoreDir}${stateDir}"
-
-        if [ -f "$srcDir/db.sqlite3" ]; then
-          echo "==> Restoring Vaultwarden data..."
-
-          install -dm0750 "${dataDir}"
-          rm -f "${dataDir}/db.sqlite3-shm" "${dataDir}/db.sqlite3-wal"
-          install -m0640 "$srcDir/db.sqlite3" "${dataDir}/db.sqlite3"
-
-          if [ -f "$srcDir/rsa_key.pem" ]; then
-            install -m0600 "$srcDir/rsa_key.pem" "${dataDir}/rsa_key.pem"
-          fi
-
-          if [ -f "$srcDir/rsa_key.pub.pem" ]; then
-            install -m0644 "$srcDir/rsa_key.pub.pem" "${dataDir}/rsa_key.pub.pem"
-          fi
-
-          if [ -f "$srcDir/config.json" ]; then
-            install -m0640 "$srcDir/config.json" "${dataDir}/config.json"
-          fi
-
-          if [ -d "$srcDir/attachments" ]; then
-            rm -rf "${dataDir}/attachments"
-            cp -a "$srcDir/attachments" "${dataDir}/attachments"
-          fi
-
-          if [ -d "$srcDir/sends" ]; then
-            rm -rf "${dataDir}/sends"
-            cp -a "$srcDir/sends" "${dataDir}/sends"
-          fi
-
-          chown -R vaultwarden:vaultwarden "${dataDir}"
-        else
-          echo "db.sqlite3 not found in backup, aborting Vaultwarden restore" >&2
-          exit 1
-        fi
-      '';
+      restoreCommand = repoLib.mkNuCommand {
+        inherit pkgs;
+        name = "backup-restore-vaultwarden";
+        script = ../scripts/restore-sqlite.nu;
+        runtimeInputs = [ pkgs.coreutils ];
+        config = sqliteConfig;
+      };
 
       inherit (backupVaultwardenCfg) restoreSnapshot;
     };

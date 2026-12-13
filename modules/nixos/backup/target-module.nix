@@ -35,12 +35,6 @@ lib.types.submodule (_: {
       description = "Extra groups for the backup user (for accessing target resources)";
     };
 
-    runtimeInputs = lib.mkOption {
-      type = lib.types.listOf lib.types.package;
-      default = [ ];
-      description = "Extra packages available during prepareCommand";
-    };
-
     heartbeatUrlSecret = lib.mkOption {
       type = with lib.types; nullOr str;
       default = null;
@@ -48,21 +42,15 @@ lib.types.submodule (_: {
     };
 
     prepareCommand = lib.mkOption {
-      type = lib.types.lines;
-      default = "";
-      description = "Command to run before backup (e.g., export data)";
-    };
-
-    cleanupCommand = lib.mkOption {
-      type = lib.types.lines;
-      default = "";
-      description = "Command to run after backup (e.g., cleanup temp files)";
+      type = with lib.types; nullOr package;
+      default = null;
+      description = "Package run before backup with the state directory as its argument";
     };
 
     restoreCommand = lib.mkOption {
-      type = lib.types.lines;
-      default = "";
-      description = "Command to run after restore (e.g., import data)";
+      type = with lib.types; nullOr package;
+      default = null;
+      description = "Package run after restore with the restore directory as its argument";
     };
 
     restoreSnapshot = lib.mkOption {

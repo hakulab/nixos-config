@@ -6,6 +6,7 @@
   config,
   pkgs,
   lib,
+  repoLib,
   ...
 }:
 
@@ -27,7 +28,22 @@ let
   redisStateDir = "/var/lib/${redisServiceName}";
 
   stateDir = "/var/lib/backups/peertube";
-  restoreDir = "${stateDir}/restore";
+
+  postgresConfig = {
+    inherit dbName stateDir;
+    dbOwner = serviceName;
+    redis = {
+      socket = redisSocket;
+      stateDir = redisStateDir;
+      user = redisUser;
+      group = redisGroup;
+    };
+    dataDir = {
+      label = "PeerTube";
+      path = dataDir;
+      owner = "${serviceName}:${serviceName}";
+    };
+  };
 in
 {
   # ------------------------------------------------------------------------------------------------
@@ -109,80 +125,35 @@ in
         redisGroup
       ];
 
-      runtimeInputs = [
-        pkgs.gnutar
-        pkgs.gzip
-        pkgs.redis
-        pkgs.util-linux
-        config.services.postgresql.package
-      ];
-
       heartbeatUrlSecret = "peertube/backup-heartbeat-url";
 
-      prepareCommand = ''
-        echo "==> Dumping PostgreSQL database..."
+      prepareCommand = repoLib.mkNuCommand {
+        inherit pkgs;
+        name = "backup-prepare-peertube";
+        script = ../scripts/prepare-postgres.nu;
+        runtimeInputs = [
+          pkgs.gnutar
+          pkgs.gzip
+          pkgs.redis
+          pkgs.util-linux
+          config.services.postgresql.package
+        ];
+        config = postgresConfig;
+      };
 
-        runuser -u postgres -- pg_dump -d ${dbName} >"${stateDir}/peertube.sql"
-
-        echo "==> Creating Redis data archive..."
-
-        redis-cli \
-          -s ${lib.escapeShellArg redisSocket} \
-          --rdb "${stateDir}/dump.rdb"
-
-        tar -czf "${stateDir}/redis_data.tgz" \
-          -C "${stateDir}" \
-          dump.rdb
-        rm -f "${stateDir}/dump.rdb"
-
-        echo "==> Backup preparation complete"
-      '';
-
-      cleanupCommand = ''
-        rm -rf ${stateDir}
-      '';
-
-      restoreCommand = ''
-        sqlFile="${restoreDir}${stateDir}/peertube.sql"
-        redisTgz="${restoreDir}${stateDir}/redis_data.tgz"
-        dataDir="${restoreDir}${dataDir}"
-
-        if [ -f "$sqlFile" ]; then
-          echo "==> Restoring PostgreSQL database..."
-
-          runuser -u postgres -- dropdb --if-exists ${dbName}
-          runuser -u postgres -- createdb -O ${serviceName} ${dbName}
-          runuser -u postgres -- \
-            psql \
-              -d ${dbName} \
-              -v ON_ERROR_STOP=1 \
-              <"$sqlFile"
-        else
-          echo "peertube.sql not found in backup, skipping database restore"
-        fi
-
-        if [ -f "$redisTgz" ]; then
-          echo "==> Restoring Redis data..."
-
-          mkdir -p "${redisStateDir}"
-          tar -xzf "$redisTgz" \
-            -C "${redisStateDir}" \
-            --no-same-owner
-          chown -R ${redisUser}:${redisGroup} "${redisStateDir}"
-          chmod 0600 "${redisStateDir}/dump.rdb" 2>/dev/null || true
-        else
-          echo "redis_data.tgz not found in backup, skipping Redis restore"
-        fi
-
-        if [ -d "$dataDir" ]; then
-          echo "==> Restoring PeerTube local data..."
-
-          cp -a "$dataDir/." "${dataDir}/"
-          chown -R ${serviceName}:${serviceName} "${dataDir}"
-        else
-          echo "PeerTube data directory not found in backup, skipping local data restore"
-        fi
-      '';
+      restoreCommand = repoLib.mkNuCommand {
+        inherit pkgs;
+        name = "backup-restore-peertube";
+        script = ../scripts/restore-postgres.nu;
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.gnutar
+          pkgs.gzip
+          pkgs.util-linux
+          config.services.postgresql.package
+        ];
+        config = postgresConfig;
+      };
 
       inherit (backupPeertubeCfg) restoreSnapshot;
     };

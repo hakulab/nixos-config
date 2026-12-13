@@ -6,6 +6,7 @@
   config,
   pkgs,
   lib,
+  repoLib,
   ...
 }:
 
@@ -16,7 +17,21 @@ let
 
   dataDir = "/var/lib/private/beszel-hub/beszel_data";
   stateDir = "/var/lib/backups/beszel";
-  restoreDir = "${stateDir}/restore";
+
+  sqliteConfig = {
+    inherit dataDir stateDir;
+    name = "Beszel";
+    primaryDb = "data.db";
+    optionalDbs = [ "auxiliary.db" ];
+    files = [
+      {
+        name = "id_ed25519";
+        mode = "0600";
+      }
+    ];
+    dirs = [ "storage" ];
+    failOnMissing = false;
+  };
 in
 {
   # ------------------------------------------------------------------------------------------------
@@ -59,69 +74,31 @@ in
 
       inherit (backupBeszelCfg) schedule;
 
-      paths = [ stateDir ];
-
       extraBackupArgs = [
         "--tag"
         "sqlite"
       ];
 
-      runtimeInputs = [
-        pkgs.sqlite
-      ];
-
       heartbeatUrlSecret = "beszel/backup-heartbeat-url";
 
-      prepareCommand = ''
-        echo "==> Backing up Beszel SQLite databases..."
+      prepareCommand = repoLib.mkNuCommand {
+        inherit pkgs;
+        name = "backup-prepare-beszel";
+        script = ../scripts/prepare-sqlite.nu;
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.sqlite
+        ];
+        config = sqliteConfig;
+      };
 
-        sqlite3 "${dataDir}/data.db" ".backup '${stateDir}/data.db'"
-        if [ -f "${dataDir}/auxiliary.db" ]; then
-          sqlite3 "${dataDir}/auxiliary.db" ".backup '${stateDir}/auxiliary.db'"
-        fi
-
-        if [ -f "${dataDir}/id_ed25519" ]; then
-          install -m0600 "${dataDir}/id_ed25519" "${stateDir}/id_ed25519"
-        fi
-
-        if [ -d "${dataDir}/storage" ]; then
-          cp -a "${dataDir}/storage" "${stateDir}/storage"
-        fi
-
-        echo "==> Backup preparation complete"
-      '';
-
-      cleanupCommand = ''
-        rm -rf ${stateDir}
-      '';
-
-      restoreCommand = ''
-        srcDir="${restoreDir}${stateDir}"
-
-        if [ -f "$srcDir/data.db" ]; then
-          echo "==> Restoring Beszel hub data..."
-
-          install -dm0750 "${dataDir}"
-          rm -f "${dataDir}/data.db-shm" "${dataDir}/data.db-wal"
-          install -m0640 "$srcDir/data.db" "${dataDir}/data.db"
-
-          if [ -f "$srcDir/auxiliary.db" ]; then
-            rm -f "${dataDir}/auxiliary.db-shm" "${dataDir}/auxiliary.db-wal"
-            install -m0640 "$srcDir/auxiliary.db" "${dataDir}/auxiliary.db"
-          fi
-
-          if [ -f "$srcDir/id_ed25519" ]; then
-            install -m0600 "$srcDir/id_ed25519" "${dataDir}/id_ed25519"
-          fi
-
-          if [ -d "$srcDir/storage" ]; then
-            rm -rf "${dataDir}/storage"
-            cp -a "$srcDir/storage" "${dataDir}/storage"
-          fi
-        else
-          echo "data.db not found in backup, skipping Beszel restore"
-        fi
-      '';
+      restoreCommand = repoLib.mkNuCommand {
+        inherit pkgs;
+        name = "backup-restore-beszel";
+        script = ../scripts/restore-sqlite.nu;
+        runtimeInputs = [ pkgs.coreutils ];
+        config = sqliteConfig;
+      };
 
       inherit (backupBeszelCfg) restoreSnapshot;
     };
