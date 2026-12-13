@@ -112,6 +112,16 @@ in
       };
 
       inherit (backupVaultwardenCfg) restoreSnapshot;
+
+      verifyCommand = repoLib.mkNuCommand {
+        inherit pkgs;
+        name = "backup-verify-vaultwarden";
+        script = ../scripts/verify-vaultwarden.nu;
+        runtimeInputs = [
+          pkgs.openssl
+          pkgs.sqlite
+        ];
+      };
     };
   };
 }
