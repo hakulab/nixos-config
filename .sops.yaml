@@ -119,12 +119,6 @@ creation_rules:
       - age:
           - *macbook
 
-  - path_regex: ^secrets/peertube\.env$
-    key_groups:
-      - age:
-          - *operator
-          - *us_1
-
   - path_regex: ^secrets/rclone\.ini$
     key_groups:
       - age:

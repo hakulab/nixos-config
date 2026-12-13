@@ -93,8 +93,8 @@ in
     # ----------------------------------------------------------------------------------------------
     sops.secrets = {
       niks3-api-token = mkNiks3Secret "niks3/api-token";
-      niks3-r2-access-key = mkNiks3Secret "niks3/r2-access-key";
-      niks3-r2-secret-key = mkNiks3Secret "niks3/r2-secret-key";
+      niks3-r2-access-key-id = mkNiks3Secret "niks3/r2-access-key-id";
+      niks3-r2-secret-access-key = mkNiks3Secret "niks3/r2-secret-access-key";
       niks3-signing-key = mkNiks3Secret "niks3/signing-key";
     };
 
@@ -113,8 +113,8 @@ in
         inherit (cfg.s3) endpoint bucket;
         region = "auto";
         useSSL = true;
-        accessKeyFile = config.sops.secrets.niks3-r2-access-key.path;
-        secretKeyFile = config.sops.secrets.niks3-r2-secret-key.path;
+        accessKeyFile = config.sops.secrets.niks3-r2-access-key-id.path;
+        secretKeyFile = config.sops.secrets.niks3-r2-secret-access-key.path;
       };
 
       apiTokenFile = config.sops.secrets.niks3-api-token.path;

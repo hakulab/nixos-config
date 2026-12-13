@@ -30,7 +30,10 @@
   # ------------------------------------------------------------------------------------------------
   # Services
   # ------------------------------------------------------------------------------------------------
-  hakula.services.aria2.enable = true;
+  hakula.services.aria2 = {
+    enable = true;
+    rpcSecret = "us-4/aria2/rpc-secret";
+  };
   hakula.services.backup = {
     enable = true;
     b2Bucket = "hakula-backup";

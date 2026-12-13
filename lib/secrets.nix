@@ -90,6 +90,8 @@ let
     # Host-specific secrets
     # ----------------------------------------------------------------------------------------------
     // bundle "us-1.yaml" [
+      "peertube/b2-access-key-id"
+      "peertube/b2-secret-access-key"
       "peertube/backup-heartbeat-url"
       "peertube/secret"
     ]
@@ -105,22 +107,21 @@ let
       "vaultwarden/push-installation-id"
       "vaultwarden/push-installation-key"
     ]
+    // hostBundle "us-4" [
+      "aria2/rpc-secret"
+    ]
     // bundle "us-4.yaml" [
-      "aria2/rpc-secret-cloudreve"
       "beszel/backup-heartbeat-url"
       "beszel/heartbeat-url"
       "cloudreve/backup-heartbeat-url"
       "niks3/api-token"
-      "niks3/r2-access-key"
-      "niks3/r2-secret-key"
+      "niks3/r2-access-key-id"
+      "niks3/r2-secret-access-key"
       "niks3/signing-key"
       "umami/app-secret"
       "umami/backup-heartbeat-url"
       "umami/db-password"
     ]
-    // {
-      "peertube/env" = wholeFile "peertube.env" "dotenv";
-    }
     # ----------------------------------------------------------------------------------------------
     # Workstation secrets
     # ----------------------------------------------------------------------------------------------
