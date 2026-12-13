@@ -147,8 +147,8 @@ in
             -fsSL \
             --connect-timeout 5 \
             --max-time 15 \
-            -o /dev/null \
-            -K -
+            -K - \
+            >/dev/null
       '';
     };
 
@@ -164,6 +164,7 @@ in
       timerConfig = {
         OnBootSec = "1min";
         OnUnitActiveSec = "60s";
+        AccuracySec = "10s";
       };
     };
   };
