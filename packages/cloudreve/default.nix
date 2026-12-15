@@ -8,13 +8,13 @@
 }:
 
 let
-  version = "4.19.1";
+  version = "4.20.0";
   baseUrl = "https://github.com/cloudreve/cloudreve/releases/download/${version}";
 
   sources = {
     x86_64-linux = {
       url = "${baseUrl}/cloudreve_${version}_linux_amd64.tar.gz";
-      hash = "sha256-KHofWa2xJJrxXNVQsZHS+nETK/0SX+rYV48gFSxLmd4=";
+      hash = "sha256-FiSU70oPOI0uiGhKl8wpENSq7uVAruEsQdqhC2j23WQ=";
     };
   };
 
