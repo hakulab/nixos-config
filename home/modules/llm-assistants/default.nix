@@ -107,6 +107,8 @@ in
           };
         };
 
+        agent-memory.enable = true;
+
         agent-project-move.enable = true;
 
         ccusage.enable = true;
