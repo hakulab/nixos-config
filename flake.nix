@@ -77,6 +77,7 @@
         nixpkgs.follows = "nixpkgs";
         nixpkgs-unstable.follows = "nixpkgs-unstable";
         devkit.follows = "devkit";
+        flake-catalog.follows = "flake-catalog";
         home-manager.follows = "home-manager";
       };
     };
