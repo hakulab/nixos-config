@@ -59,8 +59,13 @@ in
     ];
 
     systemd.services.cloudreve.preStart = lib.mkAfter ''
-      if [ ! -d "${staticsDir}" ]; then
-        cd "$STATE_DIRECTORY" && ./cloudreve eject
+      versionFile="${staticsDir}/.cloudreve-version"
+      if [ ! -d "${staticsDir}" ] \
+        || [ ! -f "$versionFile" ] \
+        || [ "$(cat "$versionFile")" != "${pkgs.cloudreve.version}" ]; then
+        rm -rf "${staticsDir}"
+        (cd "$STATE_DIRECTORY" && ./cloudreve eject)
+        printf '%s\n' "${pkgs.cloudreve.version}" >"$versionFile"
       fi
 
       # Inject Umami tracking script into index.html

@@ -123,12 +123,12 @@ let
     add_header Expires '0' always;
   '';
 
-  proxyNoCacheExtraConfig = ''
+  proxyRevalidateExtraConfig = ''
     proxy_hide_header Cache-Control;
     proxy_hide_header Pragma;
     proxy_hide_header Expires;
-  ''
-  + noCacheExtraConfig;
+    add_header Cache-Control 'no-cache, must-revalidate' always;
+  '';
 
   tailscaleAllowExtraConfig = ''
     allow ${tailscale.ipv4Cidr};
@@ -406,14 +406,15 @@ in
           locations."= /sw.js" = {
             alias = ./cloudreve-sw-cleanup.js;
             extraConfig = noCacheExtraConfig + ''
-              # Unregister Cloudreve's Workbox SW so index.html changes take effect without clearing browser cache.
+              # Persistent no-op SW: clears old Workbox caches on activate and stays registered
+              # without a fetch handler so Cloudreve does not re-register its Workbox SW on load.
               default_type application/javascript;
             '';
           };
 
           locations."/" = {
             proxyPass = cloudreveUpstream;
-            extraConfig = proxyNoCacheExtraConfig;
+            extraConfig = proxyRevalidateExtraConfig;
           };
         }
       );
