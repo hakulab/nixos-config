@@ -2,6 +2,8 @@
 # MacBook Darwin Configuration
 # ==================================================================================================
 
+# cspell:ignoreRegExp /&[A-Za-z0-9+,]+-/g
+
 {
   pkgs,
   repo,
@@ -10,6 +12,10 @@
   ...
 }:
 
+let
+  # QQ Mail IMAP only allows single-level folders under `其他文件夹` (RFC 3501 modified UTF-7).
+  qqArchiveRoot = "&UXZO1mWHTvZZOQ-";
+in
 {
   imports = [
     repo.modules.darwin
@@ -60,8 +66,6 @@
     agents.claude-code.auth.defaultProfile = "official";
     agents.proxy.enable = true;
 
-    # cspell:ignore UXZO ZZOQ
-    # QQ Mail IMAP only allows single-level folders under `其他文件夹` (`&UXZO1mWHTvZZOQ-`).
     hakula.mailArchive = {
       enable = true;
 
@@ -78,12 +82,12 @@
           passwordSecret = "mail-archive/hakula-password";
 
           folders = {
-            "INBOX" = "&UXZO1mWHTvZZOQ-/Archive - Hakula - Inbox";
-            "Sent Messages" = "&UXZO1mWHTvZZOQ-/Archive - Hakula - Sent";
+            "INBOX" = "${qqArchiveRoot}/Archive - Hakula - Inbox";
+            "Sent Messages" = "${qqArchiveRoot}/Archive - Hakula - Sent";
           };
         };
 
-        qq.folders.INBOX = "&UXZO1mWHTvZZOQ-/Archive - QQ - Inbox";
+        qq.folders.INBOX = "${qqArchiveRoot}/Archive - QQ - Inbox";
       };
     };
 
