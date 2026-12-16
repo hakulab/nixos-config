@@ -82,6 +82,7 @@ in
           passwordSecret = "mail-archive/hakula-password";
 
           folders = {
+            "${qqArchiveRoot}/Archive" = "${qqArchiveRoot}/Archive - Hakula - Inbox";
             "INBOX" = "${qqArchiveRoot}/Archive - Hakula - Inbox";
             "Sent Messages" = "${qqArchiveRoot}/Archive - Hakula - Sent";
           };
