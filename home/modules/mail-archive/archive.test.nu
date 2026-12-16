@@ -9,6 +9,7 @@ use test-runner.testlib.nu [run-script]
 
 const SCRIPT_DIR = path self "."
 const SCRIPT = ($SCRIPT_DIR | path join "archive.nu")
+const REF_DATE = "2026-05-09T00:00:00Z"
 
 def setup-fixture [
   --missing-hakula-pass
@@ -120,10 +121,11 @@ def invoke [
 ]: nothing -> record {
   let run = with-env {
     PATH: ($env.PATH | prepend $env.NU_TEST_STUBS)
+    TMPDIR: "/tmp"
     STUB_LOG: $fixture.log
     STUB_FAIL_USER: $fail_user
   } {
-    run-script $SCRIPT --config $fixture.config ...$extra_args
+    run-script $SCRIPT --config $fixture.config --reference-date $REF_DATE ...$extra_args
   }
 
   let calls = (
@@ -153,15 +155,20 @@ def "test cross-account and same-account jobs invoke imapsync with expected flag
       "--host1" "imap.exmail.qq.com"
       "--port1" "993"
       "--ssl1"
+      "--sslargs1" "SSL_verify_mode=1"
       "--user1" "i@hakula.xyz"
       "--passfile1" $fx.hakula_pass
       "--host2" "imap.qq.com"
       "--port2" "993"
       "--ssl2"
+      "--sslargs2" "SSL_verify_mode=1"
       "--user2" "1517242376@qq.com"
       "--passfile2" $fx.qq_pass
       "--nolog"
-      "--minage" "365"
+      "--noreleasecheck"
+      "--tmpdir" "/tmp"
+      "--pidfile" ""
+      "--search1" "BEFORE 09-May-2025"
       "--folder" "INBOX"
       "--regextrans2" 's|^INBOX$|Archive/Hakula/Inbox|'
       "--folder" "Sent Messages"
@@ -178,15 +185,20 @@ def "test cross-account and same-account jobs invoke imapsync with expected flag
       "--host1" "imap.qq.com"
       "--port1" "993"
       "--ssl1"
+      "--sslargs1" "SSL_verify_mode=1"
       "--user1" "1517242376@qq.com"
       "--passfile1" $fx.qq_pass
       "--host2" "imap.qq.com"
       "--port2" "993"
       "--ssl2"
+      "--sslargs2" "SSL_verify_mode=1"
       "--user2" "1517242376@qq.com"
       "--passfile2" $fx.qq_pass
       "--nolog"
-      "--minage" "365"
+      "--noreleasecheck"
+      "--tmpdir" "/tmp"
+      "--pidfile" ""
+      "--search1" "BEFORE 09-May-2025"
       "--folder" "INBOX"
       "--regextrans2" 's|^INBOX$|Archive/QQ/Inbox|'
       "--maxmessagespersecond" "5"
@@ -205,15 +217,20 @@ def "test dry-run passes --dry and omits --delete1" [] {
       "--host1" "imap.qq.com"
       "--port1" "993"
       "--ssl1"
+      "--sslargs1" "SSL_verify_mode=1"
       "--user1" "1517242376@qq.com"
       "--passfile1" $fx.qq_pass
       "--host2" "imap.qq.com"
       "--port2" "993"
       "--ssl2"
+      "--sslargs2" "SSL_verify_mode=1"
       "--user2" "1517242376@qq.com"
       "--passfile2" $fx.qq_pass
       "--nolog"
-      "--minage" "365"
+      "--noreleasecheck"
+      "--tmpdir" "/tmp"
+      "--pidfile" ""
+      "--search1" "BEFORE 09-May-2025"
       "--folder" "INBOX"
       "--regextrans2" 's|^INBOX$|Archive/QQ/Inbox|'
       "--maxmessagespersecond" "5"
@@ -232,14 +249,19 @@ def "test list-folders passes --justfolders and --dry and omits archive filters"
       "--host1" "imap.exmail.qq.com"
       "--port1" "993"
       "--ssl1"
+      "--sslargs1" "SSL_verify_mode=1"
       "--user1" "i@hakula.xyz"
       "--passfile1" $fx.hakula_pass
       "--host2" "imap.qq.com"
       "--port2" "993"
       "--ssl2"
+      "--sslargs2" "SSL_verify_mode=1"
       "--user2" "1517242376@qq.com"
       "--passfile2" $fx.qq_pass
       "--nolog"
+      "--noreleasecheck"
+      "--tmpdir" "/tmp"
+      "--pidfile" ""
       "--justfolders"
       "--dry"
       "--useuid"
@@ -257,15 +279,20 @@ def "test deleteSource false and null maxMessagesPerSecond omit those flags" [] 
       "--host1" "imap.qq.com"
       "--port1" "993"
       "--ssl1"
+      "--sslargs1" "SSL_verify_mode=1"
       "--user1" "1517242376@qq.com"
       "--passfile1" $fx.qq_pass
       "--host2" "imap.qq.com"
       "--port2" "993"
       "--ssl2"
+      "--sslargs2" "SSL_verify_mode=1"
       "--user2" "1517242376@qq.com"
       "--passfile2" $fx.qq_pass
       "--nolog"
-      "--minage" "365"
+      "--noreleasecheck"
+      "--tmpdir" "/tmp"
+      "--pidfile" ""
+      "--search1" "BEFORE 09-May-2025"
       "--folder" "INBOX"
       "--regextrans2" 's|^INBOX$|Archive/QQ/Inbox|'
     ]

@@ -60,10 +60,11 @@
     agents.claude-code.auth.defaultProfile = "official";
     agents.proxy.enable = true;
 
-    # Populate mail-archive/hakula-password and mail-archive/qq-password in secrets/macbook.yaml
-    # and verify folders via `mail-archive --list-folders` / `--dry-run` before `schedule.enable`.
+    # cspell:ignore UXZO ZZOQ
+    # QQ Mail IMAP only allows single-level folders under `其他文件夹` (`&UXZO1mWHTvZZOQ-`).
+    # Keep `schedule.enable = false` until `mail-archive --dry-run` is verified.
     hakula.mailArchive = {
-      enable = false;
+      enable = true;
       schedule.enable = false;
       jobs = {
         hakula = {
@@ -85,23 +86,12 @@
           folders = [
             {
               from = "INBOX";
-              to = "Archive/Hakula/Inbox";
-            }
-
-            {
-              from = "Archive";
-              to = "Archive/Hakula/Inbox";
+              to = "&UXZO1mWHTvZZOQ-/Archive - Hakula - Inbox";
             }
 
             {
               from = "Sent Messages";
-              to = "Archive/Hakula/Sent";
-            }
-
-            {
-              from = "Others";
-              to = "Archive/Hakula/Others";
-              recursive = true;
+              to = "&UXZO1mWHTvZZOQ-/Archive - Hakula - Sent";
             }
           ];
         };
@@ -125,7 +115,7 @@
           folders = [
             {
               from = "INBOX";
-              to = "Archive/QQ/Inbox";
+              to = "&UXZO1mWHTvZZOQ-/Archive - QQ - Inbox";
             }
           ];
         };

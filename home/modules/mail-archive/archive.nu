@@ -7,6 +7,30 @@
 # one fails and exits non-zero at the end when any job fails.
 # ==================================================================================================
 
+const MONTHS = [
+  "Jan"
+  "Feb"
+  "Mar"
+  "Apr"
+  "May"
+  "Jun"
+  "Jul"
+  "Aug"
+  "Sep"
+  "Oct"
+  "Nov"
+  "Dec"
+]
+
+# Formats an RFC 3501 IMAP BEFORE search clause for messages older than `min_age_days`.
+def format-before-search [reference: datetime, min_age_days: int]: nothing -> string {
+  let cutoff = ($reference - ($min_age_days * 1day) | date to-timezone utc | into record)
+  let day = ($cutoff.day | into string | fill -a right -c "0" -w 2)
+  let month = ($MONTHS | get ($cutoff.month - 1))
+  let year = ($cutoff.year | into string | fill -a right -c "0" -w 4)
+  $"BEFORE ($day)-($month)-($year)"
+}
+
 # Escapes Perl regex metacharacters and the s|...|...| delimiter in a folder pattern.
 def escape-perl-pattern [text: string]: nothing -> string {
   $text | str replace --all --regex '([\\.\^\$\*\+\?\(\)\[\]\{\}\|@])' '\$1'
@@ -43,25 +67,34 @@ def build-args [
   spec: record
   dry_run: bool
   list_folders: bool
+  reference: datetime
 ]: nothing -> list<string> {
+  let tmpdir_env = ($env.TMPDIR? | default "")
+  let tmpdir = if ($tmpdir_env | is-empty) { "/tmp" } else { $tmpdir_env }
+
   mut args = [
     "--host1" $spec.source.host
     "--port1" ($spec.source.port | into string)
     "--ssl1"
+    "--sslargs1" "SSL_verify_mode=1"
     "--user1" $spec.source.user
     "--passfile1" $spec.source.passwordFile
     "--host2" $spec.target.host
     "--port2" ($spec.target.port | into string)
     "--ssl2"
+    "--sslargs2" "SSL_verify_mode=1"
     "--user2" $spec.target.user
     "--passfile2" $spec.target.passwordFile
     "--nolog"
+    "--noreleasecheck"
+    "--tmpdir" $tmpdir
+    "--pidfile" ""
   ]
 
   if $list_folders {
     $args = ($args | append ["--justfolders" "--dry"])
   } else {
-    $args = ($args | append ["--minage" ($spec.minAgeDays | into string)])
+    $args = ($args | append ["--search1" (format-before-search $reference $spec.minAgeDays)])
 
     for folder in $spec.folders {
       let from_escaped = (escape-perl-pattern $folder.from)
@@ -102,6 +135,7 @@ def run-job [
   spec: record
   dry_run: bool
   list_folders: bool
+  reference: datetime
 ]: nothing -> bool {
   let source_ok = (check-password-file $name "source" $spec.source.passwordFile)
   let target_ok = (check-password-file $name "target" $spec.target.passwordFile)
@@ -109,7 +143,7 @@ def run-job [
     return false
   }
 
-  let args = (build-args $spec $dry_run $list_folders)
+  let args = (build-args $spec $dry_run $list_folders $reference)
   let ok = try {
     ^imapsync ...$args
     true
@@ -127,8 +161,14 @@ def main [
   --job: string # Run only the named archive job
   --dry-run # Pass --dry to imapsync and omit --delete1
   --list-folders # List server folders via --justfolders --dry without creating folders or archiving
+  --reference-date: string # Override current UTC timestamp (ISO 8601) when computing BEFORE dates
 ]: nothing -> nothing {
   let cfg = (open $config)
+  let reference = if $reference_date != null {
+    $reference_date | into datetime
+  } else {
+    date now
+  }
 
   let selected = if $job != null {
     if $job not-in $cfg.jobs {
@@ -143,7 +183,7 @@ def main [
   mut failed = false
   for name in $selected {
     let spec = ($cfg.jobs | get $name)
-    if not (run-job $name $spec $dry_run $list_folders) {
+    if not (run-job $name $spec $dry_run $list_folders $reference) {
       $failed = true
     }
   }
