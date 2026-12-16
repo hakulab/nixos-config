@@ -2,6 +2,8 @@
 # MacBook Darwin Configuration
 # ==================================================================================================
 
+# cspell:ignoreRegExp /&[A-Za-z0-9+,]+-/g
+
 {
   pkgs,
   repo,
@@ -10,6 +12,10 @@
   ...
 }:
 
+let
+  # QQ Mail IMAP only allows single-level folders under `其他文件夹` (RFC 3501 modified UTF-7).
+  qqArchiveRoot = "&UXZO1mWHTvZZOQ-";
+in
 {
   imports = [
     repo.modules.darwin
@@ -59,6 +65,32 @@
   home-manager.users.hakula = {
     agents.claude-code.auth.defaultProfile = "official";
     agents.proxy.enable = true;
+
+    hakula.mailArchive = {
+      enable = true;
+
+      target = {
+        host = "imap.qq.com";
+        user = "1517242376@qq.com";
+        passwordSecret = "mail-archive/qq-password";
+      };
+
+      jobs = {
+        hakula = {
+          host = "imap.exmail.qq.com";
+          user = "i@hakula.xyz";
+          passwordSecret = "mail-archive/hakula-password";
+
+          folders = {
+            "INBOX" = "${qqArchiveRoot}/Archive - Hakula - Inbox";
+            "Sent Messages" = "${qqArchiveRoot}/Archive - Hakula - Sent";
+          };
+        };
+
+        qq.folders.INBOX = "${qqArchiveRoot}/Archive - QQ - Inbox";
+      };
+    };
+
     hakula.nix.configPath = "/Users/hakula/GitHub/nixos-config";
 
     hakula.rclone = {

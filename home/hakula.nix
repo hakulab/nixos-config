@@ -35,6 +35,7 @@ in
     ./modules/fonts
     ./modules/git
     ./modules/llm-assistants
+    ./modules/mail-archive
     ./modules/nix
     ./modules/rclone
     ./modules/secrets

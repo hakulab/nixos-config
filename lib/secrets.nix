@@ -130,6 +130,8 @@ let
       "betterdisplay/email"
       "betterdisplay/key"
       "drivedx/license"
+      "mail-archive/hakula-password"
+      "mail-archive/qq-password"
     ]
     // bundle "wsl.yaml" [
       "feishu/caldav/password"

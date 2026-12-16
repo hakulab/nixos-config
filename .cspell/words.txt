@@ -87,6 +87,7 @@ esbenp
 esbuild
 esep
 EUID
+exmail
 fchownat
 feff
 feishu
@@ -119,6 +120,7 @@ htlpn
 iface
 ikuncode
 imap
+imapsync
 indoc
 inetutils
 inodes
@@ -209,6 +211,7 @@ nlsv
 nodev
 nofile
 nohlsearch
+nolog
 noout
 notitle
 npmjs
@@ -309,6 +312,7 @@ socat
 socketfilterfw
 spack
 specialfs
+sslargs
 statix
 stdenv
 subcmd
