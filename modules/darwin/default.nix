@@ -118,6 +118,12 @@ in
       reattach = true;
     };
 
+    # Preserve SUDO_ASKPASS across sudo elevation and nix-darwin's `sudo --user` Homebrew
+    # bundle handoff so non-interactive cask upgrades can elevate via `sudo -A`.
+    security.sudo.extraConfig = ''
+      Defaults:root,%admin env_keep += "SUDO_ASKPASS"
+    '';
+
     # ----------------------------------------------------------------------------------------------
     # Networking
     # ----------------------------------------------------------------------------------------------

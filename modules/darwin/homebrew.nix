@@ -48,18 +48,15 @@ in
     # ----------------------------------------------------------------------------------------------
     # Activation policy
     # ----------------------------------------------------------------------------------------------
-    # Keep system activation fast and non-blocking: `brew bundle` runs under `sudo --user`, where
-    # upgrading casks with privileged installers or running GUI apps can block on `sudo` prompts
-    # and stall Home Manager activation. Handle updates explicitly via `brew upgrade` or Latest.
     onActivation = {
-      autoUpdate = false;
+      autoUpdate = true;
       cleanup = "uninstall";
       extraEnv = {
         DO_NOT_TRACK = "1";
         HOMEBREW_NO_ANALYTICS = "1";
         XDG_CONFIG_HOME = config.home-manager.users.${config.homebrew.user}.xdg.configHome;
       };
-      upgrade = false;
+      upgrade = true;
     };
 
     # ----------------------------------------------------------------------------------------------
