@@ -87,6 +87,7 @@ esbenp
 esbuild
 esep
 EUID
+exmail
 fchownat
 feff
 feishu
@@ -119,6 +120,7 @@ htlpn
 iface
 ikuncode
 imap
+imapsync
 indoc
 inetutils
 inodes
@@ -209,6 +211,7 @@ nlsv
 nodev
 nofile
 nohlsearch
+nolog
 noout
 notitle
 npmjs
@@ -345,6 +348,7 @@ undici
 unhinted
 unreviewed
 usernamehw
+useuid
 utun
 vadimcn
 vdirsyncer

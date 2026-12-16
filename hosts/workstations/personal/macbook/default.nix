@@ -59,6 +59,79 @@
   home-manager.users.hakula = {
     agents.claude-code.auth.defaultProfile = "official";
     agents.proxy.enable = true;
+
+    # Populate mail-archive/hakula-password and mail-archive/qq-password in secrets/macbook.yaml
+    # and verify folders via `mail-archive --list-folders` / `--dry-run` before `schedule.enable`.
+    hakula.mailArchive = {
+      enable = false;
+      schedule.enable = false;
+      jobs = {
+        hakula = {
+          source = {
+            host = "imap.exmail.qq.com";
+            user = "i@hakula.xyz";
+            passwordSecret = "mail-archive/hakula-password";
+          };
+
+          target = {
+            host = "imap.qq.com";
+            user = "1517242376@qq.com";
+            passwordSecret = "mail-archive/qq-password";
+          };
+
+          minAgeDays = 365;
+          maxMessagesPerSecond = 5;
+
+          folders = [
+            {
+              from = "INBOX";
+              to = "Archive/Hakula/Inbox";
+            }
+
+            {
+              from = "Archive";
+              to = "Archive/Hakula/Inbox";
+            }
+
+            {
+              from = "Sent Messages";
+              to = "Archive/Hakula/Sent";
+            }
+
+            {
+              from = "Others";
+              to = "Archive/Hakula/Others";
+              recursive = true;
+            }
+          ];
+        };
+
+        qq = {
+          source = {
+            host = "imap.qq.com";
+            user = "1517242376@qq.com";
+            passwordSecret = "mail-archive/qq-password";
+          };
+
+          target = {
+            host = "imap.qq.com";
+            user = "1517242376@qq.com";
+            passwordSecret = "mail-archive/qq-password";
+          };
+
+          minAgeDays = 365;
+          maxMessagesPerSecond = 5;
+
+          folders = [
+            {
+              from = "INBOX";
+              to = "Archive/QQ/Inbox";
+            }
+          ];
+        };
+      };
+    };
+
     hakula.nix.configPath = "/Users/hakula/GitHub/nixos-config";
 
     hakula.rclone = {
