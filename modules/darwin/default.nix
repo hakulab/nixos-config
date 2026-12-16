@@ -113,10 +113,11 @@ in
 
     system.primaryUser = userName;
 
-    security.pam.services.sudo_local = {
-      touchIdAuth = true;
-      reattach = true;
-    };
+    # nix-darwin does not expose ignore_ssh on pam_reattach, so SSH triggers GUI auth dialogs.
+    security.pam.services.sudo_local.text = ''
+      auth       optional       ${pkgs.pam-reattach}/lib/pam/pam_reattach.so ignore_ssh
+      auth       sufficient     pam_tid.so
+    '';
 
     # Preserve SUDO_ASKPASS across sudo elevation and nix-darwin's `sudo --user` Homebrew
     # bundle handoff so non-interactive cask upgrades can elevate via `sudo -A`.
