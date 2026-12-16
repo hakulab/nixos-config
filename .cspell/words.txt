@@ -349,7 +349,6 @@ undici
 unhinted
 unreviewed
 usernamehw
-useuid
 utun
 vadimcn
 vdirsyncer

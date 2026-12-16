@@ -3,10 +3,12 @@
 # ==================================================================================================
 # IMAP Mail Archive Runner
 # ==================================================================================================
-# Archives old IMAP messages by running imapsync for each configured job. Continues across jobs if
-# one fails and exits non-zero at the end when any job fails.
+# Archives IMAP messages older than 365 days by running imapsync for each configured job. Continues
+# across jobs if one fails and exits non-zero at the end when any job fails.
 # ==================================================================================================
 
+const MIN_AGE_DAYS = 365
+const MAX_MESSAGES_PER_SECOND = "5"
 const MONTHS = [
   "Jan"
   "Feb"
@@ -22,9 +24,9 @@ const MONTHS = [
   "Dec"
 ]
 
-# Formats an RFC 3501 IMAP BEFORE search clause for messages older than `min_age_days`.
-def format-before-search [reference: datetime, min_age_days: int]: nothing -> string {
-  let cutoff = ($reference - ($min_age_days * 1day) | date to-timezone utc | into record)
+# Formats an RFC 3501 IMAP BEFORE search clause for messages older than `MIN_AGE_DAYS`.
+def format-before-search [reference: datetime]: nothing -> string {
+  let cutoff = ($reference - ($MIN_AGE_DAYS * 1day) | date to-timezone utc | into record)
   let day = ($cutoff.day | into string | fill -a right -c "0" -w 2)
   let month = ($MONTHS | get ($cutoff.month - 1))
   let year = ($cutoff.year | into string | fill -a right -c "0" -w 4)
@@ -64,7 +66,9 @@ def check-password-file [job_name: string, role: string, file: string]: nothing 
 
 # Builds the imapsync argument list for a single archive job.
 def build-args [
-  spec: record
+  source: record
+  target: record
+  folders: record
   dry_run: bool
   list_folders: bool
   reference: datetime
@@ -73,18 +77,18 @@ def build-args [
   let tmpdir = if ($tmpdir_env | is-empty) { "/tmp" } else { $tmpdir_env }
 
   mut args = [
-    "--host1" $spec.source.host
-    "--port1" ($spec.source.port | into string)
+    "--host1" $source.host
+    "--port1" "993"
     "--ssl1"
     "--sslargs1" "SSL_verify_mode=1"
-    "--user1" $spec.source.user
-    "--passfile1" $spec.source.passwordFile
-    "--host2" $spec.target.host
-    "--port2" ($spec.target.port | into string)
+    "--user1" $source.user
+    "--passfile1" $source.passwordFile
+    "--host2" $target.host
+    "--port2" "993"
     "--ssl2"
     "--sslargs2" "SSL_verify_mode=1"
-    "--user2" $spec.target.user
-    "--passfile2" $spec.target.passwordFile
+    "--user2" $target.user
+    "--passfile2" $target.passwordFile
     "--nolog"
     "--noreleasecheck"
     "--tmpdir" $tmpdir
@@ -92,67 +96,47 @@ def build-args [
   ]
 
   if $list_folders {
-    $args = ($args | append ["--justfolders" "--dry"])
-  } else {
-    $args = ($args | append ["--search1" (format-before-search $reference $spec.minAgeDays)])
-
-    for folder in $spec.folders {
-      let from_escaped = (escape-perl-pattern $folder.from)
-      let to_escaped = (escape-perl-replacement $folder.to)
-
-      if $folder.recursive {
-        $args = ($args | append [
-          "--folderrec" $folder.from
-          "--regextrans2" ('s|^' + $from_escaped + '(?=/|$)|' + $to_escaped + '|')
-        ])
-      } else {
-        $args = ($args | append [
-          "--folder" $folder.from
-          "--regextrans2" ('s|^' + $from_escaped + '$|' + $to_escaped + '|')
-        ])
-      }
-    }
-
-    if $spec.maxMessagesPerSecond != null {
-      $args = ($args | append [
-        "--maxmessagespersecond" ($spec.maxMessagesPerSecond | into string)
-      ])
-    }
-
-    if $dry_run {
-      $args = ($args | append "--dry")
-    } else if $spec.deleteSource {
-      $args = ($args | append "--delete1")
-    }
+    return ($args | append ["--justfolders" "--dry"])
   }
 
-  $args | append $spec.extraArgs
+  $args = ($args | append ["--search1" (format-before-search $reference)])
+
+  for entry in ($folders | transpose from to) {
+    let from_escaped = (escape-perl-pattern $entry.from)
+    let to_escaped = (escape-perl-replacement $entry.to)
+    $args = ($args | append [
+      "--folder" $entry.from
+      "--regextrans2" ('s|^' + $from_escaped + '$|' + $to_escaped + '|')
+    ])
+  }
+
+  $args = ($args | append ["--maxmessagespersecond" $MAX_MESSAGES_PER_SECOND])
+  $args | append (if $dry_run { "--dry" } else { "--delete1" })
 }
 
 # Runs one configured archive job and returns true on success.
 def run-job [
   name: string
   spec: record
+  target: record
   dry_run: bool
   list_folders: bool
   reference: datetime
 ]: nothing -> bool {
   let source_ok = (check-password-file $name "source" $spec.source.passwordFile)
-  let target_ok = (check-password-file $name "target" $spec.target.passwordFile)
+  let target_ok = (check-password-file $name "target" $target.passwordFile)
   if not ($source_ok and $target_ok) {
     return false
   }
 
-  let args = (build-args $spec $dry_run $list_folders $reference)
-  let ok = try {
+  let args = (build-args $spec.source $target $spec.folders $dry_run $list_folders $reference)
+  try {
     ^imapsync ...$args
     true
   } catch {
     print -e $"mail-archive [($name)]: imapsync failed"
     false
   }
-
-  $ok
 }
 
 # Runs configured IMAP mail archive jobs via imapsync.
@@ -183,7 +167,7 @@ def main [
   mut failed = false
   for name in $selected {
     let spec = ($cfg.jobs | get $name)
-    if not (run-job $name $spec $dry_run $list_folders $reference) {
+    if not (run-job $name $spec $cfg.target $dry_run $list_folders $reference) {
       $failed = true
     }
   }

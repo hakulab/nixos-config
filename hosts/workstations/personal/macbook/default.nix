@@ -62,63 +62,28 @@
 
     # cspell:ignore UXZO ZZOQ
     # QQ Mail IMAP only allows single-level folders under `其他文件夹` (`&UXZO1mWHTvZZOQ-`).
-    # Keep `schedule.enable = false` until `mail-archive --dry-run` is verified.
     hakula.mailArchive = {
       enable = true;
-      schedule.enable = false;
+
+      target = {
+        host = "imap.qq.com";
+        user = "1517242376@qq.com";
+        passwordSecret = "mail-archive/qq-password";
+      };
+
       jobs = {
         hakula = {
-          source = {
-            host = "imap.exmail.qq.com";
-            user = "i@hakula.xyz";
-            passwordSecret = "mail-archive/hakula-password";
+          host = "imap.exmail.qq.com";
+          user = "i@hakula.xyz";
+          passwordSecret = "mail-archive/hakula-password";
+
+          folders = {
+            "INBOX" = "&UXZO1mWHTvZZOQ-/Archive - Hakula - Inbox";
+            "Sent Messages" = "&UXZO1mWHTvZZOQ-/Archive - Hakula - Sent";
           };
-
-          target = {
-            host = "imap.qq.com";
-            user = "1517242376@qq.com";
-            passwordSecret = "mail-archive/qq-password";
-          };
-
-          minAgeDays = 365;
-          maxMessagesPerSecond = 5;
-
-          folders = [
-            {
-              from = "INBOX";
-              to = "&UXZO1mWHTvZZOQ-/Archive - Hakula - Inbox";
-            }
-
-            {
-              from = "Sent Messages";
-              to = "&UXZO1mWHTvZZOQ-/Archive - Hakula - Sent";
-            }
-          ];
         };
 
-        qq = {
-          source = {
-            host = "imap.qq.com";
-            user = "1517242376@qq.com";
-            passwordSecret = "mail-archive/qq-password";
-          };
-
-          target = {
-            host = "imap.qq.com";
-            user = "1517242376@qq.com";
-            passwordSecret = "mail-archive/qq-password";
-          };
-
-          minAgeDays = 365;
-          maxMessagesPerSecond = 5;
-
-          folders = [
-            {
-              from = "INBOX";
-              to = "&UXZO1mWHTvZZOQ-/Archive - QQ - Inbox";
-            }
-          ];
-        };
+        qq.folders.INBOX = "&UXZO1mWHTvZZOQ-/Archive - QQ - Inbox";
       };
     };
 

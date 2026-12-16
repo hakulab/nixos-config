@@ -26,66 +26,32 @@ def setup-fixture [--missing-source-pass]: nothing -> record {
 
   let config = ($dir | path join "config.json")
   {
+    target: {
+      host: "imap.target.example"
+      user: "archive@example.net"
+      passwordFile: $dst_pass
+    }
     jobs: {
       primary: {
         source: {
           host: "imap.source.example"
-          port: 993
           user: "alice@example.com"
           passwordFile: $src_pass
         }
-        target: {
-          host: "imap.target.example"
-          port: 993
-          user: "archive@example.net"
-          passwordFile: $dst_pass
+        folders: {
+          "INBOX": "Archive - Primary - Inbox"
+          "Work.2025 (Q1)+[a|b]@x": "Archive - Work|Q1$1"
         }
-        minAgeDays: 365
-        deleteSource: true
-        maxMessagesPerSecond: 5
-        folders: [
-          {
-            from: "INBOX"
-            to: "Archive - Primary - Inbox"
-            recursive: false
-          }
-          {
-            from: "Work.2025 (Q1)+[a|b]@x"
-            to: "Archive - Work|Q1$1"
-            recursive: false
-          }
-          {
-            from: "Others"
-            to: "Archive - Others"
-            recursive: true
-          }
-        ]
-        extraArgs: ["--useuid"]
       }
       self: {
         source: {
           host: "imap.target.example"
-          port: 993
           user: "archive@example.net"
           passwordFile: $dst_pass
         }
-        target: {
-          host: "imap.target.example"
-          port: 993
-          user: "archive@example.net"
-          passwordFile: $dst_pass
+        folders: {
+          INBOX: "Archive - Self - Inbox"
         }
-        minAgeDays: 365
-        deleteSource: true
-        maxMessagesPerSecond: null
-        folders: [
-          {
-            from: "INBOX"
-            to: "Archive - Self - Inbox"
-            recursive: false
-          }
-        ]
-        extraArgs: []
       }
     }
   }
@@ -154,11 +120,8 @@ def "test archive invokes imapsync with expected flags and escaped mappings" [] 
       "--regextrans2" 's|^INBOX$|Archive - Primary - Inbox|'
       "--folder" "Work.2025 (Q1)+[a|b]@x"
       "--regextrans2" 's|^Work\.2025 \(Q1\)\+\[a\|b\]\@x$|Archive - Work\|Q1\$1|'
-      "--folderrec" "Others"
-      "--regextrans2" 's|^Others(?=/|$)|Archive - Others|'
       "--maxmessagespersecond" "5"
       "--delete1"
-      "--useuid"
     ]
     [
       "--host1" "imap.target.example"
@@ -180,6 +143,7 @@ def "test archive invokes imapsync with expected flags and escaped mappings" [] 
       "--search1" "BEFORE 09-May-2025"
       "--folder" "INBOX"
       "--regextrans2" 's|^INBOX$|Archive - Self - Inbox|'
+      "--maxmessagespersecond" "5"
       "--delete1"
     ]
   ]
