@@ -56,7 +56,6 @@ in
         HOMEBREW_NO_ANALYTICS = "1";
         XDG_CONFIG_HOME = config.home-manager.users.${config.homebrew.user}.xdg.configHome;
       };
-      extraFlags = [ "--force-cleanup" ];
       upgrade = true;
     };
 
