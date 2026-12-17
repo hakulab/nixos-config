@@ -1,13 +1,14 @@
 --- a/server/core/controllers/api/runners/jobs-files.ts
 +++ b/server/core/controllers/api/runners/jobs-files.ts
-@@ -1,5 +1,6 @@
- import { FileStorage, RunnerJobState, VideoFileStream } from '@peertube/peertube-models'
+@@ -8,6 +8,7 @@
+ } from '@peertube/peertube-models'
+ import { pipelineToResponse } from '@server/helpers/express-utils.js'
  import { createLogger } from '@server/helpers/logger.js'
 +import { CONFIG } from '@server/initializers/config.js'
+ import { buildLocalCommonFileReadStream } from '@server/lib/object-storage/common-files.js'
  import { proxifyHLS, proxifyWebVideoFile } from '@server/lib/object-storage/index.js'
- import { VideoPathManager } from '@server/lib/video-path-manager.js'
- import { getStudioTaskFilePath } from '@server/lib/video-studio.js'
-@@ -94,6 +95,10 @@
+ import { getStagingObjectReadStream } from '@server/lib/object-storage/staging.js'
+@@ -106,6 +107,10 @@
    const { video, file, req, res } = options
  
    if (file.storage === FileStorage.OBJECT_STORAGE) {
@@ -18,8 +19,8 @@
      if (file.isHLS()) {
        return proxifyHLS({
          req,
-@@ -145,3 +150,32 @@
-     return res.sendFile(getStudioTaskFilePath(filename))
+@@ -188,3 +193,32 @@
+     })
    })
  }
 +
