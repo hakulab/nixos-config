@@ -119,10 +119,22 @@ in
       auth       sufficient     pam_tid.so
     '';
 
-    # Preserve SUDO_ASKPASS across sudo elevation and nix-darwin's `sudo --user` Homebrew
-    # bundle handoff so non-interactive cask upgrades can elevate via `sudo -A`.
+    # Password-only PAM service for `sudo -i` so SSH sessions inside a local GUI tmux server can
+    # pre-authenticate on the CLI without triggering local GUI auth dialogs (Touch ID, Apple Watch).
+    environment.etc."pam.d/sudo-i".text = ''
+      auth       sufficient     pam_smartcard.so
+      auth       required       pam_opendirectory.so
+      account    required       pam_permit.so
+      password   required       pam_deny.so
+      session    required       pam_permit.so
+    '';
+
+    # Preserve SUDO_ASKPASS across nix-darwin's `sudo --user` Homebrew handoff for `sudo -A` cask
+    # upgrades, and point `pam_login_service` at `sudo-i` so `sudo -i` bypasses `sudo_local` GUI
+    # auth dialogs in SSH-attached tmux sessions.
     security.sudo.extraConfig = ''
       Defaults:root,%admin env_keep += "SUDO_ASKPASS"
+      Defaults pam_login_service = sudo-i
     '';
 
     # ----------------------------------------------------------------------------------------------
