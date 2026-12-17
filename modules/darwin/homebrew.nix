@@ -80,6 +80,7 @@ in
       "obs"
       "onedrive"
       "qq"
+      "readdle-spark"
       "rectangle"
       "steam"
       "telegram"

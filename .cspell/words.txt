@@ -275,6 +275,7 @@ raku
 rawio
 rclone
 rcode
+Readdle
 recents
 recommendedoptimisation
 referer
