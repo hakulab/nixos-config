@@ -46,30 +46,16 @@ if [[ -n "$TMUX" ]]; then
     # WSL_INTEROP from tmux state can point at a dead socket, causing slow interop and Crashpad
     # errors. Always use the newest socket on disk.
     if [[ -d /run/WSL ]]; then
-      local newest
-      newest=$(
-        find /run/WSL \
-          -maxdepth 1 \
-          -name '*_interop' \
-          -type s \
-          -printf '%T@ %p\n' \
-          2>/dev/null \
-          | sort -rn \
-          | head -1 \
-          | cut \
-            -d' ' \
-            -f2-
-      )
-
-      [[ -n "$newest" ]] && export WSL_INTEROP="$newest"
+      local sockets=(/run/WSL/*_interop(N=om))
+      ((${#sockets})) && export WSL_INTEROP="${sockets[1]}"
     fi
   }
   precmd_functions+=(_refresh_tmux_env)
 fi
 
-if command -v cursor &>/dev/null; then
+if [[ -z "$SSH_CONNECTION" || -n "$VSCODE_IPC_HOOK_CLI" ]] && command -v cursor &>/dev/null; then
   export EDITOR="cursor editor --wait"
-elif command -v code &>/dev/null; then
+elif [[ -z "$SSH_CONNECTION" || -n "$VSCODE_IPC_HOOK_CLI" ]] && command -v code &>/dev/null; then
   export EDITOR="code --wait"
 elif command -v nvim &>/dev/null; then
   export EDITOR="nvim"
@@ -84,12 +70,14 @@ sudoe() {
 
 # Git retag - delete and recreate a tag
 git-retag() {
-  local tag=$1
-  if git tag | grep -q "^$tag$"; then
-    git tag --delete "$tag"
-    git push origin --delete "$tag"
+  local tag=${1:?usage: git-retag <tag>}
+  local rc=0
+  git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null || rc=$?
+  if ((rc == 0)); then
+    git push origin --delete "$tag" || return
+  elif ((rc != 2)); then
+    return "$rc"
   fi
-  git tag "$tag"
-  git push origin "$tag"
+  git tag --force "$tag" && git push origin "refs/tags/$tag"
 }
 alias gtr="git-retag"
