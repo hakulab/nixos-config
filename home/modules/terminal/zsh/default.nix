@@ -233,7 +233,7 @@ in
     }
     // lib.optionalAttrs isDarwin {
       # Nix aliases
-      nixsw = "nh darwin switch '.#${flakeConfigName}'";
+      nixsw = "_sudo_ssh_preauth && nh darwin switch '.#${flakeConfigName}'";
       nixroll = "sudo darwin-rebuild switch --rollback";
       nixlist = "sudo darwin-rebuild --list-generations";
 

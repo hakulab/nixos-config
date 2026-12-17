@@ -34,13 +34,12 @@ zstyle ':fzf-tab:complete:ls:*' fzf-preview 'eza -1 --color=always $realpath'
 
 mkcd() { mkdir -p "$1" && cd "$1"; }
 
-# Refresh tmux env per prompt so reattaches see new tokens and sockets. The unwrapped tmux skips the
-# wrapper's direnv revert, which this read-only query does not need on every prompt.
+# Unwrapped @tmux@ skips the wrapper's direnv revert, which this read-only query does not need.
 if [[ -n "$TMUX" ]]; then
   _refresh_tmux_env() {
     eval "$(
       @tmux@ show-environment -s 2>/dev/null \
-        | grep -E '(VSCODE_|GIT_ASKPASS|CLAUDE_CODE_SSE_PORT)'
+        | grep -E '^(unset )?(VSCODE_|GIT_ASKPASS|CLAUDE_CODE_SSE_PORT|SSH_(CLIENT|CONNECTION|TTY))'
     )"
 
     # WSL_INTEROP from tmux state can point at a dead socket, causing slow interop and Crashpad
@@ -65,6 +64,7 @@ if [[ -n "$TMUX" ]]; then
     fi
   }
   precmd_functions+=(_refresh_tmux_env)
+  preexec_functions+=(_refresh_tmux_env)
 fi
 
 if command -v cursor &>/dev/null; then
@@ -77,6 +77,19 @@ else
   export EDITOR="vim"
 fi
 alias e="$EDITOR"
+
+if [[ "$OSTYPE" == darwin* ]]; then
+  _sudo_ssh_preauth() {
+    if [[ -n "$SSH_CONNECTION" && -n "$TMUX" ]] && ! command sudo -n true 2>/dev/null; then
+      command sudo -i true || return
+    fi
+  }
+
+  function sudo {
+    _sudo_ssh_preauth || return
+    command sudo "$@"
+  }
+fi
 
 sudoe() {
   SUDO_EDITOR="$EDITOR" sudo -e "$@"
