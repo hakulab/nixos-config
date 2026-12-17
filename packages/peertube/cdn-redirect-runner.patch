@@ -52,3 +52,14 @@
 +
 +  return res.redirect(303, url)
 +}
+--- a/apps/peertube-runner/src/shared/http.ts
++++ b/apps/peertube-runner/src/shared/http.ts
+@@ -33,6 +33,8 @@
+       },
+       // Our tokens are in the body, that is sent again on 307/308 redirects
+       beforeRedirect: (redirectOptions: RequestOptions & { protocol?: string }) => {
++        if (redirectOptions.method === 'GET') return
++
+         if (redirectOptions.hostname !== parsed.hostname || (redirectOptions.protocol && redirectOptions.protocol !== parsed.protocol)) {
+           throw new Error(`Refusing to follow the redirection of ${url} to another origin`)
+         }
