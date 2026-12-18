@@ -19,6 +19,10 @@ pkgs.peertube.overrideAttrs (old: {
 
     export HOME=$PWD
 
+    # Upstream's `packages/server-commands/tsconfig.json` omits `../node-utils` from `references`,
+    # so `tsc -b` in `build:peertube-runner` fails to resolve `@peertube/peertube-node-utils` unless
+    # `packages/node-utils` is built first (upstream's full build masks this via `build:server`).
+    npm run tsc -- -b packages/node-utils/tsconfig.json
     npm run build:peertube-runner
     patchShebangs apps/peertube-runner/dist/peertube-runner.mjs
 

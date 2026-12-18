@@ -108,9 +108,23 @@ in
             private = null;
           };
 
+          avatars = mkBucket "avatars";
+          cache = mkBucket "cache";
           captions = mkBucket "captions";
           original_video_files = mkBucket "original-video-files";
+          redundancy = mkBucket "redundancy";
+
+          # Resumable upload staging must never be public (no base_url, blocked in b2-worker).
+          staging = {
+            bucket_name = cfg.b2Bucket;
+            prefix = "staging/";
+          };
+
+          storyboards = mkBucket "storyboards";
           streaming_playlists = mkBucket "streaming-playlists";
+          thumbnails = mkBucket "thumbnails";
+          torrents = mkBucket "torrents";
+          uploads = mkBucket "uploads";
           user_exports = mkBucket "user-exports";
           web_videos = mkBucket "web-videos";
         };

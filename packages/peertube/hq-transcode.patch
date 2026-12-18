@@ -1,26 +1,22 @@
 --- a/packages/ffmpeg/src/ffmpeg-default-transcoding-profile.ts
 +++ b/packages/ffmpeg/src/ffmpeg-default-transcoding-profile.ts
-@@ -13,16 +13,14 @@
+@@ -15,12 +15,10 @@
  import { FfprobeData } from 'fluent-ffmpeg'
  
  const defaultX264VODOptionsBuilder: EncoderOptionsBuilder = (options: EncoderOptionsBuilderParams) => {
--  const { fps, inputRatio, inputBitrate, resolution } = options
+-  const { fps, inputRatio, inputBitrate, resolution, inputStereo3D } = options
 -
 -  const targetBitrate = getTargetBitrate({ inputBitrate, ratio: inputRatio, fps, resolution })
-+  const { fps } = options
++  const { fps, inputStereo3D } = options
  
-   return {
-     videoFilters: fps
-       ? [ { name: 'fps', rawOptions: `fps=${fps}` } ]
-       : undefined,
+   const videoFilters: { name: string, rawOptions?: string }[] = []
+-  const outputOptions = getCommonOutputOptions(targetBitrate)
++  const outputOptions = getVODOutputOptions()
  
--    outputOptions: getCommonOutputOptions(targetBitrate)
-+    outputOptions: getVODOutputOptions()
-   }
- }
- 
-@@ -195,6 +193,16 @@
-   return Math.min(targetBitrate, inputBitrateWithMargin)
+   if (inputStereo3D) {
+     /**
+@@ -253,6 +251,16 @@
+   return undefined
  }
  
 +function getVODOutputOptions () {
