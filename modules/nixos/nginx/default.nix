@@ -537,7 +537,7 @@ in
         }
       );
 
-      # Vaultwarden password manager (Cloudflare proxied)
+      # Vaultwarden password manager
       virtualHosts.${vaultwardenCfg.domain} = lib.mkIf vaultwardenCfg.enable (
         let
           vaultwardenAuthLocation = {
