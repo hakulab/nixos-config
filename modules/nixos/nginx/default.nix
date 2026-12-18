@@ -103,14 +103,12 @@ let
       + ''
         ssl_client_certificate ${cloudflareOriginCA};
         ssl_verify_client on;
+        real_ip_header CF-Connecting-IP;
       ''
       + lib.optionalString (!xrayEnabled) ''
         # Safe strictly because ssl_verify_client authenticates Cloudflare as the only peer.
         set_real_ip_from 0.0.0.0/0;
         set_real_ip_from ::/0;
-      ''
-      + ''
-        real_ip_header CF-Connecting-IP;
       '';
   };
 
