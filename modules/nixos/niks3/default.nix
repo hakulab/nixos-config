@@ -69,7 +69,7 @@ in
     githubOwners = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ "hakulab" ];
-      description = "GitHub orgs or users allowed to push via OIDC from main and refs/tags/v*";
+      description = "GitHub owners whose public repos may push via OIDC from main and refs/tags/v*";
     };
   };
 
@@ -145,6 +145,7 @@ in
             "workflow_dispatch"
           ];
           repository_owner = cfg.githubOwners;
+          repository_visibility = [ "public" ];
           ref = [
             "refs/heads/main"
             "refs/tags/v*"
