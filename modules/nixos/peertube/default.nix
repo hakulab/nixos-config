@@ -24,6 +24,11 @@ let
     base_url = "${cdnBaseUrl}/${cfg.b2Bucket}";
     prefix = "${suffix}/";
   };
+
+  mkPrivateBucket = suffix: {
+    bucket_name = cfg.b2Bucket;
+    prefix = "${suffix}/";
+  };
 in
 {
   # ------------------------------------------------------------------------------------------------
@@ -101,8 +106,8 @@ in
           endpoint = backblaze.s3Endpoint;
           force_path_style = true;
 
-          # B2 doesn't support ACL headers. The bucket stays private and is served via the
-          # Cloudflare Worker CDN.
+          # B2 doesn't support ACL headers. The bucket stays private and public prefixes are served
+          # via the Cloudflare Worker CDN.
           upload_acl = {
             public = null;
             private = null;
@@ -113,24 +118,21 @@ in
           captions = mkBucket "captions";
           original_video_files = mkBucket "original-video-files";
           redundancy = mkBucket "redundancy";
-
-          # Resumable upload staging must never be public (no base_url, blocked in b2-worker).
-          staging = {
-            bucket_name = cfg.b2Bucket;
-            prefix = "staging/";
-          };
-
           storyboards = mkBucket "storyboards";
           streaming_playlists = mkBucket "streaming-playlists";
           thumbnails = mkBucket "thumbnails";
           torrents = mkBucket "torrents";
           uploads = mkBucket "uploads";
-          user_exports = mkBucket "user-exports";
           web_videos = mkBucket "web-videos";
+
+          # Private prefixes omit base_url so PeerTube accesses staging directly over S3 and
+          # serves user_exports via presigned S3 URLs (b2-worker blocks unsigned requests to both).
+          staging = mkPrivateBucket "staging";
+          user_exports = mkPrivateBucket "user-exports";
         };
 
-        # Offloaded to MacBook via remote runner (connects via direct HTTPS, bypassing Cloudflare to
-        # avoid upload size limits and timeouts):
+        # Offloaded to MacBook via remote runner over Tailscale (v-direct.hakula.xyz is
+        # Tailscale-only and bypasses Cloudflare to avoid upload size limits and timeouts):
         #
         #   peertube-runner server
         #   peertube-runner register \
@@ -149,7 +151,7 @@ in
 
         tracker.enabled = false;
 
-        http_timeouts.request = "24 hours";
+        http_timeouts.request = "2 hours";
       };
     };
 
