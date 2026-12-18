@@ -7,9 +7,7 @@
   pkgs,
   lib,
   repoLib,
-  corpHosts,
   tailscale,
-  hostType,
   ...
 }:
 
@@ -23,9 +21,7 @@ let
     inherit
       pkgs
       cfg
-      corpHosts
       tailscale
-      hostType
       ;
     secretFile = config.sops.secrets.mihomo-secret.path;
     subscriptionUrlFile = config.sops.secrets.mihomo-subscription-url.path;

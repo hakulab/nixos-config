@@ -26,7 +26,6 @@
   # ------------------------------------------------------------------------------------------------
   # Services
   # ------------------------------------------------------------------------------------------------
-  hakula.services.mihomo.enable = true;
   hakula.services.openssh.enable = true;
   hakula.services.tailscale.enable = true;
 

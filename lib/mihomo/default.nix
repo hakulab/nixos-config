@@ -24,8 +24,6 @@ let
   mkBaseConfig =
     {
       cfg,
-      corpHosts,
-      isWork,
       tailscaleSocksPort,
     }:
     let
@@ -153,9 +151,6 @@ let
           // {
             "+.invalid" = "rcode://name_error";
           }
-          // lib.optionalAttrs isWork {
-            "+.${corpHosts.domain}" = "system";
-          }
           // lib.optionalAttrs (tailscaleSocksPort == null) {
             "+.ts.net" = "100.100.100.100";
           };
@@ -221,24 +216,18 @@ in
     {
       pkgs,
       cfg,
-      corpHosts,
       tailscale,
-      hostType,
       secretFile,
       subscriptionUrlFile,
       tailscaleSocksPort ? null,
     }:
     let
-      isWork = hostType == "work";
-
       # --------------------------------------------------------------------------------------------
       # Base config
       # --------------------------------------------------------------------------------------------
       baseConfig = mkBaseConfig {
         inherit
           cfg
-          corpHosts
-          isWork
           tailscaleSocksPort
           ;
       };
@@ -284,17 +273,6 @@ in
             }
           ];
 
-          ruleProviders = lib.optionalAttrs isWork {
-            Intranet = {
-              type = "inline";
-              behavior = "classical";
-              payload = [
-                "DOMAIN-SUFFIX,${corpHosts.domain}"
-                "IP-CIDR,10.0.0.0/8,no-resolve"
-              ];
-            };
-          };
-
           prependRules = [
             "PROCESS-NAME,tailscaled,DIRECT"
             "PROCESS-NAME,.tailscaled-wrapped,DIRECT"
@@ -315,10 +293,7 @@ in
                 "DOMAIN-SUFFIX,ts.net,Tailscale"
                 "IP-CIDR,${tailscale.ipv4Cidr},Tailscale,no-resolve"
               ]
-          )
-          ++ lib.optionals isWork [
-            "RULE-SET,Intranet,DIRECT"
-          ];
+          );
         };
       };
 

@@ -105,7 +105,6 @@ creation_rules:
     key_groups:
       - age:
           - *macbook
-          - *wsl
 
   - path_regex: ^secrets/wsl\.yaml$
     key_groups:
