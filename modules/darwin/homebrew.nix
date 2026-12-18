@@ -54,6 +54,9 @@ in
       extraEnv = {
         DO_NOT_TRACK = "1";
         HOMEBREW_NO_ANALYTICS = "1";
+        # Prevent Homebrew's utils/sudo.sh from running `sudo --reset-timestamp` before its first
+        # `sudo` call, which would wipe the cached timestamp from activation.
+        HOMEBREW_SUDO_CHECKED = "1";
         XDG_CONFIG_HOME = config.home-manager.users.${config.homebrew.user}.xdg.configHome;
       };
       upgrade = true;
