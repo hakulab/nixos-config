@@ -130,11 +130,14 @@ in
     '';
 
     # Preserve SUDO_ASKPASS across nix-darwin's `sudo --user` Homebrew handoff for `sudo -A` cask
-    # upgrades, and point `pam_login_service` at `sudo-i` so `sudo -i` bypasses `sudo_local` GUI
-    # auth dialogs in SSH-attached tmux sessions.
+    # upgrades, point `pam_login_service` at `sudo-i` so `sudo -i` bypasses `sudo_local` GUI auth
+    # dialogs in SSH-attached tmux sessions, and use global sudo timestamps because macOS defaults
+    # to `use_pty` with `timestamp_type = tty`, preventing nested `sudo` hops during activation
+    # from reusing the outer tty's cached timestamp.
     security.sudo.extraConfig = ''
       Defaults:root,%admin env_keep += "SUDO_ASKPASS"
       Defaults pam_login_service = sudo-i
+      Defaults timestamp_type = global
     '';
 
     # ----------------------------------------------------------------------------------------------
