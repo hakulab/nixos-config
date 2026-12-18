@@ -126,6 +126,8 @@ in
       # R2 aborts incomplete uploads via its bucket lifecycle rule, and the scoped token only
       # grants Object Read & Write.
       abortIncompleteUploadsDays = 0;
+      # Sort after cache.nixos.org (40) so upstream packages resolve there first.
+      priority = 50;
 
       gc = {
         enable = true;
