@@ -106,8 +106,8 @@ in
           endpoint = backblaze.s3Endpoint;
           force_path_style = true;
 
-          # B2 doesn't support ACL headers. The bucket stays private and is served via the
-          # Cloudflare Worker CDN.
+          # B2 doesn't support ACL headers. The bucket stays private and public prefixes are served
+          # via the Cloudflare Worker CDN.
           upload_acl = {
             public = null;
             private = null;
@@ -118,22 +118,21 @@ in
           captions = mkBucket "captions";
           original_video_files = mkBucket "original-video-files";
           redundancy = mkBucket "redundancy";
-          # Private buckets omit base_url so PeerTube serves them via authenticated proxy or
-          # presigned S3 URLs (unsigned CDN paths are blocked in b2-worker).
-          staging = mkPrivateBucket "staging";
           storyboards = mkBucket "storyboards";
           streaming_playlists = mkBucket "streaming-playlists";
           thumbnails = mkBucket "thumbnails";
           torrents = mkBucket "torrents";
           uploads = mkBucket "uploads";
-          user_exports = mkPrivateBucket "user-exports";
           web_videos = mkBucket "web-videos";
+
+          # Private prefixes omit base_url so PeerTube accesses staging directly over S3 and
+          # serves user_exports via presigned S3 URLs (b2-worker blocks unsigned requests to both).
+          staging = mkPrivateBucket "staging";
+          user_exports = mkPrivateBucket "user-exports";
         };
 
         # Offloaded to MacBook via remote runner over Tailscale (v-direct.hakula.xyz is
-        # Tailscale-only and bypasses Cloudflare to avoid upload size limits and timeouts). Remote
-        # runners use hq-transcode.patch directly, so peertube-plugin-custom-transcoding-profile on
-        # us-1 is redundant and can be removed on rollout:
+        # Tailscale-only and bypasses Cloudflare to avoid upload size limits and timeouts):
         #
         #   peertube-runner server
         #   peertube-runner register \
