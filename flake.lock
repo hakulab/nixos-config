@@ -102,11 +102,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797586955,
-        "narHash": "sha256-SnaGtFrCZw8uhSHNy4t4HVadOYBQKbeyvA7d3sHn5MA=",
+        "lastModified": 1797616835,
+        "narHash": "sha256-qQvzi2NyoHHGcA/xveuHczy5RQ2uS+ajciFl+w3LPvg=",
         "owner": "hakulab",
         "repo": "agents.nix",
-        "rev": "c163fc8ea233e37fdd5f2a455fcb035a5c95ea5c",
+        "rev": "cc598abaa4a27a82eb7cce9b23efdb5cbbaf6638",
         "type": "github"
       },
       "original": {
@@ -158,11 +158,11 @@
         "systems": "systems_2"
       },
       "locked": {
-        "lastModified": 1796500256,
-        "narHash": "sha256-4FDgrq875Qt+qZ6q/yA2CwT2cG+02f3G1KtG8KFa/BQ=",
+        "lastModified": 1797587785,
+        "narHash": "sha256-pIuY0mt5iQVkOG6GIzJVhpfVMWtgSJJJoiNfvdYXeRQ=",
         "owner": "nix-community",
         "repo": "colmena",
-        "rev": "75afae47e7effb1724f27cb4b71553be162536de",
+        "rev": "726d62dec974a561c313d5410fb16daea23b77ad",
         "type": "github"
       },
       "original": {
@@ -481,11 +481,11 @@
         "wakatime-cli": "wakatime-cli"
       },
       "locked": {
-        "lastModified": 1797554859,
-        "narHash": "sha256-m96GWJ/i1Ny0XBLuruh5vvAAxvWB6pDNoE7fv4CBjhA=",
+        "lastModified": 1797609870,
+        "narHash": "sha256-YYMBOWuyeAp21i9WeTtljiXtz1mOTxgL1zk80qykS6w=",
         "owner": "hakulab",
         "repo": "flake-catalog",
-        "rev": "c859bb31ba83698498c80100c23a723e91438519",
+        "rev": "ed68ead8cf0951c8c43ccd41bf18c644686fe9fa",
         "type": "github"
       },
       "original": {
@@ -1065,11 +1065,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1797499250,
-        "narHash": "sha256-Ok2HCXOsiHl3UUceh8AZQFVYEk6N9x+XtvEjAAg00S4=",
+        "lastModified": 1797597011,
+        "narHash": "sha256-4sg7DfKQmSZuhx3QFCCiKb2En+0GtFQ7ZxTDH7EtRN8=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "9a7d0a883d1da85d420eb58839fba7b857b213c7",
+        "rev": "42cab1c1feb37d6cb2d29e65a0d8fc0138753202",
         "type": "github"
       },
       "original": {
@@ -1085,11 +1085,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797322723,
-        "narHash": "sha256-QCCJMSojPBPQbT6RdS9X+o12KvQ429SFLjUj1D3/hls=",
+        "lastModified": 1797585618,
+        "narHash": "sha256-3y9gxZd/D8Pb63U/lonJGWemw9s+Df7cM/Lv8eKbajw=",
         "owner": "Mic92",
         "repo": "niks3",
-        "rev": "835171afe6a5ca5ecfce775925148a81528b9e83",
+        "rev": "51e30e3dfbd46b0954a885267737a8b1fe30cb6e",
         "type": "github"
       },
       "original": {
@@ -1447,11 +1447,11 @@
     },
     "nixpkgs_6": {
       "locked": {
-        "lastModified": 1797424062,
-        "narHash": "sha256-sgUkOj9IvZd3pjXHWrzJ1Q83XkBg/cvjHifiuKSyLLo=",
+        "lastModified": 1797538450,
+        "narHash": "sha256-L+QR2/Mrnz3s/osFfYnHwhWvRuLm4gRwi0CdcWtnN8Y=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "c11a2397baf84ceae79f44c86f57452c4320fde8",
+        "rev": "d33083e70a19ddc785e800fe616d5458c4651efb",
         "type": "github"
       },
       "original": {
@@ -1517,16 +1517,16 @@
         "rust-overlay": "rust-overlay_3"
       },
       "locked": {
-        "lastModified": 1797511172,
-        "narHash": "sha256-uRaMUVJh5UBoBYmukcDokzAGMqhiapjZl2znWhFLGl8=",
+        "lastModified": 1797607139,
+        "narHash": "sha256-zLMQKRSUu9A2acf7m7KzArkOoyknfSpcz0wA0vkT0eM=",
         "owner": "hakulab",
         "repo": "oxide-code",
-        "rev": "b901fb04e8222320b40833e6864608375d240109",
+        "rev": "0752cc107548a5f517fc45cbd03521e3134be967",
         "type": "github"
       },
       "original": {
         "owner": "hakulab",
-        "ref": "v0.2.0-rc.1",
+        "ref": "v0.2.0-rc.2",
         "repo": "oxide-code",
         "type": "github"
       }
@@ -1537,11 +1537,11 @@
         "nixpkgs": "nixpkgs_9"
       },
       "locked": {
-        "lastModified": 1797539971,
-        "narHash": "sha256-l7rHnuNPE8cmZVhtN7JUqU3wH6k6zq0H9V1Ew1+hdd4=",
+        "lastModified": 1797608544,
+        "narHash": "sha256-K1zYiqfg2hlpQ4CW2TLGgC02+oE31N7gh6Gs05vf0sk=",
         "owner": "hakulab",
         "repo": "plugins",
-        "rev": "c97e5b9c26be6ecc280595028b444896e871d387",
+        "rev": "f45af11f027e16aa98a4697243cc35c6d362c221",
         "type": "github"
       },
       "original": {
@@ -1641,11 +1641,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797495327,
-        "narHash": "sha256-iaVY4RPGul5aSYu0UtdPH+7OBt6kWplOWlSSPeeyqc0=",
+        "lastModified": 1797580610,
+        "narHash": "sha256-yTvztENzFoHl44aZNdsOdNxVQ5RQfOhcO7C7+hGAviA=",
         "owner": "oxalica",
         "repo": "rust-overlay",
-        "rev": "d7247da512f137bc56f529511a0fea50ec0b37b3",
+        "rev": "7fa794cf6ea35b7d64455be9972fdd967d5748d5",
         "type": "github"
       },
       "original": {
