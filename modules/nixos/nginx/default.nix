@@ -98,11 +98,20 @@ let
   };
 
   cloudflareVhostConfig = baseVhostConfig // {
-    extraConfig = baseVhostConfig.extraConfig + ''
-      ssl_client_certificate ${cloudflareOriginCA};
-      ssl_verify_client on;
-      real_ip_header CF-Connecting-IP;
-    '';
+    extraConfig =
+      baseVhostConfig.extraConfig
+      + ''
+        ssl_client_certificate ${cloudflareOriginCA};
+        ssl_verify_client on;
+      ''
+      + lib.optionalString (!xrayEnabled) ''
+        # Safe strictly because ssl_verify_client authenticates Cloudflare as the only peer.
+        set_real_ip_from 0.0.0.0/0;
+        set_real_ip_from ::/0;
+      ''
+      + ''
+        real_ip_header CF-Connecting-IP;
+      '';
   };
 
   noBufferingExtraConfig = ''
@@ -241,6 +250,11 @@ in
         lib.optionalString xrayEnabled ''
           set_real_ip_from unix:;
           real_ip_header proxy_protocol;
+
+        ''
+        + lib.optionalString vaultwardenCfg.enable ''
+          limit_req_zone $binary_remote_addr zone=vw_auth:10m rate=5r/m;
+          limit_req_zone $binary_remote_addr zone=vw_api:10m rate=30r/s;
 
         ''
         + ''
@@ -525,21 +539,31 @@ in
         }
       );
 
-      # Vaultwarden password manager (Tailscale-only)
+      # Vaultwarden password manager (Cloudflare proxied)
       virtualHosts.${vaultwardenCfg.domain} = lib.mkIf vaultwardenCfg.enable (
-        baseVhostConfig
+        let
+          vaultwardenAuthLocation = {
+            proxyPass = vaultwardenUpstream;
+            extraConfig = ''
+              limit_req zone=vw_auth burst=5 nodelay;
+              limit_req_status 429;
+            '';
+          };
+        in
+        cloudflareVhostConfig
         // {
-          extraConfig =
-            baseVhostConfig.extraConfig
-            + ''
-              client_max_body_size 525M;
-            ''
-            + tailscaleAllowExtraConfig;
+          extraConfig = cloudflareVhostConfig.extraConfig + ''
+            client_max_body_size 100M;
+          '';
 
           locations = {
-            "/admin" = {
+            "^~ /admin" = {
               return = "404";
             };
+
+            "= /identity/connect/token" = vaultwardenAuthLocation;
+            "= /api/accounts/prelogin" = vaultwardenAuthLocation;
+            "^~ /api/two-factor/" = vaultwardenAuthLocation;
 
             "/notifications/hub" = {
               proxyPass = vaultwardenUpstream;
@@ -552,6 +576,10 @@ in
 
             "/" = {
               proxyPass = vaultwardenUpstream;
+              extraConfig = ''
+                limit_req zone=vw_api burst=60 nodelay;
+                limit_req_status 429;
+              '';
             };
           };
         }

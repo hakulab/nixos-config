@@ -26,7 +26,8 @@
     domain = "hakula.xyz";
     firewall = {
       enable = true;
-      interfaces.${config.services.tailscale.interfaceName}.allowedTCPPorts = [ 443 ];
+      # GCP VPC restricts TCP 443 to Cloudflare IPs; Nginx enforces origin pull mTLS.
+      allowedTCPPorts = [ 443 ];
     };
   };
 

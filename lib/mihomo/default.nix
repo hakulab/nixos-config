@@ -126,7 +126,6 @@ let
 
           "beszel.hakula.xyz"
           "derp.hakula.xyz"
-          "vault.hakula.xyz"
           "+.tailscale.com"
           "+.ts.net"
         ];
@@ -283,13 +282,11 @@ in
             if tailscaleSocksPort == null then
               [
                 "DOMAIN,beszel.hakula.xyz,DIRECT"
-                "DOMAIN,vault.hakula.xyz,DIRECT"
                 "DOMAIN-SUFFIX,ts.net,DIRECT"
               ]
             else
               [
                 "DOMAIN,beszel.hakula.xyz,Tailscale"
-                "DOMAIN,vault.hakula.xyz,Tailscale"
                 "DOMAIN-SUFFIX,ts.net,Tailscale"
                 "IP-CIDR,${tailscale.ipv4Cidr},Tailscale,no-resolve"
               ]
