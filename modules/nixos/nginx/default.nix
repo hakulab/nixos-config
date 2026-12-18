@@ -490,18 +490,21 @@ in
         }
       );
 
-      # PeerTube remote runner (direct HTTPS, bypasses Cloudflare)
+      # PeerTube remote runner (Tailscale-only, bypasses Cloudflare)
       virtualHosts."v-direct.hakula.xyz" = lib.mkIf config.hakula.services.peertube.enable (
         baseVhostConfig
         // {
-          # All timeouts match PeerTube's http_timeouts.request = "24 hours".
-          extraConfig = baseVhostConfig.extraConfig + ''
-            client_header_timeout 86400s;
-            client_body_timeout 86400s;
-            send_timeout 86400s;
-            proxy_send_timeout 86400s;
-            proxy_read_timeout 86400s;
-          '';
+          # All timeouts match PeerTube's http_timeouts.request = "2 hours".
+          extraConfig =
+            baseVhostConfig.extraConfig
+            + ''
+              client_header_timeout 7200s;
+              client_body_timeout 7200s;
+              send_timeout 7200s;
+              proxy_send_timeout 7200s;
+              proxy_read_timeout 7200s;
+            ''
+            + tailscaleAllowExtraConfig;
 
           locations."/api/v1/runners/" = {
             proxyPass = peertubeUpstream;

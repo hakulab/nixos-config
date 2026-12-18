@@ -24,6 +24,11 @@ let
     base_url = "${cdnBaseUrl}/${cfg.b2Bucket}";
     prefix = "${suffix}/";
   };
+
+  mkPrivateBucket = suffix: {
+    bucket_name = cfg.b2Bucket;
+    prefix = "${suffix}/";
+  };
 in
 {
   # ------------------------------------------------------------------------------------------------
@@ -113,24 +118,22 @@ in
           captions = mkBucket "captions";
           original_video_files = mkBucket "original-video-files";
           redundancy = mkBucket "redundancy";
-
-          # Resumable upload staging must never be public (no base_url, blocked in b2-worker).
-          staging = {
-            bucket_name = cfg.b2Bucket;
-            prefix = "staging/";
-          };
-
+          # Private buckets omit base_url so PeerTube serves them via authenticated proxy or
+          # presigned S3 URLs (unsigned CDN paths are blocked in b2-worker).
+          staging = mkPrivateBucket "staging";
           storyboards = mkBucket "storyboards";
           streaming_playlists = mkBucket "streaming-playlists";
           thumbnails = mkBucket "thumbnails";
           torrents = mkBucket "torrents";
           uploads = mkBucket "uploads";
-          user_exports = mkBucket "user-exports";
+          user_exports = mkPrivateBucket "user-exports";
           web_videos = mkBucket "web-videos";
         };
 
-        # Offloaded to MacBook via remote runner (connects via direct HTTPS, bypassing Cloudflare to
-        # avoid upload size limits and timeouts):
+        # Offloaded to MacBook via remote runner over Tailscale (v-direct.hakula.xyz is
+        # Tailscale-only and bypasses Cloudflare to avoid upload size limits and timeouts). Remote
+        # runners use hq-transcode.patch directly, so peertube-plugin-custom-transcoding-profile on
+        # us-1 is redundant and can be removed on rollout:
         #
         #   peertube-runner server
         #   peertube-runner register \
@@ -149,7 +152,7 @@ in
 
         tracker.enabled = false;
 
-        http_timeouts.request = "24 hours";
+        http_timeouts.request = "2 hours";
       };
     };
 
