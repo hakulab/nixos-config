@@ -4,7 +4,6 @@
 
 {
   config,
-  lib,
   repo,
   hostName,
   ...
@@ -46,8 +45,7 @@
     # ----------------------------------------------------------------------------------------------
     # Assistant Tooling
     # ----------------------------------------------------------------------------------------------
-    # Tailnet peers reach this distro through tailscale0 instead of loopback.
-    agents.t3code.lan = lib.mkDefault true;
+    agents.t3code.enable = false;
   };
 
   # ------------------------------------------------------------------------------------------------
