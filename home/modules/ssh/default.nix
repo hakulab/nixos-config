@@ -6,7 +6,6 @@
   config,
   lib,
   servers,
-  ssh,
   ...
 }:
 
@@ -85,15 +84,6 @@ in
         HostName = "hakula-macbook";
         User = "hakula";
         Port = 22;
-        IdentityFile = "${homeDir}/.ssh/id_ed25519";
-        ProxyCommand = "tailscale nc %h %p";
-        ForwardAgent = true;
-      };
-
-      "Hakula-Work" = {
-        HostName = "wsl";
-        User = "hakula";
-        Port = ssh.port;
         IdentityFile = "${homeDir}/.ssh/id_ed25519";
         ProxyCommand = "tailscale nc %h %p";
         ForwardAgent = true;
