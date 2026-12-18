@@ -45,10 +45,6 @@ in
         assertion = config.hakula.services.nginx.enable;
         message = "Vaultwarden requires Nginx. Enable it via hakula.services.nginx.enable = true.";
       }
-      {
-        assertion = config.hakula.services.tailscale.enable;
-        message = "Vaultwarden requires Tailscale. Enable it via hakula.services.tailscale.enable = true.";
-      }
     ];
 
     # ----------------------------------------------------------------------------------------------
@@ -92,6 +88,8 @@ in
         SIGNUPS_ALLOWED = false;
         INVITATIONS_ALLOWED = false;
         SHOW_PASSWORD_HINT = false;
+        LOGIN_RATELIMIT_SECONDS = 60;
+        LOGIN_RATELIMIT_MAX_BURST = 5;
         PUSH_ENABLED = true;
         PUSH_RELAY_URI = "https://push.bitwarden.com";
         PUSH_IDENTITY_URI = "https://identity.bitwarden.com";

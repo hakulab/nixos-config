@@ -26,7 +26,7 @@
     domain = "hakula.xyz";
     firewall = {
       enable = true;
-      interfaces.${config.services.tailscale.interfaceName}.allowedTCPPorts = [ 443 ];
+      allowedTCPPorts = [ 443 ];
     };
   };
 
