@@ -47,7 +47,6 @@ def main [
     | from yaml
     | upsert proxies { $config.prependProxies ++ ($in | default []) }
     | update rules { $prepended_rules ++ $in }
-    | upsert rule-providers { default {} | merge $config.ruleProviders }
   )
 
   # The base replaces each top-level key it sets, since the ports and DNS belong to the host, and

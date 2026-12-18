@@ -54,7 +54,6 @@ def setup-env [previous: bool]: nothing -> record {
     proxyVars: []
     curlArgs: []
     prependProxies: [$PREPEND_PROXY]
-    ruleProviders: {}
     prependRules: ["DOMAIN-SUFFIX,internal.example,DIRECT"]
   }
   | to json
