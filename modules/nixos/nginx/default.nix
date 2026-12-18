@@ -310,27 +310,28 @@ in
       # --------------------------------------------------------------------------------------------
       # Virtual hosts
       # --------------------------------------------------------------------------------------------
-      # Default: Proxy to REALITY host (anti-fingerprint) when Xray is enabled, else drop
+      # Default: drop unmatched hosts and bare IP probes
       virtualHosts."_" = baseVhostConfig // {
         default = true;
-
-        locations."/" =
-          if xrayEnabled then
-            {
-              proxyPass = "https://$reality_upstream";
-              extraConfig = ''
-                set $reality_upstream ${realitySniHost};
-                proxy_ssl_server_name on;
-                proxy_ssl_name ${realitySniHost};
-                proxy_set_header Host ${realitySniHost};
-                resolver 8.8.8.8 1.1.1.1;
-              '';
-            }
-          else
-            {
-              return = "444";
-            };
+        locations."/".return = "444";
       };
+
+      # Xray REALITY fallback (serves only the configured REALITY SNI host)
+      virtualHosts.${realitySniHost} = lib.mkIf xrayEnabled (
+        baseVhostConfig
+        // {
+          locations."/" = {
+            proxyPass = "https://$reality_upstream";
+            extraConfig = ''
+              set $reality_upstream ${realitySniHost};
+              proxy_ssl_server_name on;
+              proxy_ssl_name ${realitySniHost};
+              proxy_set_header Host ${realitySniHost};
+              resolver 8.8.8.8 1.1.1.1;
+            '';
+          };
+        }
+      );
 
       # Beszel monitoring hub (Tailscale-only)
       virtualHosts.${config.hakula.services.beszel.hub.domain} =
