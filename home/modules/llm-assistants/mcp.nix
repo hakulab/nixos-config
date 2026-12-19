@@ -22,6 +22,8 @@ let
     "mirrorCatalog"
   ];
 
+  personalServerNames = [ "holdingNotes" ];
+
   caSecret = "llm-assistants/corp-gateway/cachain.crt";
   claudeGatewayKeySecret = "llm-assistants/corp-gateway/api-key/claude-code";
   confluencePatSecret = "llm-assistants/mcp/confluence-pat";
@@ -56,8 +58,7 @@ in
     # MCP configuration
     # ----------------------------------------------------------------------------------------------
     agents.mcp = {
-      disabledServers =
-        if hostType == "personal" then lib.mkDefault corpServerNames else [ "holdingNotes" ];
+      disabledServers = if hostType == "personal" then corpServerNames else personalServerNames;
       uv.isolatedConfig = !config.hakula.corp-mirrors.enable;
 
       presets = {
