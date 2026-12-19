@@ -22,7 +22,9 @@ let
     "mirrorCatalog"
   ];
 
-  personalServerNames = [ "holdingNotes" ];
+  personalServerNames = [
+    "holdingNotes"
+  ];
 
   caSecret = "llm-assistants/corp-gateway/cachain.crt";
   claudeGatewayKeySecret = "llm-assistants/corp-gateway/api-key/claude-code";
