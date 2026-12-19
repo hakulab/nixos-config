@@ -66,6 +66,11 @@ jobs:
       fail-fast: false
       matrix:
         config:
+          - id: tw-1
+            deploy: true
+            name: tw-1 (x86_64-linux, GCP)
+            runner: ubuntu-latest
+            target: .#nixosConfigurations.tw-1.config.system.build.toplevel
           - id: us-1
             deploy: true
             name: us-1 (x86_64-linux, CloudCone SC2)

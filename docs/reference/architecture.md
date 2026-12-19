@@ -6,6 +6,7 @@ A flake-based NixOS / nix-darwin configuration. Every host registers through one
 
 | Output                               | Platform         | Role                                  |
 | ------------------------------------ | ---------------- | ------------------------------------- |
+| `nixosConfigurations.tw-1`           | `x86_64-linux`   | NixOS server, GCP                     |
 | `nixosConfigurations.us-1`           | `x86_64-linux`   | NixOS server, CloudCone SC2           |
 | `nixosConfigurations.us-2`           | `x86_64-linux`   | NixOS server, GCP                     |
 | `nixosConfigurations.us-4`           | `x86_64-linux`   | NixOS server, DMIT                    |
@@ -22,7 +23,7 @@ A flake-based NixOS / nix-darwin configuration. Every host registers through one
 │   ├── _profiles/
 │   │   ├── platform/               # Hardware / runtime shape (cloudcone-sc2, container, wsl, ...)
 │   │   └── role/                   # Server or workstation role
-│   ├── servers/                    # NixOS servers (us-1, us-2, us-4), all personal
+│   ├── servers/                    # NixOS servers (tw-1, us-1, us-2, us-4), all personal
 │   ├── workstations/
 │   │   ├── personal/               # macbook (Darwin)
 │   │   └── work/                   # wsl (NixOS-WSL)
