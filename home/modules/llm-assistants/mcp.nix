@@ -7,6 +7,7 @@
   pkgs,
   lib,
   corpHosts,
+  flakeConfigName,
   hostType,
   secretPath,
   ...
@@ -14,6 +15,7 @@
 
 let
   cfg = config.hakula.llm-assistants;
+  isMacbook = flakeConfigName == "macbook";
 
   corpServerNames = [
     "atlassian"
@@ -28,6 +30,7 @@ let
   exaApiKeySecret = "llm-assistants/mcp/exa-api-key";
   githubPatSecret = "github/pat";
   gitlabPatSecret = "gitlab/pat";
+  holdingNotesTokenSecret = "llm-assistants/mcp/holdingnotes-token";
 
   mcpServerSecrets = {
     atlassian = [ confluencePatSecret ];
@@ -38,6 +41,9 @@ let
     exa = [ exaApiKeySecret ];
     github = [ githubPatSecret ];
     gitlab = [ gitlabPatSecret ];
+  }
+  // lib.optionalAttrs isMacbook {
+    holdingNotes = [ holdingNotesTokenSecret ];
   };
 
   serverEnabled = name: !(lib.elem name config.agents.mcp.disabledServers);
@@ -113,6 +119,17 @@ in
             "exa-web_search_exa"
             "you-you-search"
           ];
+        };
+
+        holdingNotes = lib.mkIf (isMacbook && serverEnabled "holdingNotes") {
+          displayName = "HoldingNotes";
+          type = "stdio";
+          command = [
+            (lib.getExe pkgs.mcp-proxy)
+            "--transport=streamablehttp"
+            "https://ericjing.cn/stock/api/mcp"
+          ];
+          envFiles.API_ACCESS_TOKEN = secretPath holdingNotesTokenSecret;
         };
 
         mirrorCatalog = lib.mkIf (serverEnabled "mirrorCatalog") {

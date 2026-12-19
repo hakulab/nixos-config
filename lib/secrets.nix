@@ -130,6 +130,7 @@ let
       "betterdisplay/email"
       "betterdisplay/key"
       "drivedx/license"
+      "llm-assistants/mcp/holdingnotes-token"
       "mail-archive/hakula-password"
       "mail-archive/qq-password"
     ]
