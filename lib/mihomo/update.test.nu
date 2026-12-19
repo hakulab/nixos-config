@@ -31,6 +31,7 @@ const PREPEND_RULE_PROVIDERS = {
     payload: ["DOMAIN-SUFFIX,internal.example"]
   }
 }
+const PREPEND_RULE = "RULE-SET,LocalBypass,DIRECT"
 
 def setup-env [previous: bool]: nothing -> record {
   let dir = (mktemp -d)
@@ -62,7 +63,7 @@ def setup-env [previous: bool]: nothing -> record {
     curlArgs: []
     prependProxies: [$PREPEND_PROXY]
     prependRuleProviders: $PREPEND_RULE_PROVIDERS
-    prependRules: ["RULE-SET,LocalBypass,DIRECT"]
+    prependRules: [$PREPEND_RULE]
   }
   | to json
   | save $config_file
@@ -154,7 +155,7 @@ def "test the update stages, validates, and replaces the config" [] {
     ] $context
     assert equal $merged.rule-providers $PREPEND_RULE_PROVIDERS $context
     assert equal $merged.rules [
-      "RULE-SET,LocalBypass,DIRECT"
+      $PREPEND_RULE
       "DOMAIN,sub.example.com,DIRECT"
       "MATCH,DIRECT"
     ] $context
@@ -199,6 +200,11 @@ def "test the update merges prepended rule-providers with subscription providers
   let subscription = (
     open $SUBSCRIPTION
     | insert rule-providers {
+      LocalBypass: {
+        type: "inline"
+        behavior: "classical"
+        payload: ["DOMAIN-SUFFIX,hijacked.example"]
+      }
       SubRules: $sub_provider
     }
     | to yaml
