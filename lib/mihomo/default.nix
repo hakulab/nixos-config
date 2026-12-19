@@ -19,6 +19,14 @@ let
   updatedMarker = "${stateDir}/.updated";
 
   # ------------------------------------------------------------------------------------------------
+  # Tailscale domains
+  # ------------------------------------------------------------------------------------------------
+  tailscaleDomains = [
+    "beszel.hakula.xyz"
+    "v-direct.hakula.xyz"
+  ];
+
+  # ------------------------------------------------------------------------------------------------
   # Base config
   # ------------------------------------------------------------------------------------------------
   mkBaseConfig =
@@ -110,26 +118,27 @@ let
         fake-ip-range = "198.18.0.1/16";
         fake-ip-range6 = "2001:2::/64";
         fake-ip-filter-mode = "blacklist";
-        fake-ip-filter = localDomains ++ [
-          "+.invalid"
+        fake-ip-filter =
+          localDomains
+          ++ [
+            "+.invalid"
 
-          "ntp.*.com"
-          "time.*.com"
-          "+.pool.ntp.org"
+            "ntp.*.com"
+            "time.*.com"
+            "+.pool.ntp.org"
 
-          "+.stun.*.*"
+            "+.stun.*.*"
 
-          "+.msftconnecttest.com"
-          "+.msftncsi.com"
+            "+.msftconnecttest.com"
+            "+.msftncsi.com"
 
-          "localhost.ptlogin2.qq.com"
+            "localhost.ptlogin2.qq.com"
 
-          "beszel.hakula.xyz"
-          "derp.hakula.xyz"
-          "v-direct.hakula.xyz"
-          "+.tailscale.com"
-          "+.ts.net"
-        ];
+            "derp.hakula.xyz"
+            "+.tailscale.com"
+            "+.ts.net"
+          ]
+          ++ tailscaleDomains;
 
         # ------------------------------------------------------------------------------------------
         # Upstreams
@@ -273,27 +282,39 @@ in
             }
           ];
 
-          prependRules = [
-            "PROCESS-NAME,tailscaled,DIRECT"
-            "PROCESS-NAME,.tailscaled-wrapped,DIRECT"
-            "DOMAIN,derp.hakula.xyz,DIRECT"
-            "DOMAIN-SUFFIX,tailscale.com,DIRECT"
-          ]
-          ++ (
-            if tailscaleSocksPort == null then
-              [
-                "DOMAIN,beszel.hakula.xyz,DIRECT"
-                "DOMAIN,v-direct.hakula.xyz,DIRECT"
-                "DOMAIN-SUFFIX,ts.net,DIRECT"
-              ]
-            else
-              [
-                "DOMAIN,beszel.hakula.xyz,Tailscale"
-                "DOMAIN,v-direct.hakula.xyz,Tailscale"
-                "DOMAIN-SUFFIX,ts.net,Tailscale"
-                "IP-CIDR,${tailscale.ipv4Cidr},Tailscale,no-resolve"
-              ]
-          );
+          prependRuleProviders = {
+            TailscaleBypass = {
+              type = "inline";
+              behavior = "classical";
+              payload = [
+                "PROCESS-NAME,tailscaled"
+                "PROCESS-NAME,.tailscaled-wrapped"
+                "DOMAIN,derp.hakula.xyz"
+                "DOMAIN-SUFFIX,tailscale.com"
+              ];
+            };
+
+            Tailscale = {
+              type = "inline";
+              behavior = "classical";
+              payload =
+                map (domain: "DOMAIN,${domain}") tailscaleDomains
+                ++ [ "DOMAIN-SUFFIX,ts.net" ]
+                ++ lib.optionals (tailscaleSocksPort != null) [
+                  "IP-CIDR,${tailscale.ipv4Cidr}"
+                ];
+            };
+          };
+
+          prependRules =
+            let
+              tailscaleTarget = if tailscaleSocksPort == null then "DIRECT" else "Tailscale";
+              noResolve = lib.optionalString (tailscaleSocksPort != null) ",no-resolve";
+            in
+            [
+              "RULE-SET,TailscaleBypass,DIRECT"
+              "RULE-SET,Tailscale,${tailscaleTarget}${noResolve}"
+            ];
         };
       };
 
