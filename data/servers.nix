@@ -7,6 +7,19 @@ let
   ssh = import ./ssh.nix;
 in
 {
+  tw-1 = {
+    inherit (ssh) port;
+    name = "tw-1";
+    displayName = "GCP-TW-1";
+    provider = "GCP";
+    hostKey = keys.hosts.tw-1;
+    isBuilder = false;
+    iap = {
+      project = "hakula-infra";
+      zone = "asia-east1-b";
+    };
+  };
+
   us-1 = {
     ip = "148.135.55.79";
     inherit (ssh) port;

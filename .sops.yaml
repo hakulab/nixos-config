@@ -16,6 +16,7 @@ keys:
   - &devvm age134twkylks6phgztac8m6c32h2ye050xmnl0f52mt4ukaptvgm9sqnskmeu
 
   # Server SSH host keys (/etc/ssh/ssh_host_ed25519_key)
+  - &tw_1 age150gev7q87w0aynkc4lurddl45wha7wa8ug3dqmztxuykn0060yys73lesq
   - &us_1 age1amm3msgxv4np92qtsgv6m3e3uznsyuj9gwdc2ymg50y5r24rqezqu4v00j
   - &us_2 age1sz43v5mruhnc3mhcg55qt9jl2jmtmarm99ack9vv53chetnl5vrsp9kg7l
   - &us_4 age1830hsfn9zyug494xyw8xq50j99z34fd4svtwcuzjrrkehm7q3u7q5zwady
@@ -33,6 +34,7 @@ creation_rules:
       - age:
           - *macbook
           - *operator
+          - *tw_1
           - *us_1
           - *us_2
           - *us_4
