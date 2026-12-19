@@ -38,10 +38,17 @@ in
             "--run"
             ''
               use_cwd=true
+              if [[ -v GIT_DIR || -v GIT_WORK_TREE || -v GIT_COMMON_DIR ]]; then
+                use_cwd=false
+              fi
+
               for arg in "$@"; do
                 case "$arg" in
                   --) break ;;
-                  -C*|--cd|--cd=*|mcp-server) use_cwd=false; break ;;
+                  -C*|--cd|--cd=*|--worktree|--remote|--remote=*|--cloud|mcp-server)
+                    use_cwd=false
+                    break
+                    ;;
                   app-server) [[ "''${CODEX_ACPX_WORKTREE:-}" == 1 ]] || use_cwd=false ;;
                 esac
               done
