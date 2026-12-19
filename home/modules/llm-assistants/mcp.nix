@@ -7,7 +7,6 @@
   pkgs,
   lib,
   corpHosts,
-  flakeConfigName,
   hostType,
   secretPath,
   ...
@@ -15,7 +14,7 @@
 
 let
   cfg = config.hakula.llm-assistants;
-  isMacbook = flakeConfigName == "macbook";
+  isPersonalDarwin = pkgs.stdenv.hostPlatform.isDarwin && hostType == "personal";
 
   corpServerNames = [
     "atlassian"
@@ -28,9 +27,9 @@ let
   claudeGatewayKeySecret = "llm-assistants/corp-gateway/api-key/claude-code";
   confluencePatSecret = "llm-assistants/mcp/confluence-pat";
   exaApiKeySecret = "llm-assistants/mcp/exa-api-key";
+  holdingNotesTokenSecret = "llm-assistants/mcp/holdingnotes-token";
   githubPatSecret = "github/pat";
   gitlabPatSecret = "gitlab/pat";
-  holdingNotesTokenSecret = "llm-assistants/mcp/holdingnotes-token";
 
   mcpServerSecrets = {
     atlassian = [ confluencePatSecret ];
@@ -41,9 +40,7 @@ let
     exa = [ exaApiKeySecret ];
     github = [ githubPatSecret ];
     gitlab = [ gitlabPatSecret ];
-  }
-  // lib.optionalAttrs isMacbook {
-    holdingNotes = [ holdingNotesTokenSecret ];
+    holdingNotes = lib.optional isPersonalDarwin holdingNotesTokenSecret;
   };
 
   serverEnabled = name: !(lib.elem name config.agents.mcp.disabledServers);
@@ -121,7 +118,7 @@ in
           ];
         };
 
-        holdingNotes = lib.mkIf (isMacbook && serverEnabled "holdingNotes") {
+        holdingNotes = lib.mkIf (isPersonalDarwin && serverEnabled "holdingNotes") {
           displayName = "HoldingNotes";
           type = "stdio";
           command = [
