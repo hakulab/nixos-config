@@ -7,4 +7,7 @@
   "dukascopy.bank"
   "dukascopy.com"
   "dukascopy.ch"
+
+  # Hakula
+  "cache.hakula.xyz"
 ]

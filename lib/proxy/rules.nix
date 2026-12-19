@@ -20,6 +20,12 @@ let
   # ------------------------------------------------------------------------------------------------
   ruleEntries = [
     {
+      kind = "hosted";
+      name = "CustomProxy";
+      file = "custom-proxy.list";
+      policy = "PROXY";
+    }
+    {
       kind = "inline";
       name = "Hakula";
       policy = "DIRECT";
@@ -46,12 +52,6 @@ let
       metaSlug = "category-ads-all";
       surgeSlug = "reject";
       policy = "REJECT";
-    }
-    {
-      kind = "hosted";
-      name = "CustomProxy";
-      file = "custom-proxy.list";
-      policy = "PROXY";
     }
     {
       kind = "domain";
