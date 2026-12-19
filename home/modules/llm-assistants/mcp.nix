@@ -14,7 +14,6 @@
 
 let
   cfg = config.hakula.llm-assistants;
-  isPersonalDarwin = pkgs.stdenv.hostPlatform.isDarwin && hostType == "personal";
 
   corpServerNames = [
     "atlassian"
@@ -40,7 +39,7 @@ let
     exa = [ exaApiKeySecret ];
     github = [ githubPatSecret ];
     gitlab = [ gitlabPatSecret ];
-    holdingNotes = lib.optional isPersonalDarwin holdingNotesTokenSecret;
+    holdingNotes = [ holdingNotesTokenSecret ];
   };
 
   serverEnabled = name: !(lib.elem name config.agents.mcp.disabledServers);
@@ -57,7 +56,8 @@ in
     # MCP configuration
     # ----------------------------------------------------------------------------------------------
     agents.mcp = {
-      disabledServers = lib.mkIf (hostType == "personal") (lib.mkDefault corpServerNames);
+      disabledServers =
+        if hostType == "personal" then lib.mkDefault corpServerNames else [ "holdingNotes" ];
       uv.isolatedConfig = !config.hakula.corp-mirrors.enable;
 
       presets = {
@@ -118,7 +118,7 @@ in
           ];
         };
 
-        holdingNotes = lib.mkIf (isPersonalDarwin && serverEnabled "holdingNotes") {
+        holdingNotes = lib.mkIf (serverEnabled "holdingNotes") {
           displayName = "HoldingNotes";
           type = "stdio";
           command = [
