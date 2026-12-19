@@ -27,6 +27,7 @@ in
     inputs.agents-nix.homeManagerModules.default
 
     ./caldav.nix
+    ./codex.nix
     ./mcp.nix
     ./permissions.nix
     ./providers

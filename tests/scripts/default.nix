@@ -10,4 +10,5 @@
 
 (inputs.devkit.lib.mkLib pkgs).nuTests {
   src = root;
+  runtimeInputs = [ pkgs.git ];
 }
