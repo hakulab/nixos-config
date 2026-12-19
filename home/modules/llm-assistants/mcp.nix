@@ -22,22 +22,28 @@ let
     "mirrorCatalog"
   ];
 
+  personalServerNames = [
+    "holdingNotes"
+  ];
+
+  bifrostApiKeySecret = "llm-assistants/corp-gateway/api-key/claude-code";
   caSecret = "llm-assistants/corp-gateway/cachain.crt";
-  claudeGatewayKeySecret = "llm-assistants/corp-gateway/api-key/claude-code";
   confluencePatSecret = "llm-assistants/mcp/confluence-pat";
   exaApiKeySecret = "llm-assistants/mcp/exa-api-key";
+  holdingNotesTokenSecret = "llm-assistants/mcp/holdingnotes-token";
   githubPatSecret = "github/pat";
   gitlabPatSecret = "gitlab/pat";
 
   mcpServerSecrets = {
     atlassian = [ confluencePatSecret ];
     bifrost = [
-      claudeGatewayKeySecret
+      bifrostApiKeySecret
       caSecret
     ];
     exa = [ exaApiKeySecret ];
     github = [ githubPatSecret ];
     gitlab = [ gitlabPatSecret ];
+    holdingNotes = [ holdingNotesTokenSecret ];
   };
 
   serverEnabled = name: !(lib.elem name config.agents.mcp.disabledServers);
@@ -54,7 +60,7 @@ in
     # MCP configuration
     # ----------------------------------------------------------------------------------------------
     agents.mcp = {
-      disabledServers = lib.mkIf (hostType == "personal") (lib.mkDefault corpServerNames);
+      disabledServers = if hostType == "personal" then corpServerNames else personalServerNames;
       uv.isolatedConfig = !config.hakula.corp-mirrors.enable;
 
       presets = {
@@ -103,7 +109,7 @@ in
             "--verify-ssl=${secretPath caSecret}"
             "${corpHosts.llmGatewayUrl}/mcp"
           ];
-          envFiles.API_ACCESS_TOKEN = secretPath claudeGatewayKeySecret;
+          envFiles.API_ACCESS_TOKEN = secretPath bifrostApiKeySecret;
           permissions.allowTools = [
             "SearXNG-searxng_instance_info"
             "SearXNG-searxng_search_suggestions"
@@ -113,6 +119,17 @@ in
             "exa-web_search_exa"
             "you-you-search"
           ];
+        };
+
+        holdingNotes = lib.mkIf (serverEnabled "holdingNotes") {
+          displayName = "HoldingNotes";
+          type = "stdio";
+          command = [
+            (lib.getExe pkgs.mcp-proxy)
+            "--transport=streamablehttp"
+            "https://ericjing.cn/stock/api/mcp"
+          ];
+          envFiles.API_ACCESS_TOKEN = secretPath holdingNotesTokenSecret;
         };
 
         mirrorCatalog = lib.mkIf (serverEnabled "mirrorCatalog") {
