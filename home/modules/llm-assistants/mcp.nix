@@ -26,8 +26,8 @@ let
     "holdingNotes"
   ];
 
+  bifrostApiKeySecret = "llm-assistants/corp-gateway/api-key/claude-code";
   caSecret = "llm-assistants/corp-gateway/cachain.crt";
-  claudeGatewayKeySecret = "llm-assistants/corp-gateway/api-key/claude-code";
   confluencePatSecret = "llm-assistants/mcp/confluence-pat";
   exaApiKeySecret = "llm-assistants/mcp/exa-api-key";
   holdingNotesTokenSecret = "llm-assistants/mcp/holdingnotes-token";
@@ -37,7 +37,7 @@ let
   mcpServerSecrets = {
     atlassian = [ confluencePatSecret ];
     bifrost = [
-      claudeGatewayKeySecret
+      bifrostApiKeySecret
       caSecret
     ];
     exa = [ exaApiKeySecret ];
@@ -109,7 +109,7 @@ in
             "--verify-ssl=${secretPath caSecret}"
             "${corpHosts.llmGatewayUrl}/mcp"
           ];
-          envFiles.API_ACCESS_TOKEN = secretPath claudeGatewayKeySecret;
+          envFiles.API_ACCESS_TOKEN = secretPath bifrostApiKeySecret;
           permissions.allowTools = [
             "SearXNG-searxng_instance_info"
             "SearXNG-searxng_search_suggestions"
