@@ -4,6 +4,7 @@
 
 {
   config,
+  pkgs,
   lib,
   inputs,
   repoLib,
@@ -69,7 +70,14 @@ in
         # ------------------------------------------------------------------------------------------
         instructions.extraSections = builtins.readFile ./host-environment.md;
 
-        skills.sources = inputs.flake-catalog.lib.skills;
+        skills.sources =
+          inputs.flake-catalog.lib.skills
+          // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
+            use-spark = {
+              source = "/Applications/Spark Desktop.app/Contents/Resources/agent-skills/use-spark";
+              outOfStore = true;
+            };
+          };
 
         # ------------------------------------------------------------------------------------------
         # Primary assistants
