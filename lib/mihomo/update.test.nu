@@ -24,6 +24,14 @@ const PREPEND_PROXY = {
   server: "127.0.0.1"
   port: 1055
 }
+const PREPEND_RULE_PROVIDERS = {
+  LocalBypass: {
+    type: "inline"
+    behavior: "classical"
+    payload: ["DOMAIN-SUFFIX,internal.example"]
+  }
+}
+const PREPEND_RULE = "RULE-SET,LocalBypass,DIRECT"
 
 def setup-env [previous: bool]: nothing -> record {
   let dir = (mktemp -d)
@@ -54,7 +62,8 @@ def setup-env [previous: bool]: nothing -> record {
     proxyVars: []
     curlArgs: []
     prependProxies: [$PREPEND_PROXY]
-    prependRules: ["DOMAIN-SUFFIX,internal.example,DIRECT"]
+    prependRuleProviders: $PREPEND_RULE_PROVIDERS
+    prependRules: [$PREPEND_RULE]
   }
   | to json
   | save $config_file
@@ -144,8 +153,9 @@ def "test the update stages, validates, and replaces the config" [] {
         port: 443
       }
     ] $context
+    assert equal $merged.rule-providers $PREPEND_RULE_PROVIDERS $context
     assert equal $merged.rules [
-      "DOMAIN-SUFFIX,internal.example,DIRECT"
+      $PREPEND_RULE
       "DOMAIN,sub.example.com,DIRECT"
       "MATCH,DIRECT"
     ] $context
@@ -179,4 +189,31 @@ def "test the update skips backup, write, and marker when config is unchanged" [
   assert equal (open --raw $env_info.target | into binary) $initial_bytes $context
   assert equal (open --raw $backup_file) "old-backup\n" $"($context): backup was overwritten"
   assert not ($env_info.marker | path exists) $"($context): stale marker was not cleared"
+}
+
+def "test the update merges prepended rule-providers with subscription providers" [] {
+  let sub_provider = {
+    type: "inline"
+    behavior: "classical"
+    payload: ["DOMAIN-SUFFIX,sub.example"]
+  }
+  let subscription = (
+    open $SUBSCRIPTION
+    | insert rule-providers {
+      LocalBypass: {
+        type: "inline"
+        behavior: "classical"
+        payload: ["DOMAIN-SUFFIX,hijacked.example"]
+      }
+      SubRules: $sub_provider
+    }
+    | to yaml
+  )
+  let result = (run-update 0 $subscription 0 false)
+  let context = $"merge rule-providers: ($result.run.stderr)"
+
+  assert equal $result.run.exit_code 0 $context
+  let merged = (open $result.target)
+  let expected_providers = ($PREPEND_RULE_PROVIDERS | insert SubRules $sub_provider)
+  assert equal $merged.rule-providers $expected_providers $context
 }
