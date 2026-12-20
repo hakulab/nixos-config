@@ -47,8 +47,6 @@ jobs:
       contents: read
       id-token: write
     uses: hakulab/devkit/.github/workflows/nix.yml@v9
-    with:
-      macos: never
 
   build:
     name: Build ${{ matrix.config.name }}
