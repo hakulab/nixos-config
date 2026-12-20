@@ -34,7 +34,7 @@ let
     name: deployConfig:
     repoLib.mkNuCommand {
       inherit pkgs name;
-      script = ./nix-deploy.nu;
+      script = ./scripts/nix-deploy.nu;
       makeWrapperArgs = [
         "--set"
         "NIX_DEPLOY_CONFIG"
