@@ -38,15 +38,12 @@ def read-overlay-dir []: nothing -> oneof<path, nothing> {
     error make {msg: $"Configured overlay flake path does not exist: ($raw)"}
   }
 
-  $expanded | path expand --strict
-}
+  let real = ($expanded | path expand --strict)
+  if ($real | path type) != "dir" or not ($real | path join "flake.nix" | path exists) {
+    error make {msg: $"Configured overlay path is not a flake directory: ($raw)"}
+  }
 
-def is-nixos-config-checkout [dir: path]: nothing -> bool {
-  (
-    ($dir | path join "flake.nix" | path exists)
-    and ($dir | path join "hosts" | path exists)
-    and ($dir | path join "home" | path exists)
-  )
+  $real
 }
 
 def has-overlay-input [overlay_dir: path, input_name: string]: nothing -> bool {
@@ -79,12 +76,37 @@ def has-overlay-input [overlay_dir: path, input_name: string]: nothing -> bool {
   $input_name in ($inputs | columns)
 }
 
+def is-nixos-config-checkout [dir: path]: nothing -> bool {
+  (
+    ($dir | path join "flake.nix" | path exists)
+    and ($dir | path join "hosts" | path exists)
+    and ($dir | path join "home" | path exists)
+    and (not (has-overlay-input $dir "nixos-config"))
+  )
+}
+
+def is-nh-non-applying [args: list<string>]: nothing -> bool {
+  for arg in $args {
+    if $arg == "--" {
+      return false
+    }
+    if $arg in ["-h" "--help" "-n" "--dry"] {
+      return true
+    }
+  }
+  false
+}
+
 def has-colmena-config-flag [args: list<string>]: nothing -> bool {
   for arg in $args {
     if $arg == "--" {
       return false
     }
-    if $arg in ["-f" "--config"] or ($arg | str starts-with "--config=") {
+    if (
+      ($arg | str starts-with "-f")
+      or $arg == "--config"
+      or ($arg | str starts-with "--config=")
+    ) {
       return true
     }
   }
@@ -121,8 +143,10 @@ def run-nh [
 
   ^nh ...$nh_args
 
-  for cmd in $post_switch {
-    ^$cmd
+  if not (is-nh-non-applying $args) {
+    for cmd in $post_switch {
+      ^$cmd
+    }
   }
 }
 
