@@ -22,6 +22,7 @@ in
     ;
 
   aria2 = import ./aria2.nix;
+  backup = import ./backup { inherit lib mkNuCommand; };
   hosts = import ./hosts { inherit mkNuCommand; };
   mihomo = import ./mihomo { inherit lib mkNuCommand proxy; };
   packagesFor = pkgs: import ./packages.nix { inherit pkgs; };

@@ -55,6 +55,7 @@ A flake-based NixOS / nix-darwin configuration. Every host registers through one
 │   ├── telemetry.nix               # Classical rule and /etc/hosts telemetry blocking helpers
 │   ├── tooling.nix                 # Shared development tool groups
 │   ├── wrap-package.nix            # Package wrappers preserving upstream launcher identity
+│   ├── backup/                     # Shared backup heartbeat reporter script and Nix helper
 │   ├── hosts/                      # Shared `/etc/hosts` updater script and Nix helper
 │   ├── mihomo/                     # Shared mihomo settings, update / start / port-check commands
 │   ├── nu-command/                 # Nushell command adapter over devkit
