@@ -22,7 +22,9 @@ const LINUX_CFG = {
   postSwitchCommands: [post-switch-hook]
 }
 
-const COLMENA_CFG = {mode: "colmena"}
+const COLMENA_CFG = {
+  mode: "colmena"
+}
 
 def make-overlay [dir: path, --with-nixos-config-input]: nothing -> path {
   mkdir $dir
@@ -136,19 +138,30 @@ def "test nixsw overlay routing" [] {
 def "test nixsw post-switch hooks" [] {
   let root = (mktemp -d | path expand --strict)
   let cases = [
-    [argv nh_exit expected_calls];
-    [[] 0 [{command: "nh", cwd: $root, args: [os switch ".#wsl"]} {command: "post-switch-hook", args: []}]]
-    [["--help"] 0 [{command: "nh", cwd: $root, args: [os switch ".#wsl" --help]}]]
-    [["-h"] 0 [{command: "nh", cwd: $root, args: [os switch ".#wsl" -h]}]]
-    [["--dry"] 0 [{command: "nh", cwd: $root, args: [os switch ".#wsl" --dry]}]]
-    [["-n"] 0 [{command: "nh", cwd: $root, args: [os switch ".#wsl" -n]}]]
-    [[] 42 [{command: "nh", cwd: $root, args: [os switch ".#wsl"]}]]
+    [argv nh_exit expect_hook];
+    [[] 0 true]
+    [["--help"] 0 false]
+    [["-h"] 0 false]
+    [["--dry"] 0 false]
+    [["-n"] 0 false]
+    [[] 42 false]
   ]
 
   for case in $cases {
     let result = (run-deploy $LINUX_CFG $root $case.argv --nh-exit $case.nh_exit)
+    let nh_call = {
+      command: "nh"
+      cwd: $root
+      args: ([os switch ".#wsl"] | append $case.argv)
+    }
+    let hook_call = {
+      command: "post-switch-hook"
+      args: []
+    }
+    let expected_calls = if $case.expect_hook { [$nh_call $hook_call] } else { [$nh_call] }
+
     assert equal $result.run.exit_code $case.nh_exit
-    assert equal $result.calls $case.expected_calls
+    assert equal $result.calls $expected_calls
   }
 }
 
