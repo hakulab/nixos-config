@@ -359,7 +359,7 @@ def "test nixdp delegates to overlay flake and notes locked input in checkout" [
   let from_checkout = (run-deploy $cfg $checkout [--on us-4] --overlay $overlay)
   assert equal $from_checkout.run.exit_code 0 $from_checkout.run.stderr
   assert ($from_checkout.run.stderr | str contains $"Using overlay flake: ($overlay)")
-  assert ($from_checkout.run.stderr | str contains "does not support --override-input")
+  assert ($from_checkout.run.stderr | str contains "locked nixos-config")
   assert equal $from_checkout.calls [
     {
       command: "colmena"
@@ -371,7 +371,7 @@ def "test nixdp delegates to overlay flake and notes locked input in checkout" [
   let from_other = (run-deploy $cfg $other [--on @cloudcone] --overlay $overlay)
   assert equal $from_other.run.exit_code 0 $from_other.run.stderr
   assert ($from_other.run.stderr | str contains $"Using overlay flake: ($overlay)")
-  assert (not ($from_other.run.stderr | str contains "does not support --override-input"))
+  assert (not ($from_other.run.stderr | str contains "locked nixos-config"))
   assert equal $from_other.calls [
     {
       command: "colmena"

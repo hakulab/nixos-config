@@ -157,10 +157,7 @@ def run-colmena [args: list<string>] {
   }
 
   if $target.override {
-    print --stderr (
-      "Note: colmena does not support --override-input; "
-      + "using the overlay's locked nixos-config input."
-    )
+    print --stderr "Note: colmena uses the overlay's locked nixos-config (no --override-input)."
   }
 
   ^colmena apply -f ($target.overlay | path join "flake.nix") ...$args
