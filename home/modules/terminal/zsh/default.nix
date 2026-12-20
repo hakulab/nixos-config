@@ -6,6 +6,7 @@
   config,
   pkgs,
   lib,
+  repoLib,
   flakeConfigName,
   platformSettings,
   ...
@@ -13,32 +14,51 @@
 
 let
   inherit (pkgs.stdenv.hostPlatform) isDarwin isLinux;
+  json = pkgs.formats.json { };
 
   # ------------------------------------------------------------------------------------------------
   # Post-switch sync
   # ------------------------------------------------------------------------------------------------
   # Re-sync side effects that depend on WSL interop. Empty on hosts without it.
-  postSwitchCommands = lib.concatStringsSep "\n" (
+  postSwitchList =
     lib.optional config.hakula.fonts.windowsSync.enable "install-windows-fonts"
-    ++ lib.optional config.hakula.cursor.windowsSync.enable "sync-windows-cursor-settings"
-  );
+    ++ lib.optional config.hakula.cursor.windowsSync.enable "sync-windows-cursor-settings";
 
-  hasPostSwitchCommands = postSwitchCommands != "";
+  postSwitchCommands = lib.concatStringsSep "\n" postSwitchList;
+  hasPostSwitchCommands = postSwitchList != [ ];
 
   # ------------------------------------------------------------------------------------------------
-  # NixOS switch commands
+  # Deploy commands
   # ------------------------------------------------------------------------------------------------
-  nixosNixswCommand = "nh os switch '.#${flakeConfigName}'";
+  mkDeployCommand =
+    name: deployConfig:
+    repoLib.mkNuCommand {
+      inherit pkgs name;
+      script = ./nix-deploy.nu;
+      makeWrapperArgs = [
+        "--set"
+        "NIX_DEPLOY_CONFIG"
+        (json.generate "${name}.json" deployConfig)
+      ];
+    };
+
+  nixdpCommand = mkDeployCommand "nixdp" {
+    mode = "colmena";
+  };
+
+  nixswCommand = mkDeployCommand "nixsw" {
+    mode = if isDarwin then "nh-darwin" else "nh-os";
+    inherit flakeConfigName;
+    postSwitchCommands = lib.optionals isLinux postSwitchList;
+  };
+
+  # ------------------------------------------------------------------------------------------------
+  # NixOS rollback command
+  # ------------------------------------------------------------------------------------------------
   nixosNixrollCommand = "sudo nixos-rebuild switch --rollback --flake '.#${flakeConfigName}'";
 
-  # nixsw / nixroll run in the user's interactive shell so post-switch commands have a live
-  # WSL_INTEROP socket.
-  nixosNixswScript = pkgs.writeShellScript "nixsw" ''
-    set -euo pipefail
-    ${nixosNixswCommand}
-    ${postSwitchCommands}
-  '';
-
+  # nixroll runs in the user's interactive shell so post-switch commands have a live WSL_INTEROP
+  # socket.
   nixosNixrollScript = pkgs.writeShellScript "nixroll" ''
     set -euo pipefail
     ${nixosNixrollCommand}
@@ -158,7 +178,7 @@ in
       "....." = "cd ../../../..";
 
       # Nix aliases
-      nixdp = "colmena apply";
+      nixdp = lib.getExe nixdpCommand;
       nixup = "nix flake update";
       nixgc = "nh clean all ${platformSettings.nhCleanArgs}";
       nixopt = "nix store optimise";
@@ -222,7 +242,7 @@ in
     // lib.optionalAttrs (isLinux && flakeConfigName != null) {
       # Aliases that target a flake attribute. Skipped on images like devvm that have no
       # nixosConfigurations entry to switch to.
-      nixsw = if hasPostSwitchCommands then "${nixosNixswScript}" else "${nixosNixswCommand}";
+      nixsw = lib.getExe nixswCommand;
       nixroll = if hasPostSwitchCommands then "${nixosNixrollScript}" else "${nixosNixrollCommand}";
       nixtest = "nh os test '.#${flakeConfigName}'";
       nixboot = "nh os boot '.#${flakeConfigName}'";
@@ -233,7 +253,7 @@ in
     }
     // lib.optionalAttrs isDarwin {
       # Nix aliases
-      nixsw = "_sudo_ssh_preauth && nh darwin switch '.#${flakeConfigName}'";
+      nixsw = "_sudo_ssh_preauth && ${lib.getExe nixswCommand}";
       nixroll = "sudo darwin-rebuild switch --rollback";
       nixlist = "sudo darwin-rebuild --list-generations";
 
