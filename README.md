@@ -20,12 +20,12 @@ Run `nixsw` from the repository root to apply the local configuration, and `nixd
 | [Secrets]                  | Managing encrypted credentials                  |
 | [Contributor instructions] | Conventions and verification for changes        |
 
+## License
+
+Copyright (c) 2025-2026 [Hakula](https://hakula.xyz). Licensed under the [MIT License](LICENSE).
+
 [Bootstrap]: docs/guides/bootstrap.md
 [Deployment]: docs/guides/deployment.md
 [Architecture]: docs/reference/architecture.md
 [Secrets]: .agents/skills/sops/SKILL.md
 [Contributor instructions]: AGENTS.md
-
-## License
-
-Copyright (c) 2025-2026 [Hakula](https://hakula.xyz). Licensed under the [MIT License](LICENSE).
