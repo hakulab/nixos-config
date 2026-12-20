@@ -109,20 +109,106 @@ def "test nixsw overlay routing" [] {
   mkdir $other_repo
   "{}" | save --raw ($other_repo | path join "flake.nix")
 
+  let notice = $"Using overlay flake: ($overlay)\n"
+  let plain_notice = $"Using overlay flake: ($plain_overlay)\n"
+
   let cases = [
-    [name cwd argv overlay home expected_cwd expected_args expected_stderr];
-    ["no-overlay" $root [--dry -- --show-trace] null null $root [darwin switch ".#macbook" --dry -- --show-trace] ""]
-    ["blank-overlay" $root [--dry] "  \n\t " null $root [darwin switch ".#macbook" --dry] ""]
-    ["inside-symlink" $overlay_link [--dry] $"($overlay)\n" null $overlay [darwin switch ".#macbook" --dry] ""]
-    ["from-checkout" $checkout [--dry -- --show-trace] $"($overlay)\n" null $checkout [darwin switch --override-input nixos-config $"path:($checkout)" $"($overlay)#macbook" --dry -- --show-trace] $"Using overlay flake: ($overlay)\n"]
-    ["from-other-repo" $other_repo [--ask] $overlay null $other_repo [darwin switch $"($overlay)#macbook" --ask] $"Using overlay flake: ($overlay)\n"]
-    ["from-overlay-wt" $overlay_wt [] $overlay null $overlay_wt [darwin switch $"($overlay)#macbook"] $"Using overlay flake: ($overlay)\n"]
-    ["without-input" $checkout [] $plain_overlay null $checkout [darwin switch $"($plain_overlay)#macbook"] $"Using overlay flake: ($plain_overlay)\n"]
-    ["tilde-overlay" $other_repo [] "~/overlay\n" $root $other_repo [darwin switch $"($overlay)#macbook"] $"Using overlay flake: ($overlay)\n"]
+    {
+      name: "no-overlay"
+      cwd: $root
+      argv: [--dry -- --show-trace]
+      overlay: null
+      home: null
+      expected_cwd: $root
+      expected_args: [darwin switch ".#macbook" --dry -- --show-trace]
+      expected_stderr: ""
+    }
+    {
+      name: "blank-overlay"
+      cwd: $root
+      argv: [--dry]
+      overlay: "  \n\t "
+      home: null
+      expected_cwd: $root
+      expected_args: [darwin switch ".#macbook" --dry]
+      expected_stderr: ""
+    }
+    {
+      name: "inside-symlink"
+      cwd: $overlay_link
+      argv: [--dry]
+      overlay: $"($overlay)\n"
+      home: null
+      expected_cwd: $overlay
+      expected_args: [darwin switch ".#macbook" --dry]
+      expected_stderr: ""
+    }
+    {
+      name: "from-checkout"
+      cwd: $checkout
+      argv: [--dry -- --show-trace]
+      overlay: $"($overlay)\n"
+      home: null
+      expected_cwd: $checkout
+      expected_args: [
+        darwin
+        switch
+        --override-input
+        nixos-config
+        $"path:($checkout)"
+        $"($overlay)#macbook"
+        --dry
+        --
+        --show-trace
+      ]
+      expected_stderr: $notice
+    }
+    {
+      name: "from-other-repo"
+      cwd: $other_repo
+      argv: [--ask]
+      overlay: $overlay
+      home: null
+      expected_cwd: $other_repo
+      expected_args: [darwin switch $"($overlay)#macbook" --ask]
+      expected_stderr: $notice
+    }
+    {
+      name: "from-overlay-wt"
+      cwd: $overlay_wt
+      argv: []
+      overlay: $overlay
+      home: null
+      expected_cwd: $overlay_wt
+      expected_args: [darwin switch $"($overlay)#macbook"]
+      expected_stderr: $notice
+    }
+    {
+      name: "without-input"
+      cwd: $checkout
+      argv: []
+      overlay: $plain_overlay
+      home: null
+      expected_cwd: $checkout
+      expected_args: [darwin switch $"($plain_overlay)#macbook"]
+      expected_stderr: $plain_notice
+    }
+    {
+      name: "tilde-overlay"
+      cwd: $other_repo
+      argv: []
+      overlay: "~/overlay\n"
+      home: $root
+      expected_cwd: $other_repo
+      expected_args: [darwin switch $"($overlay)#macbook"]
+      expected_stderr: $notice
+    }
   ]
 
   for case in $cases {
-    let result = (run-deploy $DARWIN_CFG $case.cwd $case.argv --overlay $case.overlay --home $case.home)
+    let result = (
+      run-deploy $DARWIN_CFG $case.cwd $case.argv --overlay $case.overlay --home $case.home
+    )
     assert equal $result.run.exit_code 0 $"($case.name): ($result.run.stderr)"
     assert equal $result.run.stderr $case.expected_stderr $case.name
     assert equal $result.calls [
@@ -199,14 +285,62 @@ def "test nixdp overlay routing" [] {
   let locked_note = "Note: colmena uses the overlay's locked nixos-config (no --override-input).\n"
 
   let cases = [
-    [name cwd argv overlay expected_args expected_stderr];
-    ["no-overlay" $root [--on us-4] null [apply --on us-4] ""]
-    ["in-overlay" $overlay [--on us-4] $overlay [apply --on us-4] ""]
-    ["from-checkout" $checkout [--on us-4] $overlay [apply -f $overlay_flake --on us-4] $"($notice)($locked_note)"]
-    ["from-other" $other [--on "@cloudcone"] $overlay [apply -f $overlay_flake --on "@cloudcone"] $notice]
-    ["explicit-short" $root [-f ./custom/flake.nix] $overlay [apply -f ./custom/flake.nix] ""]
-    ["explicit-attached" $root [-f./custom/flake.nix] $overlay [apply -f./custom/flake.nix] ""]
-    ["explicit-long" $root [--config=./custom/flake.nix] $overlay [apply --config=./custom/flake.nix] ""]
+    {
+      name: "no-overlay"
+      cwd: $root
+      argv: [--on us-4]
+      overlay: null
+      expected_args: [apply --on us-4]
+      expected_stderr: ""
+    }
+    {
+      name: "in-overlay"
+      cwd: $overlay
+      argv: [--on us-4]
+      overlay: $overlay
+      expected_args: [apply --on us-4]
+      expected_stderr: ""
+    }
+    {
+      name: "from-checkout"
+      cwd: $checkout
+      argv: [--on us-4]
+      overlay: $overlay
+      expected_args: [apply -f $overlay_flake --on us-4]
+      expected_stderr: $"($notice)($locked_note)"
+    }
+    {
+      name: "from-other"
+      cwd: $other
+      argv: [--on "@cloudcone"]
+      overlay: $overlay
+      expected_args: [apply -f $overlay_flake --on "@cloudcone"]
+      expected_stderr: $notice
+    }
+    {
+      name: "explicit-short"
+      cwd: $root
+      argv: [-f ./custom/flake.nix]
+      overlay: $overlay
+      expected_args: [apply -f ./custom/flake.nix]
+      expected_stderr: ""
+    }
+    {
+      name: "explicit-attached"
+      cwd: $root
+      argv: [-f./custom/flake.nix]
+      overlay: $overlay
+      expected_args: [apply -f./custom/flake.nix]
+      expected_stderr: ""
+    }
+    {
+      name: "explicit-long"
+      cwd: $root
+      argv: [--config=./custom/flake.nix]
+      overlay: $overlay
+      expected_args: [apply --config=./custom/flake.nix]
+      expected_stderr: ""
+    }
   ]
 
   for case in $cases {
