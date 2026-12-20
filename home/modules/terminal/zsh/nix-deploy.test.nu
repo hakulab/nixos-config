@@ -10,6 +10,20 @@ use test-runner.testlib.nu [run-script]
 const SCRIPT_DIR = path self "."
 const SCRIPT = ($SCRIPT_DIR | path join "nix-deploy.nu")
 
+const DARWIN_CFG = {
+  mode: "nh-darwin"
+  flakeConfigName: "macbook"
+  postSwitchCommands: []
+}
+
+const LINUX_CFG = {
+  mode: "nh-os"
+  flakeConfigName: "wsl"
+  postSwitchCommands: [post-switch-hook]
+}
+
+const COLMENA_CFG = {mode: "colmena"}
+
 def make-overlay [dir: path, --with-nixos-config-input]: nothing -> path {
   mkdir $dir
   "{}" | save --force --raw ($dir | path join "flake.nix")
@@ -18,14 +32,12 @@ def make-overlay [dir: path, --with-nixos-config-input]: nothing -> path {
       root: "root"
       nodes: {
         root: {
-          inputs: {
-            nixos-config: "nixos-config"
-          }
+          inputs: {nixos-config: "nixos-config"}
         }
       }
     }
     | to json
-    | save --raw ($dir | path join "flake.lock")
+    | save --force --raw ($dir | path join "flake.lock")
   }
   $dir | path expand --strict
 }
@@ -82,324 +94,118 @@ def run-deploy [
   }
 }
 
-def "test nixsw without overlay runs nh directly and forwards arguments" [] {
-  let root = (mktemp -d | path expand --strict)
-  let cfg = {
-    mode: "nh-darwin"
-    flakeConfigName: "macbook"
-    postSwitchCommands: []
-  }
-
-  for overlay in [null "  \n\t "] {
-    let result = (run-deploy $cfg $root [--dry -- --show-trace] --overlay $overlay)
-    assert equal $result.run.exit_code 0 $result.run.stderr
-    assert equal $result.run.stderr ""
-    assert equal $result.calls [
-      {
-        command: "nh"
-        cwd: $root
-        args: [darwin switch ".#macbook" --dry -- --show-trace]
-      }
-    ]
-  }
-}
-
-def "test nixsw inside overlay directory runs directly without override" [] {
+def "test nixsw overlay routing" [] {
   let root = (mktemp -d | path expand --strict)
   let overlay = (make-overlay ($root | path join "overlay") --with-nixos-config-input)
-  let symlink = ($root | path join "overlay-link")
-  ^ln -s $overlay $symlink
-
-  let cfg = {
-    mode: "nh-darwin"
-    flakeConfigName: "macbook"
-    postSwitchCommands: []
-  }
-
-  let result = (run-deploy $cfg $symlink [--dry] --overlay $"($overlay)\n")
-  assert equal $result.run.exit_code 0 $result.run.stderr
-  assert equal $result.run.stderr ""
-  assert equal $result.calls [
-    {
-      command: "nh"
-      cwd: $overlay
-      args: [darwin switch ".#macbook" --dry]
-    }
-  ]
-}
-
-def "test nixsw from nixos-config checkout overrides nixos-config input" [] {
-  let root = (mktemp -d | path expand --strict)
-  let overlay = (make-overlay ($root | path join "overlay") --with-nixos-config-input)
+  let overlay_link = ($root | path join "overlay-link")
+  ^ln -s $overlay $overlay_link
+  let plain_overlay = (make-overlay ($root | path join "plain-overlay"))
   let checkout = (make-nixos-config-checkout ($root | path join "nixos-config"))
-
-  let cfg = {
-    mode: "nh-darwin"
-    flakeConfigName: "macbook"
-    postSwitchCommands: []
-  }
-
-  let result = (
-    run-deploy $cfg $checkout [--dry -- --show-trace] --overlay $"($overlay)\n"
-  )
-  assert equal $result.run.exit_code 0 $result.run.stderr
-  assert ($result.run.stderr | str contains $"Using overlay flake: ($overlay)")
-  assert equal $result.calls [
-    {
-      command: "nh"
-      cwd: $checkout
-      args: [
-        darwin
-        switch
-        --override-input
-        nixos-config
-        $"path:($checkout)"
-        $"($overlay)#macbook"
-        --dry
-        --
-        --show-trace
-      ]
-    }
-  ]
-}
-
-def "test nixsw from unrelated directory delegates without overriding input" [] {
-  let root = (mktemp -d | path expand --strict)
-  let overlay = (make-overlay ($root | path join "overlay") --with-nixos-config-input)
+  let overlay_wt = (make-nixos-config-checkout ($root | path join "overlay-wt"))
+  let _ = (make-overlay $overlay_wt --with-nixos-config-input)
   let other_repo = ($root | path join "other-repo")
   mkdir $other_repo
   "{}" | save --raw ($other_repo | path join "flake.nix")
 
-  let cfg = {
-    mode: "nh-darwin"
-    flakeConfigName: "macbook"
-    postSwitchCommands: []
-  }
-
-  let result = (run-deploy $cfg $other_repo [--ask] --overlay $overlay)
-  assert equal $result.run.exit_code 0 $result.run.stderr
-  assert ($result.run.stderr | str contains $"Using overlay flake: ($overlay)")
-  assert equal $result.calls [
-    {
-      command: "nh"
-      cwd: $other_repo
-      args: [darwin switch $"($overlay)#macbook" --ask]
-    }
-  ]
-}
-
-def "test nixsw from overlay worktree or overlay without nixos-config input skips override" [] {
-  let root = (mktemp -d | path expand --strict)
-  let overlay = (make-overlay ($root | path join "overlay") --with-nixos-config-input)
-  let overlay_wt = (make-nixos-config-checkout ($root | path join "overlay-worktree"))
-  let _ = (make-overlay $overlay_wt --with-nixos-config-input)
-
-  let checkout = (make-nixos-config-checkout ($root | path join "nixos-config"))
-  let plain_overlay = (make-overlay ($root | path join "plain-overlay"))
-
-  let cfg = {
-    mode: "nh-darwin"
-    flakeConfigName: "macbook"
-    postSwitchCommands: []
-  }
-
-  let from_overlay_wt = (run-deploy $cfg $overlay_wt [] --overlay $overlay)
-  assert equal $from_overlay_wt.run.exit_code 0 $from_overlay_wt.run.stderr
-  assert equal $from_overlay_wt.calls [
-    {
-      command: "nh"
-      cwd: $overlay_wt
-      args: [darwin switch $"($overlay)#macbook"]
-    }
+  let cases = [
+    [name cwd argv overlay home expected_cwd expected_args expected_stderr];
+    ["no-overlay" $root [--dry -- --show-trace] null null $root [darwin switch ".#macbook" --dry -- --show-trace] ""]
+    ["blank-overlay" $root [--dry] "  \n\t " null $root [darwin switch ".#macbook" --dry] ""]
+    ["inside-symlink" $overlay_link [--dry] $"($overlay)\n" null $overlay [darwin switch ".#macbook" --dry] ""]
+    ["from-checkout" $checkout [--dry -- --show-trace] $"($overlay)\n" null $checkout [darwin switch --override-input nixos-config $"path:($checkout)" $"($overlay)#macbook" --dry -- --show-trace] $"Using overlay flake: ($overlay)\n"]
+    ["from-other-repo" $other_repo [--ask] $overlay null $other_repo [darwin switch $"($overlay)#macbook" --ask] $"Using overlay flake: ($overlay)\n"]
+    ["from-overlay-wt" $overlay_wt [] $overlay null $overlay_wt [darwin switch $"($overlay)#macbook"] $"Using overlay flake: ($overlay)\n"]
+    ["without-input" $checkout [] $plain_overlay null $checkout [darwin switch $"($plain_overlay)#macbook"] $"Using overlay flake: ($plain_overlay)\n"]
+    ["tilde-overlay" $other_repo [] "~/overlay\n" $root $other_repo [darwin switch $"($overlay)#macbook"] $"Using overlay flake: ($overlay)\n"]
   ]
 
-  let without_input = (run-deploy $cfg $checkout [] --overlay $plain_overlay)
-  assert equal $without_input.run.exit_code 0 $without_input.run.stderr
-  assert equal $without_input.calls [
-    {
-      command: "nh"
-      cwd: $checkout
-      args: [darwin switch $"($plain_overlay)#macbook"]
-    }
-  ]
-}
-
-def "test nixsw expands tilde in overlay path" [] {
-  let fake_home = (mktemp -d | path expand --strict)
-  let overlay = (make-overlay ($fake_home | path join "my-overlay"))
-  let cwd = ($fake_home | path join "work")
-  mkdir $cwd
-
-  let cfg = {
-    mode: "nh-darwin"
-    flakeConfigName: "macbook"
-    postSwitchCommands: []
-  }
-
-  let result = (run-deploy $cfg $cwd [] --overlay "~/my-overlay\n" --home $fake_home)
-  assert equal $result.run.exit_code 0 $result.run.stderr
-  assert equal $result.calls [
-    {
-      command: "nh"
-      cwd: $cwd
-      args: [darwin switch $"($overlay)#macbook"]
-    }
-  ]
-}
-
-def "test nixsw on linux runs post-switch commands only on applying success" [] {
-  let root = (mktemp -d | path expand --strict)
-  let cfg = {
-    mode: "nh-os"
-    flakeConfigName: "wsl"
-    postSwitchCommands: [post-switch-hook]
-  }
-
-  let ok = (run-deploy $cfg $root [])
-  assert equal $ok.run.exit_code 0 $ok.run.stderr
-  assert equal $ok.calls [
-    {
-      command: "nh"
-      cwd: $root
-      args: [os switch ".#wsl"]
-    }
-    {
-      command: "post-switch-hook"
-      args: []
-    }
-  ]
-
-  for flag in ["--help" "-h" "--dry" "-n"] {
-    let skipped = (run-deploy $cfg $root [$flag])
-    assert equal $skipped.run.exit_code 0 $skipped.run.stderr
-    assert equal $skipped.calls [
+  for case in $cases {
+    let result = (run-deploy $DARWIN_CFG $case.cwd $case.argv --overlay $case.overlay --home $case.home)
+    assert equal $result.run.exit_code 0 $"($case.name): ($result.run.stderr)"
+    assert equal $result.run.stderr $case.expected_stderr $case.name
+    assert equal $result.calls [
       {
         command: "nh"
-        cwd: $root
-        args: [os switch ".#wsl" $flag]
+        cwd: $case.expected_cwd
+        args: $case.expected_args
       }
-    ]
+    ] $case.name
   }
-
-  let failed = (run-deploy $cfg $root [] --nh-exit 42)
-  assert equal $failed.run.exit_code 42
-  assert equal $failed.calls [
-    {
-      command: "nh"
-      cwd: $root
-      args: [os switch ".#wsl"]
-    }
-  ]
 }
 
-def "test nixsw errors when configured overlay path is missing or not a flake directory" [] {
+def "test nixsw post-switch hooks" [] {
   let root = (mktemp -d | path expand --strict)
-  let missing = ($root | path join "does-not-exist")
+  let cases = [
+    [argv nh_exit expected_calls];
+    [[] 0 [{command: "nh", cwd: $root, args: [os switch ".#wsl"]} {command: "post-switch-hook", args: []}]]
+    [["--help"] 0 [{command: "nh", cwd: $root, args: [os switch ".#wsl" --help]}]]
+    [["-h"] 0 [{command: "nh", cwd: $root, args: [os switch ".#wsl" -h]}]]
+    [["--dry"] 0 [{command: "nh", cwd: $root, args: [os switch ".#wsl" --dry]}]]
+    [["-n"] 0 [{command: "nh", cwd: $root, args: [os switch ".#wsl" -n]}]]
+    [[] 42 [{command: "nh", cwd: $root, args: [os switch ".#wsl"]}]]
+  ]
+
+  for case in $cases {
+    let result = (run-deploy $LINUX_CFG $root $case.argv --nh-exit $case.nh_exit)
+    assert equal $result.run.exit_code $case.nh_exit
+    assert equal $result.calls $case.expected_calls
+  }
+}
+
+def "test invalid overlay path fails" [] {
+  let root = (mktemp -d | path expand --strict)
   let regular_file = ($root | path join "not-a-dir")
   "hello" | save --raw $regular_file
   let empty_dir = ($root | path join "no-flake-dir")
   mkdir $empty_dir
 
-  let cfg = {
-    mode: "nh-darwin"
-    flakeConfigName: "macbook"
-    postSwitchCommands: []
-  }
+  let cases = [
+    [overlay expected_error];
+    [($root | path join "does-not-exist") "Configured overlay flake path does not exist"]
+    [$regular_file "Configured overlay path is not a flake directory"]
+    [$empty_dir "Configured overlay path is not a flake directory"]
+  ]
 
-  let missing_res = (run-deploy $cfg $root [] --overlay $missing)
-  assert ($missing_res.run.exit_code != 0)
-  assert ($missing_res.run.stderr | str contains "Configured overlay flake path does not exist")
-  assert equal $missing_res.calls []
-
-  for invalid in [$regular_file $empty_dir] {
-    let res = (run-deploy $cfg $root [] --overlay $invalid)
-    assert ($res.run.exit_code != 0)
-    assert ($res.run.stderr | str contains "Configured overlay path is not a flake directory")
-    assert equal $res.calls []
+  for case in $cases {
+    let result = (run-deploy $DARWIN_CFG $root [] --overlay $case.overlay)
+    assert ($result.run.exit_code != 0)
+    assert ($result.run.stderr | str contains $case.expected_error)
+    assert equal $result.calls []
   }
 }
 
-def "test nixdp without overlay or inside overlay runs colmena directly" [] {
+def "test nixdp overlay routing" [] {
   let root = (mktemp -d | path expand --strict)
   let overlay = (make-overlay ($root | path join "overlay") --with-nixos-config-input)
-  let cfg = {mode: "colmena"}
-
-  let no_overlay = (run-deploy $cfg $root [--on us-4])
-  assert equal $no_overlay.run.exit_code 0 $no_overlay.run.stderr
-  assert equal $no_overlay.run.stderr ""
-  assert equal $no_overlay.calls [
-    {
-      command: "colmena"
-      cwd: $root
-      args: [apply --on us-4]
-    }
-  ]
-
-  let in_overlay = (run-deploy $cfg $overlay [--on us-4] --overlay $overlay)
-  assert equal $in_overlay.run.exit_code 0 $in_overlay.run.stderr
-  assert equal $in_overlay.run.stderr ""
-  assert equal $in_overlay.calls [
-    {
-      command: "colmena"
-      cwd: $overlay
-      args: [apply --on us-4]
-    }
-  ]
-}
-
-def "test nixdp delegates to overlay flake and notes locked input in checkout" [] {
-  let root = (mktemp -d | path expand --strict)
-  let overlay = (make-overlay ($root | path join "overlay") --with-nixos-config-input)
+  let overlay_flake = ($overlay | path join "flake.nix")
   let checkout = (make-nixos-config-checkout ($root | path join "nixos-config"))
   let other = ($root | path join "other")
   mkdir $other
-  let cfg = {mode: "colmena"}
-  let overlay_flake = ($overlay | path join "flake.nix")
 
-  let from_checkout = (run-deploy $cfg $checkout [--on us-4] --overlay $overlay)
-  assert equal $from_checkout.run.exit_code 0 $from_checkout.run.stderr
-  assert ($from_checkout.run.stderr | str contains $"Using overlay flake: ($overlay)")
-  assert ($from_checkout.run.stderr | str contains "locked nixos-config")
-  assert equal $from_checkout.calls [
-    {
-      command: "colmena"
-      cwd: $checkout
-      args: [apply -f $overlay_flake --on us-4]
-    }
+  let notice = $"Using overlay flake: ($overlay)\n"
+  let locked_note = "Note: colmena uses the overlay's locked nixos-config (no --override-input).\n"
+
+  let cases = [
+    [name cwd argv overlay expected_args expected_stderr];
+    ["no-overlay" $root [--on us-4] null [apply --on us-4] ""]
+    ["in-overlay" $overlay [--on us-4] $overlay [apply --on us-4] ""]
+    ["from-checkout" $checkout [--on us-4] $overlay [apply -f $overlay_flake --on us-4] $"($notice)($locked_note)"]
+    ["from-other" $other [--on "@cloudcone"] $overlay [apply -f $overlay_flake --on "@cloudcone"] $notice]
+    ["explicit-short" $root [-f ./custom/flake.nix] $overlay [apply -f ./custom/flake.nix] ""]
+    ["explicit-attached" $root [-f./custom/flake.nix] $overlay [apply -f./custom/flake.nix] ""]
+    ["explicit-long" $root [--config=./custom/flake.nix] $overlay [apply --config=./custom/flake.nix] ""]
   ]
 
-  let from_other = (run-deploy $cfg $other [--on @cloudcone] --overlay $overlay)
-  assert equal $from_other.run.exit_code 0 $from_other.run.stderr
-  assert ($from_other.run.stderr | str contains $"Using overlay flake: ($overlay)")
-  assert (not ($from_other.run.stderr | str contains "locked nixos-config"))
-  assert equal $from_other.calls [
-    {
-      command: "colmena"
-      cwd: $other
-      args: [apply -f $overlay_flake --on "@cloudcone"]
-    }
-  ]
-}
-
-def "test nixdp honors explicit config flag without overriding it" [] {
-  let root = (mktemp -d | path expand --strict)
-  let overlay = (make-overlay ($root | path join "overlay") --with-nixos-config-input)
-  let cfg = {mode: "colmena"}
-
-  for flag_args in [
-    [-f ./custom/flake.nix]
-    [-f./custom/flake.nix]
-    [--config=./custom/flake.nix]
-  ] {
-    let result = (run-deploy $cfg $root $flag_args --overlay $overlay)
-    assert equal $result.run.exit_code 0 $result.run.stderr
-    assert equal $result.run.stderr ""
+  for case in $cases {
+    let result = (run-deploy $COLMENA_CFG $case.cwd $case.argv --overlay $case.overlay)
+    assert equal $result.run.exit_code 0 $"($case.name): ($result.run.stderr)"
+    assert equal $result.run.stderr $case.expected_stderr $case.name
     assert equal $result.calls [
       {
         command: "colmena"
-        cwd: $root
-        args: ([apply] | append $flag_args)
+        cwd: $case.cwd
+        args: $case.expected_args
       }
-    ]
+    ] $case.name
   }
 }
