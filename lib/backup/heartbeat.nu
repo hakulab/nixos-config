@@ -45,10 +45,10 @@ def main [
           -fsSL
           --connect-timeout 10
           --max-time 30
+          --output "/dev/null"
           --request "POST"
           --config $cfg
           --data-binary "@-"
-        | ignore
       )
     } else {
       (
@@ -56,9 +56,9 @@ def main [
           -fsSL
           --connect-timeout 10
           --max-time 30
+          --output "/dev/null"
           --request "POST"
           --config $cfg
-        | ignore
       )
     }
   } catch {|error|

@@ -280,17 +280,10 @@ in
           description = "Report backup success for ${name} to heartbeat URL";
           serviceConfig = heartbeatServiceConfig // {
             ExecStart = lib.getExe (
-              repoLib.mkNuCommand {
+              repoLib.backup.mkHeartbeatCommand {
                 inherit pkgs;
                 name = "backup-heartbeat-succeeded-${name}";
-                script = ./scripts/heartbeat.nu;
-                runtimeInputs = [
-                  pkgs.coreutils
-                  pkgs.curl
-                ];
-                flags = {
-                  url-file = config.sops.secrets."backup-heartbeat-${name}".path;
-                };
+                urlFile = config.sops.secrets."backup-heartbeat-${name}".path;
               }
             );
           };
@@ -303,19 +296,11 @@ in
           description = "Report backup failure for ${name} to heartbeat URL";
           serviceConfig = heartbeatServiceConfig // {
             ExecStart = lib.getExe (
-              repoLib.mkNuCommand {
+              repoLib.backup.mkHeartbeatCommand {
                 inherit pkgs;
                 name = "backup-heartbeat-failed-${name}";
-                script = ./scripts/heartbeat.nu;
-                runtimeInputs = [
-                  pkgs.coreutils
-                  pkgs.curl
-                  pkgs.systemd
-                ];
-                flags = {
-                  url-file = config.sops.secrets."backup-heartbeat-${name}".path;
-                  failed = true;
-                };
+                urlFile = config.sops.secrets."backup-heartbeat-${name}".path;
+                failed = true;
               }
             );
           };
