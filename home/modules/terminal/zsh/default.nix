@@ -57,8 +57,7 @@ let
   # ------------------------------------------------------------------------------------------------
   nixosNixrollCommand = "sudo nixos-rebuild switch --rollback --flake '.#${flakeConfigName}'";
 
-  # nixroll runs in the user's interactive shell so post-switch commands have a live WSL_INTEROP
-  # socket.
+  # nixroll runs in the interactive shell so post-switch commands keep a live WSL_INTEROP socket.
   nixosNixrollScript = pkgs.writeShellScript "nixroll" ''
     set -euo pipefail
     ${nixosNixrollCommand}
