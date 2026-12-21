@@ -34,7 +34,6 @@ in
     hakula.cursor = {
       extensions.prune = lib.mkForce false;
       windowsSync.enable = lib.mkDefault true;
-      mirroredNetworking.enable = lib.mkDefault true;
     };
 
     hakula.zed.windowsSync.enable = lib.mkDefault true;
