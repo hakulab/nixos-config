@@ -19,7 +19,6 @@ let
   stateDirFor = name: "${baseStateDir}/${name}";
 
   resticServiceFor = name: "restic-backups-${name}";
-  heartbeatServiceFor = result: name: "backup-heartbeat-${result}-${name}";
   restoreServiceFor = name: "backup-restore-${name}";
   verifyServiceFor = name: "backup-verify-${name}";
 
@@ -37,13 +36,34 @@ let
   # Above restic's 15-minute backend retry window, so only a stalled run hits it.
   resticTimeout = "1h";
 
-  heartbeatServiceConfig = {
-    Type = "oneshot";
-    User = serviceName;
-    Group = serviceName;
-    PrivateTmp = true;
-    UMask = "0077";
-  };
+  heartbeatFor =
+    name: options:
+    repoLib.backup.mkHeartbeatServices (
+      {
+        inherit pkgs;
+        prefix = "backup-heartbeat-${name}";
+        urlFile = config.sops.secrets."backup-heartbeat-${name}".path;
+        user = serviceName;
+      }
+      // options
+    );
+
+  heartbeats = lib.mapAttrs (
+    name: _:
+    heartbeatFor name {
+      label = "backup for ${name}";
+    }
+  ) heartbeatTargets;
+
+  # Systemd omits MONITOR_INVOCATION_ID when units share a failure handler.
+  verifyHeartbeats = lib.mapAttrs (
+    name: _:
+    heartbeatFor name {
+      label = "backup verification for ${name}";
+      servicePrefix = "backup-verify-heartbeat-${name}";
+      failureOnly = true;
+    }
+  ) (builtins.intersectAttrs verifyTargets heartbeatTargets);
 in
 {
   imports = [
@@ -261,51 +281,18 @@ in
       # Backup units
       # --------------------------------------------------------------------------------------------
       (lib.mapAttrs' (
-        name: targetCfg:
+        name: _:
         lib.nameValuePair (resticServiceFor name) {
           serviceConfig.TimeoutStartSec = resticTimeout;
-          unitConfig = lib.optionalAttrs (targetCfg.heartbeatUrlSecret != null) {
-            OnSuccess = [ "${heartbeatServiceFor "succeeded" name}.service" ];
-            OnFailure = [ "${heartbeatServiceFor "failed" name}.service" ];
-          };
+          unitConfig = heartbeats.${name}.unitConfig or { };
         }
       ) enabledTargets)
 
       # --------------------------------------------------------------------------------------------
       # Heartbeat services
       # --------------------------------------------------------------------------------------------
-      (lib.mapAttrs' (
-        name: _:
-        lib.nameValuePair (heartbeatServiceFor "succeeded" name) {
-          description = "Report backup success for ${name} to heartbeat URL";
-          serviceConfig = heartbeatServiceConfig // {
-            ExecStart = lib.getExe (
-              repoLib.backup.mkHeartbeatCommand {
-                inherit pkgs;
-                name = "backup-heartbeat-succeeded-${name}";
-                urlFile = config.sops.secrets."backup-heartbeat-${name}".path;
-              }
-            );
-          };
-        }
-      ) heartbeatTargets)
-
-      (lib.mapAttrs' (
-        name: _:
-        lib.nameValuePair (heartbeatServiceFor "failed" name) {
-          description = "Report backup failure for ${name} to heartbeat URL";
-          serviceConfig = heartbeatServiceConfig // {
-            ExecStart = lib.getExe (
-              repoLib.backup.mkHeartbeatCommand {
-                inherit pkgs;
-                name = "backup-heartbeat-failed-${name}";
-                urlFile = config.sops.secrets."backup-heartbeat-${name}".path;
-                failed = true;
-              }
-            );
-          };
-        }
-      ) heartbeatTargets)
+      (lib.concatMapAttrs (_: heartbeat: heartbeat.services) heartbeats)
+      (lib.concatMapAttrs (_: heartbeat: heartbeat.services) verifyHeartbeats)
 
       # --------------------------------------------------------------------------------------------
       # Restore services
@@ -378,9 +365,7 @@ in
             "network-online.target"
           ];
 
-          unitConfig = lib.optionalAttrs (targetCfg.heartbeatUrlSecret != null) {
-            OnFailure = [ "${heartbeatServiceFor "failed" name}.service" ];
-          };
+          unitConfig = verifyHeartbeats.${name}.unitConfig or { };
 
           environment = {
             RESTIC_REPOSITORY = repositoryFor name;
