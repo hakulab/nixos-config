@@ -22,7 +22,12 @@ let
   # Re-sync side effects that depend on WSL interop. Empty on hosts without it.
   postSwitchList =
     lib.optional config.hakula.fonts.windowsSync.enable "install-windows-fonts"
-    ++ lib.optional config.hakula.cursor.windowsSync.enable "sync-windows-cursor-settings";
+    ++ lib.optional (
+      config.hakula.cursor.enable && config.hakula.cursor.windowsSync.enable
+    ) "sync-windows-cursor-settings"
+    ++ lib.optional (
+      config.hakula.zed.enable && config.hakula.zed.windowsSync.enable
+    ) "sync-windows-zed-settings";
 
   postSwitchCommands = lib.concatStringsSep "\n" postSwitchList;
   hasPostSwitchCommands = postSwitchList != [ ];
