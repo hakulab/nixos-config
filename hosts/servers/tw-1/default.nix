@@ -44,7 +44,10 @@
   hakula.services.earlyoom.enable = true;
   hakula.services.openssh.enable = true;
   hakula.services.postgresql.enable = true;
-  hakula.services.tailscale.enable = true;
+  hakula.services.tailscale = {
+    enable = true;
+    exitNode.enable = true;
+  };
 
   # ------------------------------------------------------------------------------------------------
   # System State
