@@ -69,7 +69,7 @@ let
   claudeProfileExtras = {
     corp-gateway-openai.nativeWebSearch = false;
 
-    # Gemini 4 Hydrogen ignores `thinking: disabled`, so clearing `rejects_disabled_thinking`
+    # Gemini Helium ignores `thinking: disabled`, so clearing `rejects_disabled_thinking`
     # truncates tight-budget helpers like auto-mode Stage 1.
     corp-gateway-google.extraEnv.CLAUDE_CODE_AUTO_MODE_MODEL = localMiniId;
 
