@@ -7,6 +7,7 @@
   lib,
   acp,
   markdownFormatterCommand,
+  markdownlintSettings,
   tmuxShellCommand,
 }:
 
@@ -210,7 +211,10 @@ let
         };
       };
 
-      lsp.pyrefly.initialization_options.python.pyrefly.typeCheckingMode = "default";
+      lsp = {
+        markdownlint.settings = markdownlintSettings;
+        pyrefly.initialization_options.python.pyrefly.typeCheckingMode = "default";
+      };
 
       # --------------------------------------------------------------------------------------------
       # Agent servers

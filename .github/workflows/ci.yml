@@ -46,7 +46,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: hakulab/devkit/.github/workflows/nix.yml@v9
+    uses: hakulab/devkit/.github/workflows/nix.yml@v11
 
   build:
     name: Build ${{ matrix.config.name }}
@@ -111,7 +111,7 @@ jobs:
 
       - name: Set up Nix
         id: setup-nix
-        uses: hakulab/devkit/.github/actions/setup-nix@v9
+        uses: hakulab/devkit/.github/actions/setup-nix@v11
         with:
           extra_nix_config: |
             extra-substituters = https://cache.numtide.com
@@ -144,7 +144,7 @@ jobs:
           github.ref == 'refs/heads/main' &&
           steps.setup-nix.outputs.niks3_auth_token_script != ''
         continue-on-error: true
-        uses: hakulab/devkit/.github/actions/niks3-pin@v9
+        uses: hakulab/devkit/.github/actions/niks3-pin@v11
         with:
           pins: ${{ toJSON(matrix.config.cache_pins) }}
           niks3_bin: ${{ steps.setup-nix.outputs.niks3_binary_dir }}/niks3
@@ -164,4 +164,4 @@ jobs:
       actions: read
     steps:
       - name: Check results
-        uses: hakulab/devkit/.github/actions/ci-result@v9
+        uses: hakulab/devkit/.github/actions/ci-result@v11

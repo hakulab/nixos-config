@@ -32,8 +32,12 @@ in
   # ------------------------------------------------------------------------------------------------
   config = lib.mkIf cfg.enable (
     let
-      inherit (inputs.devkit.lib.mkLib pkgs) dprint dprintConfig;
+      inherit (config.agents) acp;
+      inherit (inputs.devkit.lib.mkLib pkgs) dprint dprintConfig markdownlintConfig;
 
+      # --------------------------------------------------------------------------------------------
+      # Wrapper scripts
+      # --------------------------------------------------------------------------------------------
       markdownFormatter = pkgs.writeShellApplication {
         name = "devkit-format-markdown";
         text = ''
@@ -52,9 +56,9 @@ in
       # Module imports
       # --------------------------------------------------------------------------------------------
       settings = import ./settings.nix {
-        inherit pkgs lib;
-        inherit (config.agents) acp;
+        inherit pkgs lib acp;
         markdownFormatterCommand = lib.getName markdownFormatter;
+        markdownlintSettings = lib.importJSON markdownlintConfig;
         tmuxShellCommand = lib.getName tmuxShell;
       };
 
