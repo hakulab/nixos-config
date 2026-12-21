@@ -27,6 +27,8 @@ in
         description = "Domain name served by the private DERP relay";
       };
     };
+
+    exitNode.enable = lib.mkEnableOption "Tailscale exit node";
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -83,6 +85,16 @@ in
             ];
           }
         ];
+      })
+
+      # --------------------------------------------------------------------------------------------
+      # Exit node
+      # --------------------------------------------------------------------------------------------
+      (lib.mkIf cfg.exitNode.enable {
+        services.tailscale = {
+          useRoutingFeatures = "server";
+          extraSetFlags = [ "--advertise-exit-node" ];
+        };
       })
     ]
   );
