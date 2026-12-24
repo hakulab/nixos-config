@@ -38,7 +38,7 @@ lib.types.submodule (_: {
     heartbeatUrlSecret = lib.mkOption {
       type = with lib.types; nullOr str;
       default = null;
-      description = "Secret catalog name for a BetterStack heartbeat URL";
+      description = "Secret catalog name for a Better Stack heartbeat URL";
     };
 
     prepareCommand = lib.mkOption {

@@ -43,7 +43,6 @@ let
         inherit pkgs;
         prefix = "backup-heartbeat-${name}";
         urlFile = config.sops.secrets."backup-heartbeat-${name}".path;
-        user = serviceName;
       }
       // options
     );
@@ -160,7 +159,7 @@ in
     users.users.${serviceName} = {
       isSystemUser = true;
       group = serviceName;
-      extraGroups = [ "systemd-journal" ] ++ allExtraGroups;
+      extraGroups = allExtraGroups;
     };
 
     users.groups.${serviceName} = { };
@@ -188,8 +187,6 @@ in
       lib.nameValuePair "backup-heartbeat-${name}" (
         repoLib.secrets.mkSecret {
           name = targetCfg.heartbeatUrlSecret;
-          owner = serviceName;
-          group = serviceName;
         }
       )
     ) heartbeatTargets;

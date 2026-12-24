@@ -5,6 +5,7 @@
 {
   lib,
   mkNuCommand,
+  systemd,
 }:
 
 let
@@ -12,7 +13,7 @@ let
     {
       pkgs,
       name,
-      urlFile,
+      urlFile ? null,
       failed ? false,
     }:
     mkNuCommand {
@@ -23,12 +24,13 @@ let
         pkgs.curl
       ]
       ++ lib.optionals failed [ pkgs.systemd ];
-      flags = {
-        url-file = urlFile;
-      }
-      // lib.optionalAttrs failed {
-        failed = true;
-      };
+      flags =
+        lib.optionalAttrs (urlFile != null) {
+          url-file = urlFile;
+        }
+        // lib.optionalAttrs failed {
+          failed = true;
+        };
     };
 in
 {
@@ -48,23 +50,45 @@ in
       succeeded = "${servicePrefix}-succeeded";
       failed = "${servicePrefix}-failed";
 
-      mkService = result: {
-        description = "Report that ${label} ${result} to heartbeat URL";
-        serviceConfig = {
-          Type = "oneshot";
-          PrivateTmp = true;
-          UMask = "0077";
-          ExecStart = lib.getExe (mkHeartbeatCommand {
-            inherit pkgs urlFile;
-            name = "${prefix}-${result}";
-            failed = result == "failed";
-          });
-        }
-        // lib.optionalAttrs (user != null) {
-          User = user;
-          Group = user;
+      mkService =
+        result:
+        let
+          isFailed = result == "failed";
+        in
+        {
+          description = "Report that ${label} ${result} to Better Stack heartbeat";
+          serviceConfig =
+            systemd.hardening
+            // {
+              Type = "oneshot";
+              UMask = "0077";
+              PrivateDevices = true;
+              LoadCredential = "heartbeat-url:${urlFile}";
+              ExecStart = lib.concatStringsSep " " [
+                (lib.getExe (mkHeartbeatCommand {
+                  inherit pkgs;
+                  name = "${prefix}-${result}";
+                  failed = isFailed;
+                }))
+                "--url-file"
+                "%d/heartbeat-url"
+              ];
+            }
+            // (
+              if user != null then
+                {
+                  User = user;
+                  Group = user;
+                }
+              else
+                {
+                  DynamicUser = true;
+                }
+            )
+            // lib.optionalAttrs isFailed {
+              SupplementaryGroups = [ "systemd-journal" ];
+            };
         };
-      };
     in
     {
       services = {

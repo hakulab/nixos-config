@@ -4,7 +4,7 @@
 # Backup Heartbeat Reporter
 # ==================================================================================================
 
-# Report backup success or failure to a BetterStack heartbeat URL.
+# Report backup success or failure to a Better Stack heartbeat URL.
 def main [
   --url-file: path # Path to the file containing the heartbeat URL
   --failed # Report failure and attach recent systemd journal output
