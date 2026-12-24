@@ -2,26 +2,26 @@
 # Zsh init, sourced from programs.zsh.initContent
 # ==================================================================================================
 
-# Globbing options
+# --------------------------------------------------------------------------------------------------
+# Shell options
+# --------------------------------------------------------------------------------------------------
 setopt GLOB_DOTS
 setopt NO_CASE_GLOB
 setopt NUMERIC_GLOB_SORT
 setopt EXTENDED_GLOB
 
-# Misc options
 setopt CORRECT
 setopt INTERACTIVE_COMMENTS
 setopt PUSHD_IGNORE_DUPS
 setopt PUSHD_SILENT
 
-# Completion styling
+# --------------------------------------------------------------------------------------------------
+# Completion
+# --------------------------------------------------------------------------------------------------
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
 zstyle ':completion:*' menu select
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 zstyle ':completion:*' special-dirs false
-
-# Load zmv for batch renaming
-autoload -U zmv
 
 # fzf-tab styling. one:accept auto-selects a unique match.
 zstyle ':fzf-tab:*' fzf-flags \
@@ -32,8 +32,17 @@ zstyle ':fzf-tab:*' fzf-flags \
 zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always $realpath'
 zstyle ':fzf-tab:complete:ls:*' fzf-preview 'eza -1 --color=always $realpath'
 
+# --------------------------------------------------------------------------------------------------
+# Filesystem utilities
+# --------------------------------------------------------------------------------------------------
+# Load zmv for batch renaming
+autoload -U zmv
+
 mkcd() { mkdir -p "$1" && cd "$1"; }
 
+# --------------------------------------------------------------------------------------------------
+# Tmux environment
+# --------------------------------------------------------------------------------------------------
 # Unwrapped @tmux@ skips the wrapper's direnv revert, which this read-only query does not need.
 if [[ -n "$TMUX" ]]; then
   _refresh_tmux_env() {
@@ -53,17 +62,34 @@ if [[ -n "$TMUX" ]]; then
   preexec_functions+=(_refresh_tmux_env)
 fi
 
-if [[ -z "$SSH_CONNECTION" || -n "$VSCODE_IPC_HOOK_CLI" ]] && command -v cursor &>/dev/null; then
-  export EDITOR="cursor editor --wait"
-elif [[ -z "$SSH_CONNECTION" || -n "$VSCODE_IPC_HOOK_CLI" ]] && command -v code &>/dev/null; then
-  export EDITOR="code --wait"
-elif command -v nvim &>/dev/null; then
-  export EDITOR="nvim"
-else
-  export EDITOR="vim"
+# --------------------------------------------------------------------------------------------------
+# Editor selection
+# --------------------------------------------------------------------------------------------------
+EDITOR=
+if [[ -z "$SSH_CONNECTION" || -n "$VSCODE_IPC_HOOK_CLI" ]]; then
+  if command -v zed &>/dev/null; then
+    EDITOR="zed --wait"
+  elif command -v cursor &>/dev/null; then
+    EDITOR="cursor editor --wait"
+  elif command -v code &>/dev/null; then
+    EDITOR="code --wait"
+  fi
 fi
+
+if [[ -z "$EDITOR" ]]; then
+  if command -v nvim &>/dev/null; then
+    EDITOR="nvim"
+  else
+    EDITOR="vim"
+  fi
+fi
+
+export EDITOR
 alias e="$EDITOR"
 
+# --------------------------------------------------------------------------------------------------
+# Privilege escalation
+# --------------------------------------------------------------------------------------------------
 if [[ "$OSTYPE" == darwin* ]]; then
   _sudo_ssh_preauth() {
     if [[ -n "$SSH_CONNECTION" && -n "$TMUX" ]] && ! command sudo -n true 2>/dev/null; then
@@ -81,7 +107,9 @@ sudoe() {
   SUDO_EDITOR="$EDITOR" sudo -e "$@"
 }
 
-# Git retag - delete and recreate a tag
+# --------------------------------------------------------------------------------------------------
+# Git utilities
+# --------------------------------------------------------------------------------------------------
 git-retag() {
   local tag=${1:?usage: git-retag <tag>}
   local rc=0
