@@ -11,10 +11,17 @@
 }:
 
 let
-  esc = lib.escapeShellArg;
-
   cfg = config.hakula.services.vaultwarden;
   hasRestore = config.hakula.services.backup.vaultwarden.restoreSnapshot or null != null;
+
+  heartbeat = repoLib.heartbeat.mkHttpHeartbeat {
+    inherit pkgs;
+    name = "vaultwarden-heartbeat";
+    label = "Vaultwarden";
+    healthUrl = "http://127.0.0.1:${toString cfg.port}/alive";
+    urlFile = config.sops.secrets.vaultwarden-heartbeat-url.path;
+    afterUnits = [ "vaultwarden.service" ];
+  };
 in
 {
   # ------------------------------------------------------------------------------------------------
@@ -52,8 +59,6 @@ in
     # ----------------------------------------------------------------------------------------------
     sops.secrets.vaultwarden-heartbeat-url = repoLib.secrets.mkSecret {
       name = "vaultwarden/heartbeat-url";
-      owner = "vaultwarden";
-      group = "vaultwarden";
     };
 
     sops.secrets.vaultwarden-push-installation-id = repoLib.secrets.mkSecret {
@@ -99,71 +104,20 @@ in
     # ----------------------------------------------------------------------------------------------
     # Systemd services
     # ----------------------------------------------------------------------------------------------
-    systemd.services.vaultwarden = lib.mkMerge [
-      repoLib.systemd.restartUnit
+    systemd.services = heartbeat.services // {
+      vaultwarden = lib.mkMerge [
+        repoLib.systemd.restartUnit
 
-      (lib.optionalAttrs hasRestore {
-        after = [ "backup-restore-vaultwarden.service" ];
-        wants = [ "backup-restore-vaultwarden.service" ];
-      })
-    ];
-
-    systemd.services.vaultwarden-heartbeat = {
-      description = "Report Vaultwarden liveness to BetterStack heartbeat";
-
-      after = [
-        "network-online.target"
-        "vaultwarden.service"
+        (lib.optionalAttrs hasRestore {
+          after = [ "backup-restore-vaultwarden.service" ];
+          wants = [ "backup-restore-vaultwarden.service" ];
+        })
       ];
-      wants = [
-        "network-online.target"
-      ];
-
-      serviceConfig = {
-        Type = "oneshot";
-        User = "vaultwarden";
-        Group = "vaultwarden";
-      };
-
-      path = [
-        pkgs.coreutils
-        pkgs.curl
-      ];
-
-      script = ''
-        set -euo pipefail
-
-        curl "http://127.0.0.1:${toString cfg.port}/alive" \
-          -fsSL \
-          --connect-timeout 5 \
-          --max-time 10 \
-          >/dev/null
-
-        url="$(cat ${esc config.sops.secrets.vaultwarden-heartbeat-url.path})"
-        printf 'url = "%s"\n' "$url" \
-          | curl \
-            -fsSL \
-            --connect-timeout 5 \
-            --max-time 15 \
-            -K - \
-            >/dev/null
-      '';
     };
 
     # ----------------------------------------------------------------------------------------------
     # Systemd timer
     # ----------------------------------------------------------------------------------------------
-    systemd.timers.vaultwarden-heartbeat = {
-      description = "Timer for Vaultwarden liveness heartbeat";
-      wantedBy = [
-        "timers.target"
-      ];
-
-      timerConfig = {
-        OnBootSec = "1min";
-        OnUnitActiveSec = "60s";
-        AccuracySec = "10s";
-      };
-    };
+    systemd.timers = heartbeat.timers;
   };
 }
