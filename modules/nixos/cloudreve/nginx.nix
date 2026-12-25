@@ -12,47 +12,30 @@
 let
   cfg = config.hakula.services.cloudreve;
   upstream = "http://127.0.0.1:${toString cfg.port}";
+
+  proxyLocation = {
+    proxyPass = upstream;
+  };
+
+  unbufferedLocation = proxyLocation // {
+    extraConfig = repoLib.nginx.noBuffering;
+  };
 in
 {
   config = lib.mkIf (cfg.enable && config.hakula.services.nginx.enable) {
-    # Cloudreve cloud storage
     services.nginx.virtualHosts."cloud.hakula.xyz" = repoLib.nginx.mkVhost {
       inherit config;
       cloudflare = true;
       extraConfig = repoLib.nginx.longTimeout;
 
       locations = {
-        "/api/v4/file/archive/" = {
-          proxyPass = upstream;
-          extraConfig = repoLib.nginx.noBuffering;
-        };
-
-        "/api/v4/file/content/" = {
-          proxyPass = upstream;
-          extraConfig = repoLib.nginx.noBuffering;
-        };
-
-        "/api/v4/file/upload" = {
-          proxyPass = upstream;
-          extraConfig = repoLib.nginx.noBuffering;
-        };
-
-        "/api/" = {
-          proxyPass = upstream;
-        };
-
-        "/assets/" = {
-          proxyPass = upstream;
-        };
-
-        "/dav" = {
-          proxyPass = upstream;
-          extraConfig = repoLib.nginx.noBuffering;
-        };
-
-        "/f/" = {
-          proxyPass = upstream;
-        };
+        "/api/v4/file/archive/" = unbufferedLocation;
+        "/api/v4/file/content/" = unbufferedLocation;
+        "/api/v4/file/upload" = unbufferedLocation;
+        "/api/" = proxyLocation;
+        "/assets/" = proxyLocation;
+        "/dav" = unbufferedLocation;
+        "/f/" = proxyLocation;
 
         "= /sw.js" = {
           alias = ./cloudreve-sw-cleanup.js;

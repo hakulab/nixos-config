@@ -6,8 +6,8 @@
   config,
   pkgs,
   lib,
-  backblaze,
   repoLib,
+  backblaze,
   ...
 }:
 

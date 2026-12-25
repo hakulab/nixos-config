@@ -37,7 +37,6 @@ in
       "clashgen"
     ];
 
-    # Clash subscriptions
     services.nginx.virtualHosts."clash.hakula.xyz" = repoLib.nginx.mkVhost {
       inherit config;
       cloudflare = true;
@@ -52,8 +51,8 @@ in
           extraConfig = ''
             default_type application/x-yaml;
             add_header Content-Disposition 'attachment; filename="clash.yaml"';
-            ${repoLib.nginx.noCache}
-          '';
+          ''
+          + repoLib.nginx.noCache;
         };
 
         "= /" = {

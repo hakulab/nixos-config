@@ -8,6 +8,12 @@
 
 let
   cloudflareOriginCA = ./origin-pull-ca.pem;
+
+  noBuffering = ''
+    proxy_buffering off;
+    proxy_request_buffering off;
+    proxy_max_temp_file_size 0;
+  '';
 in
 {
   # ------------------------------------------------------------------------------------------------
@@ -84,19 +90,24 @@ in
     deny all;
   '';
 
+  mkWebsocketLocation = proxyPass: {
+    inherit proxyPass;
+    proxyWebsockets = true;
+    extraConfig = noBuffering + ''
+      proxy_read_timeout 3600s;
+      proxy_send_timeout 3600s;
+    '';
+  };
+
   # ------------------------------------------------------------------------------------------------
   # Shared directives
   # ------------------------------------------------------------------------------------------------
+  inherit noBuffering;
+
   longTimeout = ''
     client_body_timeout 300s;
     proxy_send_timeout 600s;
     proxy_read_timeout 600s;
-  '';
-
-  noBuffering = ''
-    proxy_buffering off;
-    proxy_request_buffering off;
-    proxy_max_temp_file_size 0;
   '';
 
   noCache = ''

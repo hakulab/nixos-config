@@ -29,7 +29,6 @@ in
         limit_req_zone $binary_remote_addr zone=vw_api:10m rate=30r/s;
       '';
 
-      # Vaultwarden password manager
       virtualHosts.${cfg.domain} = repoLib.nginx.mkVhost {
         inherit config;
         cloudflare = true;
@@ -46,14 +45,7 @@ in
           "= /api/accounts/prelogin" = authLocation;
           "^~ /api/two-factor/" = authLocation;
 
-          "/notifications/hub" = {
-            proxyPass = upstream;
-            proxyWebsockets = true;
-            extraConfig = repoLib.nginx.noBuffering + ''
-              proxy_read_timeout 3600s;
-              proxy_send_timeout 3600s;
-            '';
-          };
+          "/notifications/hub" = repoLib.nginx.mkWebsocketLocation upstream;
 
           "/" = {
             proxyPass = upstream;

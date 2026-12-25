@@ -15,20 +15,12 @@ let
 in
 {
   config = lib.mkIf (cfg.enable && cfg.derper.enable && config.hakula.services.nginx.enable) {
-    # Tailscale private DERP relay
     services.nginx.virtualHosts.${cfg.derper.domain} = repoLib.nginx.mkVhost {
       inherit config;
       http2 = false;
 
       locations = {
-        "/derp" = {
-          proxyPass = upstream;
-          proxyWebsockets = true;
-          extraConfig = repoLib.nginx.noBuffering + ''
-            proxy_read_timeout 3600s;
-            proxy_send_timeout 3600s;
-          '';
-        };
+        "/derp" = repoLib.nginx.mkWebsocketLocation upstream;
 
         "= /bootstrap-dns" = {
           proxyPass = upstream;
