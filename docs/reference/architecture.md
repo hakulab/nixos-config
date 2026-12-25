@@ -59,6 +59,7 @@ A flake-based NixOS / nix-darwin configuration. Every host registers through one
 │   ├── heartbeat/                  # Shared HTTP liveness heartbeat script and Nix helper
 │   ├── hosts/                      # Shared `/etc/hosts` updater script and Nix helper
 │   ├── mihomo/                     # Shared mihomo settings, update / start / port-check commands
+│   ├── nginx/                      # Shared Nginx virtual host builder, presets, and Cloudflare CA
 │   ├── nu-command/                 # Nushell command adapter over devkit
 │   ├── proxy/                      # Proxy options, wrappers, environment scripts, and rule definitions
 │   ├── tmux/                       # Shared tmux launcher for editors

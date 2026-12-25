@@ -28,6 +28,7 @@ in
   heartbeat = import ./heartbeat { inherit lib mkNuCommand systemd; };
   hosts = import ./hosts { inherit mkNuCommand; };
   mihomo = import ./mihomo { inherit lib mkNuCommand proxy; };
+  nginx = import ./nginx { inherit lib; };
   packagesFor = pkgs: import ./packages.nix { inherit pkgs; };
   secrets = import ./secrets.nix { inherit lib; };
   ssh = import ./ssh.nix { inherit lib; };
