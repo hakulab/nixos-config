@@ -26,6 +26,9 @@ let
   instancePorts = map (inst: inst.port) instanceList;
   instanceDomains = map (inst: inst.domain) instanceList;
 
+  # ------------------------------------------------------------------------------------------------
+  # Systemd hardening
+  # ------------------------------------------------------------------------------------------------
   hardening = repoLib.systemd.hardening // {
     PrivateDevices = true;
     RestrictAddressFamilies = [
@@ -43,6 +46,9 @@ let
     SystemCallArchitectures = "native";
   };
 
+  # ------------------------------------------------------------------------------------------------
+  # Instance submodule
+  # ------------------------------------------------------------------------------------------------
   instanceSubmodule = lib.types.submodule (
     { name, ... }:
     {
@@ -75,7 +81,7 @@ let
 
         private = lib.mkOption {
           type = lib.types.bool;
-          default = if caches ? ${name} then caches.${name}.private or false else false;
+          default = caches.${name}.private or false;
           description = "Restrict Nginx access for this instance to Tailscale";
         };
 
@@ -90,6 +96,9 @@ let
     }
   );
 
+  # ------------------------------------------------------------------------------------------------
+  # Instance builder
+  # ------------------------------------------------------------------------------------------------
   mkInstance =
     name: inst:
     let
@@ -132,83 +141,44 @@ let
         };
       };
 
-      serverArgs = [
-        "--db"
-        "postgres:///${name}?user=${name}"
-
-        "--http-addr"
-        httpAddr
-
-        "--api-token-path"
-        config.sops.secrets.${apiTokenSecret}.path
-
-        "--s3-endpoint"
-        cfg.s3.endpoint
-
-        "--s3-bucket"
-        inst.bucket
-
-        "--s3-region"
-        "auto"
-
-        "--s3-use-ssl=true"
-
-        "--s3-bucket-lookup"
-        "auto"
-
-        "--s3-access-key-path"
-        config.sops.secrets.${r2AccessKeySecret}.path
-
-        "--s3-secret-key-path"
-        config.sops.secrets.${r2SecretKeySecret}.path
-      ]
-      ++ lib.optionals (inst.githubOwners != [ ]) [
-        "--oidc-config"
-        (toString oidcConfigFile)
-      ]
-      ++ lib.optionals inst.readProxy.enable [
-        "--enable-read-proxy"
-
-        "--read-redirect-ttl"
-        "15m"
-      ]
-      ++ [
-        "--cache-url"
-        inst.cacheUrl
-
-        "--server-url"
-        serverUrl
-
+      serverArgs = lib.cli.toCommandLineGNU { } {
+        db = "postgres:///${name}?user=${name}";
+        http-addr = httpAddr;
+        api-token-path = config.sops.secrets.${apiTokenSecret}.path;
+        s3-endpoint = cfg.s3.endpoint;
+        s3-bucket = inst.bucket;
+        s3-region = "auto";
+        s3-use-ssl = true;
+        s3-bucket-lookup = "auto";
+        s3-access-key-path = config.sops.secrets.${r2AccessKeySecret}.path;
+        s3-secret-key-path = config.sops.secrets.${r2SecretKeySecret}.path;
+        oidc-config = lib.optional (inst.githubOwners != [ ]) (toString oidcConfigFile);
+        enable-read-proxy = inst.readProxy.enable;
+        read-redirect-ttl = lib.optional inst.readProxy.enable "15m";
+        cache-url = inst.cacheUrl;
+        server-url = serverUrl;
         # Sort after cache.nixos.org (40) so upstream packages resolve there first.
-        "--cache-priority"
-        "50"
-
+        cache-priority = 50;
         # R2 aborts incomplete uploads via its bucket lifecycle rule, and the scoped token only
         # grants Object Read & Write.
-        "--abort-incomplete-uploads-days"
-        "0"
-
-        "--sign-key-path"
-        config.sops.secrets.${signingKeySecret}.path
-      ];
+        abort-incomplete-uploads-days = 0;
+        sign-key-path = config.sops.secrets.${signingKeySecret}.path;
+      };
 
       gcArgs = [
         "gc"
-
-        "--server-url"
-        "http://${httpAddr}"
-
-        "--auth-token-path"
-        config.sops.secrets.${apiTokenSecret}.path
-
-        "--older-than"
-        "720h"
-
-        "--failed-uploads-older-than"
-        "6h"
-      ];
+      ]
+      ++ lib.cli.toCommandLineGNU { } {
+        server-url = "http://${httpAddr}";
+        auth-token-path = config.sops.secrets.${apiTokenSecret}.path;
+        older-than = "720h";
+        failed-uploads-older-than = "6h";
+      };
     in
     {
+      # --------------------------------------------------------------------------------------------
+      # Users & Groups
+      # --------------------------------------------------------------------------------------------
       users.${name} = {
         isSystemUser = true;
         group = name;
@@ -216,6 +186,9 @@ let
 
       groups.${name} = { };
 
+      # --------------------------------------------------------------------------------------------
+      # PostgreSQL
+      # --------------------------------------------------------------------------------------------
       postgresql = {
         ensureDatabases = [ name ];
         ensureUsers = [
@@ -230,6 +203,9 @@ let
         '';
       };
 
+      # --------------------------------------------------------------------------------------------
+      # Secrets
+      # --------------------------------------------------------------------------------------------
       secrets = {
         ${apiTokenSecret} = mkSecret "${name}/api-token";
         ${r2AccessKeySecret} = mkSecret "${name}/r2-access-key-id";
@@ -237,6 +213,9 @@ let
         ${signingKeySecret} = mkSecret "${name}/signing-key";
       };
 
+      # --------------------------------------------------------------------------------------------
+      # Systemd units
+      # --------------------------------------------------------------------------------------------
       systemd = {
         sockets.${name} = {
           description = "${name} server socket";
