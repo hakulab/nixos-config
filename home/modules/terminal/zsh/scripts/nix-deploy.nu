@@ -55,7 +55,7 @@ def has-overlay-input [overlay_dir: path, input_name: string]: nothing -> bool {
     | get -o inputs
     | default {}
   )
-  $input_name in ($inputs | columns)
+  $inputs has $input_name
 }
 
 def is-nixos-config-checkout [dir: path]: nothing -> bool {

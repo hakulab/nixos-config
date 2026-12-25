@@ -61,7 +61,7 @@ def main [
     }
 
     let verifier_output = ($verified.stdout | str trim)
-    if not ($verifier_output | is-empty) {
+    if ($verifier_output | is-not-empty) {
       print $verifier_output
     }
 

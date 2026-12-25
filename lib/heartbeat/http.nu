@@ -11,7 +11,7 @@ def main [
 ] {
   let url = (open --raw $url_file | decode utf-8 | str trim)
   if ($url | is-empty) {
-    error make { msg: $"heartbeat URL file is empty: ($url_file)" }
+    error make {msg: $"heartbeat URL file is empty: ($url_file)"}
   }
 
   (

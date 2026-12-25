@@ -26,7 +26,7 @@ def main [
     | transpose directory status
     | where status != "OK"
   )
-  if not ($failures | is-empty) {
+  if ($failures | is-not-empty) {
     print --stderr ($failures | to json)
     exit 1
   }

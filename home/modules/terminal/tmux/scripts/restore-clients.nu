@@ -19,16 +19,15 @@ def main [
   loop {
     for row in (^tmux list-clients -F $FORMAT | lines | parse "{client}|{session}") {
       if not ($recorded | any {|entry| $entry.client == $row.client }) {
-        $recorded = (
-          $recorded
-          | append {
+        $recorded ++= [
+          {
             client: $row.client
             session: $row.session
           }
-        )
+        ]
       }
     }
-    if not ($restore in (job list | get id)) {
+    if $restore not-in (job list | get id) {
       break
     }
     sleep 50ms

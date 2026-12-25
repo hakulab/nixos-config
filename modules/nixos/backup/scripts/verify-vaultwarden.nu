@@ -37,7 +37,7 @@ def main [
   let rows = (
     $attachments.stdout
     | lines
-    | where {|line| not ($line | is-empty) }
+    | where {|line| $line | is-not-empty }
   )
   let total = ($rows | length)
   mut missing = 0
