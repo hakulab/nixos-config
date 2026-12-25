@@ -10,16 +10,27 @@
 }:
 
 let
-  selected = lib.attrVals config.hakula.nix.caches caches;
+  cfg = config.hakula.nix;
+  cacheNameType = lib.types.enum (lib.attrNames caches);
+  publicCaches = lib.attrNames (lib.filterAttrs (_: cache: !(cache.private or false)) caches);
+  selected = lib.attrVals (lib.unique (cfg.caches ++ cfg.extraCaches)) caches;
 in
 {
   # ------------------------------------------------------------------------------------------------
   # Module options
   # ------------------------------------------------------------------------------------------------
-  options.hakula.nix.caches = lib.mkOption {
-    type = lib.types.listOf (lib.types.enum (lib.attrNames caches));
-    default = lib.attrNames caches;
-    description = "Names from data/caches.nix whose substituters and public keys the host trusts";
+  options.hakula.nix = {
+    caches = lib.mkOption {
+      type = lib.types.listOf cacheNameType;
+      default = publicCaches;
+      description = "Names from data/caches.nix whose substituters and public keys the host trusts";
+    };
+
+    extraCaches = lib.mkOption {
+      type = lib.types.listOf cacheNameType;
+      default = [ ];
+      description = "Additional cache names from data/caches.nix appended to hakula.nix.caches";
+    };
   };
 
   # ------------------------------------------------------------------------------------------------
