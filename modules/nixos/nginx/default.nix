@@ -144,6 +144,9 @@ let
     deny all;
   '';
 
+  # ------------------------------------------------------------------------------------------------
+  # niks3
+  # ------------------------------------------------------------------------------------------------
   niks3VirtualHosts = lib.mapAttrs' (
     _: inst:
     let
@@ -328,9 +331,9 @@ in
           }
         '';
 
-        # --------------------------------------------------------------------------------------------
+        # ------------------------------------------------------------------------------------------
         # Virtual hosts
-        # --------------------------------------------------------------------------------------------
+        # ------------------------------------------------------------------------------------------
         # Default: drop unmatched hosts and bare IP probes
         virtualHosts."_" = baseVhostConfig // {
           default = true;
@@ -593,7 +596,7 @@ in
         );
 
         # Xray WebSocket proxy (with Cloudflare CDN)
-        # WebSocket avoids the false positives that Cloudflare's DDoS protection raises against gRPC.
+        # WebSocket avoids false positives that Cloudflare's DDoS protection raises against gRPC.
         virtualHosts."${config.networking.hostName}-cdn.hakula.xyz" = lib.mkIf xrayEnabled (
           cloudflareVhostConfig
           // {

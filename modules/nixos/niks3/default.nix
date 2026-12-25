@@ -9,6 +9,7 @@
   utils,
   inputs,
   repoLib,
+  caches,
   ...
 }:
 
@@ -20,7 +21,10 @@ let
   niks3Cli = lib.getExe' niks3Packages.niks3 "niks3";
   niks3Server = lib.getExe' niks3Packages.niks3-server "niks3-server";
 
-  hasPrivateInstance = lib.any (inst: inst.private) (lib.attrValues cfg.instances);
+  instanceList = lib.attrValues cfg.instances;
+  hasPrivateInstance = lib.any (inst: inst.private) instanceList;
+  instancePorts = map (inst: inst.port) instanceList;
+  instanceDomains = map (inst: inst.domain) instanceList;
 
   hardening = repoLib.systemd.hardening // {
     PrivateDevices = true;
@@ -39,91 +43,52 @@ let
     SystemCallArchitectures = "native";
   };
 
-  instanceSubmodule = lib.types.submodule {
-    options = {
-      port = lib.mkOption {
-        type = lib.types.port;
-        description = "Localhost port for this niks3 HTTP server";
-      };
-
-      domain = lib.mkOption {
-        type = lib.types.str;
-        description = "Hostname for this niks3 API server";
-      };
-
-      cacheUrl = lib.mkOption {
-        type = lib.types.str;
-        description = "URL where this binary cache is served";
-      };
-
-      bucket = lib.mkOption {
-        type = lib.types.str;
-        description = "S3 bucket name for this instance's cache objects";
-      };
-
-      private = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "Restrict Nginx access for this instance to Tailscale";
-      };
-
-      githubOwners = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = [ ];
-        description = "GitHub owners whose public repos may push via OIDC from main and refs/tags/v*";
-      };
-
-      readProxy = {
-        enable = lib.mkEnableOption "built-in read proxy for serving the cache from a private bucket";
-
-        redirectTTL = lib.mkOption {
-          type = lib.types.nullOr lib.types.str;
-          default = null;
-          example = "15m";
-          description = "TTL for presigned S3 redirects when the read proxy is enabled";
+  instanceSubmodule = lib.types.submodule (
+    { name, ... }:
+    {
+      options = {
+        port = lib.mkOption {
+          type = lib.types.port;
+          description = "Localhost port for this niks3 HTTP server";
         };
-      };
 
-      priority = lib.mkOption {
-        type = lib.types.int;
-        # Sort after cache.nixos.org (40) so upstream packages resolve there first.
-        default = 50;
-        description = "Priority advertised in nix-cache-info";
-      };
+        domain = lib.mkOption {
+          type = lib.types.str;
+          default = "${name}.hakula.xyz";
+          description = "Hostname for this niks3 API server";
+        };
 
-      gc = {
-        enable = lib.mkOption {
+        cacheUrl = lib.mkOption (
+          {
+            type = lib.types.str;
+            description = "URL where this binary cache is served";
+          }
+          // lib.optionalAttrs (caches ? ${name}) {
+            default = caches.${name}.url;
+          }
+        );
+
+        bucket = lib.mkOption {
+          type = lib.types.str;
+          description = "S3 bucket name for this instance's cache objects";
+        };
+
+        private = lib.mkOption {
           type = lib.types.bool;
-          default = true;
-          description = "Enable periodic garbage collection for this instance";
+          default = if caches ? ${name} then caches.${name}.private or false else false;
+          description = "Restrict Nginx access for this instance to Tailscale";
         };
 
-        olderThan = lib.mkOption {
-          type = lib.types.str;
-          default = "720h";
-          description = "Go duration before closures become eligible for garbage collection";
+        githubOwners = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+          description = "GitHub owners whose public repos may push via OIDC from main and refs/tags/v*";
         };
 
-        failedUploadsOlderThan = lib.mkOption {
-          type = lib.types.str;
-          default = "6h";
-          description = "Go duration before failed uploads are cleaned up";
-        };
-
-        schedule = lib.mkOption {
-          type = lib.types.str;
-          default = "daily";
-          description = "Systemd OnCalendar schedule for garbage collection";
-        };
-
-        randomizedDelaySec = lib.mkOption {
-          type = lib.types.int;
-          default = 1800;
-          description = "Randomized delay in seconds before starting garbage collection";
-        };
+        readProxy.enable = lib.mkEnableOption "built-in read proxy for serving the cache from a private bucket";
       };
-    };
-  };
+    }
+  );
 
   mkInstance =
     name: inst:
@@ -170,21 +135,30 @@ let
       serverArgs = [
         "--db"
         "postgres:///${name}?user=${name}"
+
         "--http-addr"
         httpAddr
-        "--s3-endpoint"
-        cfg.s3.endpoint
-        "--s3-use-ssl=true"
-        "--s3-bucket-lookup"
-        "auto"
+
         "--api-token-path"
         config.sops.secrets.${apiTokenSecret}.path
+
+        "--s3-endpoint"
+        cfg.s3.endpoint
+
         "--s3-bucket"
         inst.bucket
+
         "--s3-region"
         "auto"
+
+        "--s3-use-ssl=true"
+
+        "--s3-bucket-lookup"
+        "auto"
+
         "--s3-access-key-path"
         config.sops.secrets.${r2AccessKeySecret}.path
+
         "--s3-secret-key-path"
         config.sops.secrets.${r2SecretKeySecret}.path
       ]
@@ -192,36 +166,46 @@ let
         "--oidc-config"
         (toString oidcConfigFile)
       ]
-      ++ lib.optional inst.readProxy.enable "--enable-read-proxy"
-      ++ lib.optionals (inst.readProxy.enable && inst.readProxy.redirectTTL != null) [
+      ++ lib.optionals inst.readProxy.enable [
+        "--enable-read-proxy"
+
         "--read-redirect-ttl"
-        inst.readProxy.redirectTTL
+        "15m"
       ]
       ++ [
         "--cache-url"
         inst.cacheUrl
+
         "--server-url"
         serverUrl
+
+        # Sort after cache.nixos.org (40) so upstream packages resolve there first.
         "--cache-priority"
-        (toString inst.priority)
+        "50"
+
         # R2 aborts incomplete uploads via its bucket lifecycle rule, and the scoped token only
         # grants Object Read & Write.
         "--abort-incomplete-uploads-days"
         "0"
+
         "--sign-key-path"
         config.sops.secrets.${signingKeySecret}.path
       ];
 
       gcArgs = [
         "gc"
+
         "--server-url"
         "http://${httpAddr}"
+
         "--auth-token-path"
         config.sops.secrets.${apiTokenSecret}.path
+
         "--older-than"
-        inst.gc.olderThan
+        "720h"
+
         "--failed-uploads-older-than"
-        inst.gc.failedUploadsOlderThan
+        "6h"
       ];
     in
     {
@@ -292,7 +276,7 @@ let
             }
           ];
 
-          "${name}-gc" = lib.mkIf inst.gc.enable {
+          "${name}-gc" = {
             description = "${name} garbage collection";
             after = [
               "network.target"
@@ -309,13 +293,13 @@ let
           };
         };
 
-        timers."${name}-gc" = lib.mkIf inst.gc.enable {
+        timers."${name}-gc" = {
           description = "${name} garbage collection timer";
           wantedBy = [ "timers.target" ];
 
           timerConfig = {
-            OnCalendar = inst.gc.schedule;
-            RandomizedDelaySec = inst.gc.randomizedDelaySec;
+            OnCalendar = "daily";
+            RandomizedDelaySec = 1800;
             Persistent = true;
           };
         };
@@ -360,6 +344,14 @@ in
       {
         assertion = !hasPrivateInstance || config.hakula.services.tailscale.enable;
         message = "Private niks3 instances require Tailscale. Enable it via hakula.services.tailscale.enable = true.";
+      }
+      {
+        assertion = builtins.length (lib.unique instancePorts) == builtins.length instancePorts;
+        message = "All hakula.services.niks3.instances must use distinct ports.";
+      }
+      {
+        assertion = builtins.length (lib.unique instanceDomains) == builtins.length instanceDomains;
+        message = "All hakula.services.niks3.instances must use distinct domains.";
       }
     ];
 
