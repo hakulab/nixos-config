@@ -9,7 +9,7 @@
 def --env interop-init [] {
   let win_sys32 = "/mnt/c/Windows/System32"
   if ($win_sys32 | path exists) and ($win_sys32 not-in $env.PATH) {
-    $env.PATH = ($env.PATH | append $win_sys32)
+    $env.PATH ++= [$win_sys32]
   }
 
   if (which cmd.exe | is-empty) {

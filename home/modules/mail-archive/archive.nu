@@ -99,18 +99,18 @@ def build-args [
     return ($args | append ["--justfolders" "--dry"])
   }
 
-  $args = ($args | append ["--search1" (format-before-search $reference)])
+  $args ++= ["--search1" (format-before-search $reference)]
 
   for entry in ($folders | transpose from to) {
     let from_escaped = (escape-perl-pattern $entry.from)
     let to_escaped = (escape-perl-replacement $entry.to)
-    $args = ($args | append [
+    $args ++= [
       "--folder" $entry.from
       "--regextrans2" ('s|^' + $from_escaped + '$|' + $to_escaped + '|')
-    ])
+    ]
   }
 
-  $args = ($args | append ["--maxmessagespersecond" $MAX_MESSAGES_PER_SECOND])
+  $args ++= ["--maxmessagespersecond" $MAX_MESSAGES_PER_SECOND]
   $args | append (if $dry_run { "--dry" } else { "--delete1" })
 }
 

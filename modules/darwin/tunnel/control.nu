@@ -91,7 +91,7 @@ def main [
       for service in $targets {
         let result = (^launchctl kill SIGTERM $service.target | complete)
         if $result.exit_code not-in [0 3] {
-          $failures = ($failures | append $"($service.name): ($result.stderr | str trim)")
+          $failures ++= [$"($service.name): ($result.stderr | str trim)"]
         }
       }
 

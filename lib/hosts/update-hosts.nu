@@ -34,16 +34,16 @@ export def rewrite-hosts [raw: string, owner: string, entries: list<string>]: no
   for line in $raw_lines {
     if ($line =~ $owner_pattern) {
       if (not $inserted) and ($tagged | is-not-empty) {
-        $out = ($out | append $tagged)
+        $out ++= $tagged
         $inserted = true
       }
     } else {
-      $out = ($out | append $line)
+      $out ++= [$line]
     }
   }
 
   if (not $inserted) and ($tagged | is-not-empty) {
-    $out = ($out | append $tagged)
+    $out ++= $tagged
     $appended_at_end = true
   }
 
