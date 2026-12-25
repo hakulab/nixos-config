@@ -38,7 +38,7 @@ in
         "/f/" = proxyLocation;
 
         "= /sw.js" = {
-          alias = ./cloudreve-sw-cleanup.js;
+          alias = ./sw-cleanup.js;
           extraConfig = repoLib.nginx.noCache + ''
             # Persistent no-op SW: clears old Workbox caches on activate and stays registered
             # without a fetch handler so Cloudreve does not re-register its Workbox SW on load.

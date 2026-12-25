@@ -102,13 +102,13 @@ in
   # ------------------------------------------------------------------------------------------------
   # Shared directives
   # ------------------------------------------------------------------------------------------------
-  inherit noBuffering;
-
   longTimeout = ''
     client_body_timeout 300s;
     proxy_send_timeout 600s;
     proxy_read_timeout 600s;
   '';
+
+  inherit noBuffering;
 
   noCache = ''
     add_header Cache-Control 'no-cache, no-store, must-revalidate' always;
