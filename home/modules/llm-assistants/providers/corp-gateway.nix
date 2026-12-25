@@ -69,9 +69,13 @@ let
   claudeProfileExtras = {
     corp-gateway-openai.nativeWebSearch = false;
 
-    # Gemini Helium ignores `thinking: disabled`, so clearing `rejects_disabled_thinking`
-    # truncates tight-budget helpers like auto-mode Stage 1.
-    corp-gateway-google.extraEnv.CLAUDE_CODE_AUTO_MODE_MODEL = localMiniId;
+    # Gemini Helium ignores `thinking: disabled`, truncating tight-budget helpers such as auto-mode
+    # Stage 1. The gateway Google Anthropic Messages SSE route appends `redacted_thinking` after
+    # `text`, breaking prompt Stop hook JSON validation, which uses `ANTHROPIC_SMALL_FAST_MODEL`.
+    corp-gateway-google.extraEnv = {
+      ANTHROPIC_SMALL_FAST_MODEL = localMiniId;
+      CLAUDE_CODE_AUTO_MODE_MODEL = localMiniId;
+    };
 
     corp-gateway-local.extraEnv.CLAUDE_CODE_MAX_CONTEXT_TOKENS = toString localDefaultModel.contextWindow;
   };
@@ -81,7 +85,7 @@ let
     let
       extras = claudeProfileExtras.${name} or { };
       capabilityModelId =
-        extras.extraEnv.CLAUDE_CODE_AUTO_MODE_MODEL
+        extras.extraEnv.CLAUDE_CODE_AUTO_MODE_MODEL or extras.extraEnv.ANTHROPIC_SMALL_FAST_MODEL
           or resolvedClaudeProfiles.${name}.workloads.mini.modelId;
     in
     extras
