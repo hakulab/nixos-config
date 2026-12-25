@@ -23,6 +23,7 @@ let
   # ------------------------------------------------------------------------------------------------
   tailscaleDomains = [
     "beszel.hakula.xyz"
+    "niks3-private.hakula.xyz"
     "v-direct.hakula.xyz"
   ];
 

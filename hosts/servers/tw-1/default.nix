@@ -35,7 +35,12 @@
   # ------------------------------------------------------------------------------------------------
   # Deployment
   # ------------------------------------------------------------------------------------------------
-  nix.settings.always-allow-substitutes = config.deployment.buildOnTarget;
+  hakula.nix.extraCaches = [ "niks3-private" ];
+
+  nix.settings = {
+    always-allow-substitutes = config.deployment.buildOnTarget;
+    max-jobs = 0;
+  };
 
   # ------------------------------------------------------------------------------------------------
   # Services
