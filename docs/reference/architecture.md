@@ -4,15 +4,16 @@ A flake-based NixOS / nix-darwin configuration. Every host registers through one
 
 ## Hosts
 
-| Output                               | Platform         | Role                                  |
-| ------------------------------------ | ---------------- | ------------------------------------- |
-| `nixosConfigurations.tw-1`           | `x86_64-linux`   | NixOS server, GCP                     |
-| `nixosConfigurations.us-1`           | `x86_64-linux`   | NixOS server, CloudCone SC2           |
-| `nixosConfigurations.us-2`           | `x86_64-linux`   | NixOS server, GCP                     |
-| `nixosConfigurations.us-4`           | `x86_64-linux`   | NixOS server, DMIT                    |
-| `nixosConfigurations.wsl`            | `x86_64-linux`   | NixOS-WSL workstation                 |
-| `darwinConfigurations.macbook`       | `aarch64-darwin` | macOS workstation with nix-darwin     |
-| `packages.x86_64-linux.devvm-docker` | `x86_64-linux`   | NixOS Docker image for dev containers |
+| Output                               | Platform         | Role                                                            |
+| ------------------------------------ | ---------------- | --------------------------------------------------------------- |
+| `nixosConfigurations.tw-1`           | `x86_64-linux`   | NixOS server, GCP (exit node, PostgreSQL)                       |
+| `nixosConfigurations.us-1`           | `x86_64-linux`   | NixOS server, CloudCone SC2 (PeerTube, proxy)                   |
+| `nixosConfigurations.us-2`           | `x86_64-linux`   | NixOS server, GCP (Vaultwarden)                                 |
+| `nixosConfigurations.us-3`           | `x86_64-linux`   | NixOS server, GCP (CI runner, Nix remote builder)               |
+| `nixosConfigurations.us-4`           | `x86_64-linux`   | NixOS server, DMIT (proxy, niks3, Beszel hub, Cloudreve, Umami) |
+| `nixosConfigurations.wsl`            | `x86_64-linux`   | NixOS-WSL workstation                                           |
+| `darwinConfigurations.macbook`       | `aarch64-darwin` | macOS workstation with nix-darwin                               |
+| `packages.x86_64-linux.devvm-docker` | `x86_64-linux`   | NixOS Docker image for dev containers                           |
 
 ## Layout
 
@@ -23,7 +24,7 @@ A flake-based NixOS / nix-darwin configuration. Every host registers through one
 │   ├── _profiles/
 │   │   ├── platform/               # Hardware / runtime shape (cloudcone-sc2, container, wsl, ...)
 │   │   └── role/                   # Server or workstation role
-│   ├── servers/                    # NixOS servers (tw-1, us-1, us-2, us-4), all personal
+│   ├── servers/                    # NixOS servers (tw-1, us-1, us-2, us-3, us-4), all personal
 │   ├── workstations/
 │   │   ├── personal/               # macbook (Darwin)
 │   │   └── work/                   # wsl (NixOS-WSL)

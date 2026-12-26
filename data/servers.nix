@@ -37,7 +37,22 @@ in
     displayName = "GCP-US-2";
     provider = "GCP";
     hostKey = keys.hosts.us-2;
+    isBuilder = false;
+    iap = {
+      project = "hakula-infra";
+      zone = "us-west1-b";
+    };
+  };
+
+  us-3 = {
+    inherit (ssh) port;
+    name = "us-3";
+    displayName = "GCP-US-3";
+    provider = "GCP";
+    hostKey = keys.hosts.us-3;
     isBuilder = true;
+    maxJobs = 8;
+    speedFactor = 4;
     iap = {
       project = "hakula-infra";
       zone = "us-west1-b";

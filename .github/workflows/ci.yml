@@ -82,6 +82,11 @@ jobs:
             name: us-2 (x86_64-linux, GCP)
             runner: ubuntu-latest
             target: .#nixosConfigurations.us-2.config.system.build.toplevel
+          - id: us-3
+            deploy: true
+            name: us-3 (x86_64-linux, GCP)
+            runner: ubuntu-latest
+            target: .#nixosConfigurations.us-3.config.system.build.toplevel
           - id: us-4
             deploy: true
             name: us-4 (x86_64-linux, DMIT)
