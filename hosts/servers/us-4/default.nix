@@ -78,10 +78,7 @@
   hakula.services.tailscale.derper.enable = true;
   hakula.services.umami.enable = true;
 
-  hakula.services.wakapi = {
-    enable = true;
-    allowSignup = true;
-  };
+  hakula.services.wakapi.enable = true;
 
   # ------------------------------------------------------------------------------------------------
   # System State

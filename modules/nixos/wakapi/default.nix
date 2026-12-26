@@ -37,12 +37,6 @@ in
       default = 3001;
       description = "Localhost port for Wakapi";
     };
-
-    allowSignup = lib.mkOption {
-      type = lib.types.bool;
-      default = false;
-      description = "Allow new user registrations on Wakapi";
-    };
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -119,7 +113,7 @@ in
         };
 
         security = {
-          allow_signup = cfg.allowSignup;
+          allow_signup = false;
           expose_metrics = false;
         };
       };
