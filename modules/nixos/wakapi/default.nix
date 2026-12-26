@@ -143,6 +143,8 @@ in
       }
     ];
 
+    # Wakapi refreshes its in-memory label cache on a 24-hour TTL, so direct SQL inserts take
+    # effect without restarting the service.
     systemd.services.wakapi-auto-label = {
       description = "Auto-label Wakapi projects by repository path";
       after = [
@@ -151,9 +153,11 @@ in
       ];
       requires = [ "postgresql.service" ];
 
-      serviceConfig = {
+      serviceConfig = repoLib.systemd.hardening // {
         Type = "oneshot";
-        User = "postgres";
+        User = serviceName;
+        Group = serviceName;
+        RestrictAddressFamilies = [ "AF_UNIX" ];
         ExecStart = "${psql} -v ON_ERROR_STOP=1 -d ${dbName} -f ${./auto-label.sql}";
       };
     };

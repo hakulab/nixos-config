@@ -7,11 +7,12 @@ WITH candidates AS (
     h.user_id,
     h.project,
     CASE
-      WHEN bool_or(h.entity ~* '/gitlab/') THEN 'work-jq'
-      WHEN bool_or(h.entity ~* '/github/') THEN 'personal'
+      WHEN bool_or(h.entity ~* '^([A-Z]:)?/(Users|home)/[^/]+/gitlab/') THEN 'work-jq'
+      WHEN bool_or(h.entity ~* '^([A-Z]:)?/(Users|home)/[^/]+/github/') THEN 'personal'
     END AS label
   FROM heartbeats h
-  WHERE h.time >= now() - interval '7 days'
+  WHERE h.time >= now() - INTERVAL '7 days'
+    AND h.type = 'file'
     AND h.project <> ''
     AND NOT EXISTS (
       SELECT 1
