@@ -171,7 +171,7 @@ let
       ++ lib.cli.toCommandLineGNU { } {
         server-url = "http://${httpAddr}";
         auth-token-path = config.sops.secrets.${apiTokenSecret}.path;
-        older-than = "720h";
+        older-than = "336h";
         failed-uploads-older-than = "6h";
       };
     in
