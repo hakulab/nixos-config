@@ -6,6 +6,7 @@
   config,
   pkgs,
   lib,
+  repoLib,
   ...
 }:
 
@@ -14,19 +15,25 @@ let
 
   # Homebrew bundle runs `mas outdated` and `mas uninstall` during activation, which can hang on
   # App Store dialogs or remove manually installed App Store and iOS compatibility apps. Let the
-  # App Store manage updates and removals itself.
-  masInstallOnly = pkgs.writeShellScriptBin "mas" ''
-    case "''${1-}" in
-      outdated | uninstall)
-        exit 0
-        ;;
-    esac
-    exec ${lib.getExe pkgs.mas} "$@"
-  '';
+  # App Store manage updates and removals itself. Also fall back to `/Applications/<name>.app` for
+  # bare `mas list` because `mas` relies on Spotlight indexing. When Spotlight omits
+  # `/Applications`, `brew bundle` otherwise reinstalls every declared app and triggers Apple
+  # Account redownload dialogs for cross-region purchases.
+  masWrapper = repoLib.mkNuCommand {
+    inherit pkgs;
+    name = "mas";
+    script = ./mas-wrapper.nu;
+    config = {
+      applicationsDir = "/Applications";
+      apps = config.homebrew.masApps;
+      masBin = lib.getExe pkgs.mas;
+    };
+  };
+
   masBinDir = lib.makeBinPath [ pkgs.mas ];
   rawBrewBundleCmd = config.homebrew.onActivation.brewBundleCmd { onlyCheck = false; };
   brewBundleCmd =
-    builtins.replaceStrings [ masBinDir ] [ (lib.makeBinPath [ masInstallOnly ]) ]
+    builtins.replaceStrings [ masBinDir ] [ (lib.makeBinPath [ masWrapper ]) ]
       rawBrewBundleCmd;
 in
 {
@@ -105,9 +112,9 @@ in
       "AdGuard for Safari" = 1440147259;
       "Bitwarden" = 1352778147;
       "Dark Reader for Safari" = 1438243180;
-      "Keynote" = 409183694;
-      "Numbers" = 409203825;
-      "Pages" = 409201541;
+      "Keynote" = 361285480;
+      "Numbers" = 361304891;
+      "Pages" = 361309726;
       "Userscripts" = 1463298887;
       "WeChat" = 836500024;
       "Windows App" = 1295203466;

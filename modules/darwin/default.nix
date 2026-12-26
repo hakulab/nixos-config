@@ -37,13 +37,13 @@ in
   imports = [
     inputs.agents-nix.darwinModules.default
 
-    ./homebrew.nix
     ./system.nix
 
     ./aria2
     ./beszel
     ./betterdisplay
     ./drivedx
+    ./homebrew
     ./keka
     ./mihomo
     ./nh-clean
