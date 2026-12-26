@@ -14,6 +14,7 @@ let
   serviceName = "wakapi";
   dbName = serviceName;
   hasRestore = config.hakula.services.backup.wakapi.restoreSnapshot or null != null;
+  psql = lib.getExe' config.services.postgresql.package "psql";
 in
 {
   imports = [
@@ -120,7 +121,7 @@ in
     };
 
     # ----------------------------------------------------------------------------------------------
-    # Systemd service
+    # Systemd services
     # ----------------------------------------------------------------------------------------------
     systemd.services.wakapi = lib.mkMerge [
       repoLib.systemd.restartUnit
@@ -141,5 +142,34 @@ in
         ];
       }
     ];
+
+    systemd.services.wakapi-auto-label = {
+      description = "Auto-label Wakapi projects by repository path";
+      after = [
+        "postgresql.service"
+        "wakapi.service"
+      ];
+      requires = [ "postgresql.service" ];
+
+      serviceConfig = {
+        Type = "oneshot";
+        User = "postgres";
+        ExecStart = "${psql} -v ON_ERROR_STOP=1 -d ${dbName} -f ${./auto-label.sql}";
+      };
+    };
+
+    # ----------------------------------------------------------------------------------------------
+    # Systemd timer
+    # ----------------------------------------------------------------------------------------------
+    systemd.timers.wakapi-auto-label = {
+      description = "Daily timer for Wakapi project auto-labeling";
+      wantedBy = [ "timers.target" ];
+
+      timerConfig = {
+        OnCalendar = "daily";
+        Persistent = true;
+        RandomizedDelaySec = "30m";
+      };
+    };
   };
 }
