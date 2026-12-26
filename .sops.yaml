@@ -19,6 +19,7 @@ keys:
   - &tw_1 age150gev7q87w0aynkc4lurddl45wha7wa8ug3dqmztxuykn0060yys73lesq
   - &us_1 age1amm3msgxv4np92qtsgv6m3e3uznsyuj9gwdc2ymg50y5r24rqezqu4v00j
   - &us_2 age1sz43v5mruhnc3mhcg55qt9jl2jmtmarm99ack9vv53chetnl5vrsp9kg7l
+  - &us_3 age1f3qvutqy6zpg6uks7kgyhu2vrgejsfkz367k8ax84ujnju5rpuwqjs5mpe
   - &us_4 age1830hsfn9zyug494xyw8xq50j99z34fd4svtwcuzjrrkehm7q3u7q5zwady
 
   # Workstation SSH keys (~/.ssh/id_ed25519)
@@ -37,6 +38,7 @@ creation_rules:
           - *tw_1
           - *us_1
           - *us_2
+          - *us_3
           - *us_4
 
   - path_regex: ^secrets/corp\.yaml$

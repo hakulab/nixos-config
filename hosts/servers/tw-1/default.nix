@@ -3,10 +3,7 @@
 # ==================================================================================================
 
 {
-  config,
-  keys,
   repo,
-  hostName,
   ...
 }:
 
@@ -14,45 +11,17 @@
   imports = [ repo.profiles.platform.gce ];
 
   # ------------------------------------------------------------------------------------------------
-  # Storage
-  # ------------------------------------------------------------------------------------------------
-  disko.devices.disk.main.device = "/dev/disk/by-id/scsi-0Google_PersistentDisk_tw-1";
-
-  # ------------------------------------------------------------------------------------------------
-  # Networking
-  # ------------------------------------------------------------------------------------------------
-  networking = {
-    inherit hostName;
-    domain = "hakula.xyz";
-    firewall.enable = true;
-  };
-
-  # ------------------------------------------------------------------------------------------------
-  # Access (SSH)
-  # ------------------------------------------------------------------------------------------------
-  hakula.access.ssh.authorizedKeys = [ keys.users.gcp ];
-
-  # ------------------------------------------------------------------------------------------------
   # Deployment
   # ------------------------------------------------------------------------------------------------
   hakula.nix.extraCaches = [ "niks3-private" ];
 
-  nix.settings = {
-    always-allow-substitutes = config.deployment.buildOnTarget;
-    max-jobs = 0;
-  };
+  nix.settings.max-jobs = 0;
 
   # ------------------------------------------------------------------------------------------------
   # Services
   # ------------------------------------------------------------------------------------------------
-  hakula.services.beszel.agent.enable = true;
-  hakula.services.earlyoom.enable = true;
-  hakula.services.openssh.enable = true;
   hakula.services.postgresql.enable = true;
-  hakula.services.tailscale = {
-    enable = true;
-    exitNode.enable = true;
-  };
+  hakula.services.tailscale.exitNode.enable = true;
 
   # ------------------------------------------------------------------------------------------------
   # System State
