@@ -77,7 +77,6 @@
   hakula.services.postgresql.enable = true;
   hakula.services.tailscale.derper.enable = true;
   hakula.services.umami.enable = true;
-
   hakula.services.wakapi.enable = true;
 
   # ------------------------------------------------------------------------------------------------
