@@ -128,7 +128,7 @@
       line-height: 1.7;
     }
 
-    .children > p {
+    .children p {
       margin: 0.35em 0 0;
 
       &:first-child {
