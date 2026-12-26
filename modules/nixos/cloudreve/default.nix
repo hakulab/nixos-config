@@ -14,13 +14,14 @@ let
   cfg = config.hakula.services.cloudreve;
 
   serviceName = "cloudreve";
-  staticsDir = "$STATE_DIRECTORY/data/statics";
   dbName = serviceName;
   redisName = serviceName;
   redisServiceName = "redis-${redisName}";
   redisUnit = "${redisServiceName}.service";
   redisGroup = config.services.redis.servers.${serviceName}.group;
   redisSocket = "/run/${redisServiceName}/redis.sock";
+
+  staticsDir = "$STATE_DIRECTORY/data/statics";
 
   configFile = pkgs.writeText "cloudreve-conf.ini" ''
     [System]

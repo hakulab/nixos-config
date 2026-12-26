@@ -104,6 +104,7 @@
 .cloudreve-markdown .milkdown .ProseMirror pre code {
   padding: 0;
   background: transparent;
+  word-break: normal;
 }
 
 .cloudreve-markdown .milkdown .ProseMirror blockquote {
@@ -126,7 +127,8 @@
 .cloudreve-markdown .milkdown .milkdown-list-item-block li .label-wrapper,
 .cloudreve-markdown .milkdown .milkdown-list-item-block li .label-wrapper .label {
   height: 1.7em;
-  width: 18px;
+  width: auto;
+  min-width: 18px;
   padding: 0;
   line-height: 1.7;
 }
