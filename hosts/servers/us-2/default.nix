@@ -26,9 +26,16 @@
     resticPasswordSecret = "us-2/backup/restic-password";
     vaultwarden.enable = true;
   };
+
   hakula.services.nginx = {
     enable = true;
     acmeDnsTokenSecret = "us-2/cloudflare/dns-api-token";
   };
+
   hakula.services.vaultwarden.enable = true;
+
+  # ------------------------------------------------------------------------------------------------
+  # System State
+  # ------------------------------------------------------------------------------------------------
+  system.stateVersion = "26.11";
 }

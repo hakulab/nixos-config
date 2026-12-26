@@ -91,9 +91,4 @@
   hakula.services.earlyoom.enable = lib.mkDefault true;
   hakula.services.openssh.enable = lib.mkDefault true;
   hakula.services.tailscale.enable = lib.mkDefault true;
-
-  # ------------------------------------------------------------------------------------------------
-  # System State
-  # ------------------------------------------------------------------------------------------------
-  system.stateVersion = lib.mkDefault "26.11";
 }
