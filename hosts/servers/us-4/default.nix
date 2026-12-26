@@ -41,6 +41,7 @@
     beszel.enable = true;
     cloudreve.enable = true;
     umami.enable = true;
+    wakapi.enable = true;
   };
 
   hakula.services.beszel.hub.enable = true;
@@ -76,6 +77,11 @@
   hakula.services.postgresql.enable = true;
   hakula.services.tailscale.derper.enable = true;
   hakula.services.umami.enable = true;
+
+  hakula.services.wakapi = {
+    enable = true;
+    allowSignup = true;
+  };
 
   # ------------------------------------------------------------------------------------------------
   # System State

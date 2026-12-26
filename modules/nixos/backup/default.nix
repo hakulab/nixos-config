@@ -71,6 +71,7 @@ in
     ./targets/peertube.nix
     ./targets/umami.nix
     ./targets/vaultwarden.nix
+    ./targets/wakapi.nix
   ];
 
   # ------------------------------------------------------------------------------------------------

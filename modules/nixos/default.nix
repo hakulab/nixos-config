@@ -40,6 +40,7 @@ in
     ./tailscale
     ./umami
     ./vaultwarden
+    ./wakapi
     ./xray
 
     ../shared/base

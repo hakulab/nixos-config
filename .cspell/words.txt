@@ -364,6 +364,7 @@ vitest
 vlang
 vless
 waka
+Wakapi
 wakatime
 wetype
 whatpulse
