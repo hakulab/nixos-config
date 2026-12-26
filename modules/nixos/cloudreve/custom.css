@@ -108,8 +108,17 @@
 
   .milkdown .milkdown-list-item-block li {
     gap: 6px;
+    margin: 0.25em 0;
 
-    /* Crepe's fixed 32px markers need to follow the paragraph line height. */
+    /* Match marker height to paragraph line height and use readable contrast instead of outline. */
+    .label-wrapper {
+      color: var(--crepe-color-on-surface-variant);
+
+      svg {
+        fill: var(--crepe-color-on-surface-variant);
+      }
+    }
+
     .label-wrapper,
     .label-wrapper .label {
       height: 1.7em;
@@ -120,7 +129,11 @@
     }
 
     .children > p {
-      margin: 0.25em 0;
+      margin: 0.35em 0 0;
+
+      &:first-child {
+        margin-top: 0;
+      }
     }
   }
 
