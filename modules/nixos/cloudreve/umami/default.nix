@@ -13,9 +13,7 @@ let
   cfg = config.hakula.services.cloudreve;
   umamiCfg = cfg.umami;
 
-  serviceName = "cloudreve";
-  stateDir = "/var/lib/${serviceName}";
-  staticsDir = "${stateDir}/data/statics";
+  staticsDir = "$STATE_DIRECTORY/data/statics";
 
   trackingJS = pkgs.substitute {
     src = ./tracking.js;
@@ -59,16 +57,6 @@ in
     ];
 
     systemd.services.cloudreve.preStart = lib.mkAfter ''
-      versionFile="${staticsDir}/.cloudreve-version"
-      if [ ! -d "${staticsDir}" ] \
-        || [ ! -f "$versionFile" ] \
-        || [ "$(cat "$versionFile")" != "${pkgs.cloudreve.version}" ]; then
-        rm -rf "${staticsDir}"
-        (cd "$STATE_DIRECTORY" && ./cloudreve eject)
-        printf '%s\n' "${pkgs.cloudreve.version}" >"$versionFile"
-      fi
-
-      # Inject Umami tracking script into index.html
       indexFile="${staticsDir}/index.html"
       if [ -f "$indexFile" ] && ! grep -q "${trackingJSFilename}" "$indexFile"; then
         ${lib.getExe pkgs.gnused} -i "s|</head>|  $(cat ${indexHTMLPatch})\n  </head>|" "$indexFile"
