@@ -1,0 +1,145 @@
+# ==================================================================================================
+# Wakapi (Coding Activity Tracker)
+# ==================================================================================================
+
+{
+  config,
+  lib,
+  repoLib,
+  ...
+}:
+
+let
+  cfg = config.hakula.services.wakapi;
+  serviceName = "wakapi";
+  dbName = serviceName;
+  hasRestore = config.hakula.services.backup.wakapi.restoreSnapshot or null != null;
+in
+{
+  imports = [
+    ./nginx.nix
+  ];
+
+  # ------------------------------------------------------------------------------------------------
+  # Module options
+  # ------------------------------------------------------------------------------------------------
+  options.hakula.services.wakapi = {
+    enable = lib.mkEnableOption "Wakapi coding activity tracker";
+
+    domain = lib.mkOption {
+      type = lib.types.str;
+      default = "wakapi.hakula.xyz";
+      description = "Hostname for Wakapi";
+    };
+
+    port = lib.mkOption {
+      type = lib.types.port;
+      default = 3001;
+      description = "Localhost port for Wakapi";
+    };
+  };
+
+  # ------------------------------------------------------------------------------------------------
+  # Module config
+  # ------------------------------------------------------------------------------------------------
+  config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = config.hakula.services.nginx.enable;
+        message = "Wakapi requires Nginx. Enable it via hakula.services.nginx.enable = true.";
+      }
+
+      {
+        assertion = config.services.postgresql.enable;
+        message = "Wakapi requires PostgreSQL. Enable it via hakula.services.postgresql.enable = true.";
+      }
+    ];
+
+    # ----------------------------------------------------------------------------------------------
+    # Secrets
+    # ----------------------------------------------------------------------------------------------
+    sops.secrets.wakapi-password-salt = repoLib.secrets.mkSecret {
+      name = "wakapi/password-salt";
+    };
+
+    sops.templates."wakapi.env" = {
+      restartUnits = [ "wakapi.service" ];
+      content = ''
+        WAKAPI_PASSWORD_SALT=${config.sops.placeholder.wakapi-password-salt}
+      '';
+    };
+
+    # ----------------------------------------------------------------------------------------------
+    # PostgreSQL
+    # ----------------------------------------------------------------------------------------------
+    services.postgresql = {
+      ensureDatabases = [ dbName ];
+      ensureUsers = [
+        {
+          name = serviceName;
+          ensureDBOwnership = true;
+        }
+      ];
+
+      authentication = lib.mkAfter ''
+        local ${dbName} ${serviceName} peer
+      '';
+    };
+
+    # ----------------------------------------------------------------------------------------------
+    # Wakapi service
+    # ----------------------------------------------------------------------------------------------
+    services.wakapi = {
+      enable = true;
+
+      environmentFiles = [
+        config.sops.templates."wakapi.env".path
+      ];
+
+      settings = {
+        server = {
+          listen_ipv4 = "127.0.0.1";
+          listen_ipv6 = "-";
+          inherit (cfg) port;
+          public_url = "https://${cfg.domain}";
+        };
+
+        db = {
+          dialect = "postgres";
+          host = "/run/postgresql";
+          port = config.services.postgresql.settings.port;
+          name = dbName;
+          user = serviceName;
+        };
+
+        security = {
+          allow_signup = false;
+          expose_metrics = false;
+        };
+      };
+    };
+
+    # ----------------------------------------------------------------------------------------------
+    # Systemd service
+    # ----------------------------------------------------------------------------------------------
+    systemd.services.wakapi = lib.mkMerge [
+      repoLib.systemd.restartUnit
+
+      {
+        after = [
+          "postgresql.service"
+        ]
+        ++ lib.optionals hasRestore [
+          "backup-restore-wakapi.service"
+        ];
+
+        requires = [
+          "postgresql.service"
+        ]
+        ++ lib.optionals hasRestore [
+          "backup-restore-wakapi.service"
+        ];
+      }
+    ];
+  };
+}

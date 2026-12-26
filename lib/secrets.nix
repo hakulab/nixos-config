@@ -125,6 +125,7 @@ let
       "umami/app-secret"
       "umami/backup-heartbeat-url"
       "umami/db-password"
+      "wakapi/password-salt"
     ]
     # ----------------------------------------------------------------------------------------------
     # Workstation secrets
