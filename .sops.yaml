@@ -128,12 +128,6 @@ creation_rules:
       - age:
           - *macbook
 
-  - path_regex: ^secrets/wakatime\.ini$
-    key_groups:
-      - age:
-          - *macbook
-          - *wsl
-
   - path_regex: ^secrets/xray/users\.json$
     encrypted_regex: ^(name|uuid|shortId)$
     key_groups:
