@@ -89,6 +89,7 @@ in
       "telegram"
       "tencent-lemon"
       "tencent-meeting"
+      "token-monitor"
       "tor-browser"
       "warp"
       "wetype"
