@@ -8,6 +8,7 @@
   lib,
   enableDevToolchains,
   isDesktop,
+  secretPath,
   ...
 }:
 
@@ -35,11 +36,17 @@ in
       # --------------------------------------------------------------------------------------------
       # Secrets
       # --------------------------------------------------------------------------------------------
-      hakula.secrets.required = {
-        "wakatime/config" = {
-          path = "${homeDir}/.wakatime.cfg";
-        };
-      };
+      hakula.secrets.required."wakatime/api-key" = { };
+
+      # --------------------------------------------------------------------------------------------
+      # Configuration
+      # --------------------------------------------------------------------------------------------
+      home.file.".wakatime.cfg".text = ''
+        [settings]
+        api_url = https://wakapi.hakula.xyz/api
+        api_key_vault_cmd = ${lib.getExe' pkgs.coreutils "cat"} ${secretPath "wakatime/api-key"}
+        exclude_unknown_project = true
+      '';
     })
 
     (lib.mkIf (isDesktop || enableDevToolchains) {

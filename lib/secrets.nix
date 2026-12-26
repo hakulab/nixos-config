@@ -46,6 +46,7 @@ let
       "llm-assistants/telegram-bot-token"
       "llm-assistants/third-party/ikuncode-api-key"
       "llm-assistants/third-party/yescode-api-key"
+      "wakatime/api-key"
     ]
     // bundle "work-tools.yaml" [
       "gitlab/pat"
@@ -150,7 +151,6 @@ let
     ]
     // {
       "rclone/config" = wholeFile "rclone.ini" "ini";
-      "wakatime/config" = wholeFile "wakatime.ini" "ini";
     };
 
   lookup =
