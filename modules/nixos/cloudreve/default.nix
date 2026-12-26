@@ -21,6 +21,8 @@ let
   redisGroup = config.services.redis.servers.${serviceName}.group;
   redisSocket = "/run/${redisServiceName}/redis.sock";
 
+  staticsDir = "$STATE_DIRECTORY/data/statics";
+
   configFile = pkgs.writeText "cloudreve-conf.ini" ''
     [System]
     Mode = master
@@ -155,6 +157,24 @@ in
           install -m0755 ${lib.getExe pkgs.cloudreve} "$STATE_DIRECTORY/cloudreve"
           install -dm0750 "$STATE_DIRECTORY/data"
           install -m0600 ${configFile} "$STATE_DIRECTORY/data/conf.ini"
+
+          versionFile="${staticsDir}/.cloudreve-version"
+          if [ ! -d "${staticsDir}" ] \
+            || [ ! -f "$versionFile" ] \
+            || [ "$(cat "$versionFile")" != "${pkgs.cloudreve.version}" ]; then
+            rm -rf "${staticsDir}"
+            (cd "$STATE_DIRECTORY" && ./cloudreve eject)
+            printf '%s\n' "${pkgs.cloudreve.version}" >"$versionFile"
+          fi
+
+          install -m0644 ${./custom.css} "${staticsDir}/custom.css"
+
+          # Keep the link after lazy-loaded CSS and Emotion styles appended to <head>.
+          indexFile="${staticsDir}/index.html"
+          cssLink='<link rel="stylesheet" href="/custom.css" />'
+          if ! grep -Fq "$cssLink" "$indexFile"; then
+            ${lib.getExe pkgs.gnused} -i "s|</body>|  $cssLink\n  </body>|" "$indexFile"
+          fi
         '';
 
         serviceConfig = repoLib.systemd.hardening // {

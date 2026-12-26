@@ -1,0 +1,168 @@
+#app-loader:has(+ #root:not(:empty)) {
+  display: none;
+}
+
+.cloudreve-markdown {
+  /* Crepe leaves the inline code color undefined. */
+  .milkdown {
+    --crepe-color-background: transparent;
+    --crepe-color-inline-code: #b42318;
+    --crepe-color-inline-area: rgba(127, 127, 127, 0.14);
+    --crepe-base-font-size: 15px;
+  }
+
+  /* Cloudreve hardcodes a #0d1117 background and keeps the light theme's inline code color. */
+  &[data-theme='dark'] .milkdown {
+    --crepe-color-background: transparent;
+    --crepe-color-outline: rgba(255, 255, 255, 0.16);
+    --crepe-color-inline-code: #f0b6c2;
+    --crepe-color-inline-area: rgba(255, 255, 255, 0.1);
+  }
+
+  &[data-display-only='true'] .milkdown {
+    --crepe-base-font-size: 14px;
+
+    .ProseMirror {
+      padding: 16px 20px;
+    }
+  }
+
+  .milkdown .ProseMirror {
+    > :first-child {
+      margin-top: 0;
+    }
+
+    :is(h1, h2, h3, h4, h5, h6) {
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.35;
+      padding: 0;
+    }
+
+    h1 {
+      font-size: 1.55em;
+      margin: 1.2em 0 0.6em;
+      padding-bottom: 0.3em;
+      border-bottom: 1px solid var(--crepe-color-outline);
+    }
+
+    h2 {
+      font-size: 1.3em;
+      margin: 1.2em 0 0.5em;
+      padding-bottom: 0.25em;
+      border-bottom: 1px solid color-mix(in srgb, var(--crepe-color-outline), transparent 40%);
+    }
+
+    h3 {
+      font-size: 1.125em;
+      margin: 1.05em 0 0.4em;
+    }
+
+    h4 {
+      font-size: 1em;
+      margin: 0.9em 0 0.35em;
+    }
+
+    h5,
+    h6 {
+      font-size: 0.925em;
+      margin: 0.8em 0 0.3em;
+      color: var(--crepe-color-on-surface-variant);
+    }
+
+    p {
+      line-height: 1.7;
+      padding: 0;
+      margin: 0.55em 0;
+    }
+
+    a {
+      text-decoration-color: color-mix(in srgb, currentColor, transparent 55%);
+      text-underline-offset: 3px;
+
+      &:hover {
+        text-decoration-color: currentColor;
+      }
+    }
+
+    /* Crepe sets inline-block, which prevents long inline code from wrapping in narrow panes. */
+    :not(pre) > code {
+      display: inline;
+      padding: 0.14em 0.4em;
+      background: var(--crepe-color-inline-area);
+      word-break: break-word;
+    }
+
+    blockquote {
+      margin: 0.8em 0;
+      padding: 0.1em 0 0.1em 14px;
+      color: var(--crepe-color-on-surface-variant);
+
+      &::before {
+        width: 3px;
+        border-radius: 2px;
+        background: color-mix(in srgb, var(--crepe-color-outline), transparent 20%);
+      }
+    }
+  }
+
+  .milkdown .milkdown-list-item-block li {
+    gap: 6px;
+    margin: 0.25em 0;
+
+    /* Match marker height to paragraph line height and use readable contrast instead of outline. */
+    .label-wrapper {
+      color: var(--crepe-color-on-surface-variant);
+
+      svg {
+        fill: var(--crepe-color-on-surface-variant);
+      }
+    }
+
+    .label-wrapper,
+    .label-wrapper .label {
+      height: 1.7em;
+      width: auto;
+      min-width: 18px;
+      padding: 0;
+      line-height: 1.7;
+    }
+
+    .children p {
+      margin: 0.35em 0 0;
+
+      &:first-child {
+        margin-top: 0;
+      }
+    }
+  }
+
+  .milkdown .milkdown-table-block {
+    overflow-x: auto;
+    margin: 0.8em 0;
+
+    table {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: collapse;
+      font-size: 0.925em;
+    }
+
+    th,
+    td {
+      padding: 6px 10px;
+      line-height: 1.5;
+    }
+
+    th {
+      font-weight: 600;
+      white-space: nowrap;
+      background: var(--crepe-color-surface-low);
+    }
+
+    td {
+      max-width: 18rem;
+      min-width: 5.5rem;
+    }
+  }
+}
