@@ -1,10 +1,14 @@
 # ==================================================================================================
-# GCE Hardware Profile
+# GCE Platform Profile
 # ==================================================================================================
 
 {
   modulesPath,
+  config,
+  lib,
+  keys,
   repo,
+  hostName,
   ...
 }:
 
@@ -45,9 +49,20 @@
   ];
 
   # ------------------------------------------------------------------------------------------------
+  # Storage
+  # ------------------------------------------------------------------------------------------------
+  disko.devices.disk.main.device =
+    lib.mkDefault "/dev/disk/by-id/scsi-0Google_PersistentDisk_${hostName}";
+
+  # ------------------------------------------------------------------------------------------------
   # Networking
   # ------------------------------------------------------------------------------------------------
-  networking.useDHCP = false;
+  networking = {
+    inherit hostName;
+    domain = lib.mkDefault "hakula.xyz";
+    useDHCP = false;
+    firewall.enable = lib.mkDefault true;
+  };
 
   systemd.network = {
     enable = true;
@@ -58,4 +73,27 @@
       linkConfig.RequiredForOnline = "routable";
     };
   };
+
+  # ------------------------------------------------------------------------------------------------
+  # Access (SSH)
+  # ------------------------------------------------------------------------------------------------
+  hakula.access.ssh.authorizedKeys = lib.mkDefault [ keys.users.gcp ];
+
+  # ------------------------------------------------------------------------------------------------
+  # Deployment
+  # ------------------------------------------------------------------------------------------------
+  nix.settings.always-allow-substitutes = lib.mkDefault config.deployment.buildOnTarget;
+
+  # ------------------------------------------------------------------------------------------------
+  # Services
+  # ------------------------------------------------------------------------------------------------
+  hakula.services.beszel.agent.enable = lib.mkDefault true;
+  hakula.services.earlyoom.enable = lib.mkDefault true;
+  hakula.services.openssh.enable = lib.mkDefault true;
+  hakula.services.tailscale.enable = lib.mkDefault true;
+
+  # ------------------------------------------------------------------------------------------------
+  # System State
+  # ------------------------------------------------------------------------------------------------
+  system.stateVersion = lib.mkDefault "26.11";
 }
