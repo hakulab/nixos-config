@@ -7,8 +7,8 @@ WITH candidates AS (
     h.user_id,
     h.project,
     CASE
-      WHEN bool_or(h.entity ~* '^([A-Z]:)?/(Users|home)/[^/]+/gitlab/') THEN 'work-jq'
       WHEN bool_or(h.entity ~* '^([A-Z]:)?/(Users|home)/[^/]+/github/') THEN 'personal'
+      WHEN bool_or(h.entity ~* '^([A-Z]:)?/(Users|home)/[^/]+/gitlab/') THEN 'work-jq'
     END AS label
   FROM heartbeats h
   WHERE h.time >= now() - INTERVAL '7 days'
