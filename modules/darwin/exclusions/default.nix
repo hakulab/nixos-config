@@ -46,7 +46,7 @@ let
   ];
 
   spotlightDirs = sharedDirs ++ spotlightOnlyDirs;
-  timeMachineDirs = sharedDirs;
+  timeMachinePaths = map (rel: "${homeDir}/${rel}") sharedDirs;
 in
 {
   system.activationScripts.postActivation.text = lib.mkAfter ''
@@ -62,8 +62,9 @@ in
     done
 
     # Fixed-path exclusions (`-p`) persist across directory recreation and apply before creation.
-    for rel in ${lib.escapeShellArgs timeMachineDirs}; do
-      /usr/bin/tmutil addexclusion -p ${esc homeDir}/"$rel"
-    done
+    if ! /usr/bin/tmutil addexclusion -p ${lib.escapeShellArgs timeMachinePaths}; then
+      printf >&2 \
+        'warning: failed to configure Time Machine exclusions (Full Disk Access required)\n'
+    fi
   '';
 }
