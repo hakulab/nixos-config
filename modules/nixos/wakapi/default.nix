@@ -120,7 +120,7 @@ in
 
         security = {
           allow_signup = false;
-          cookie_max_age = 2592000;
+          cookie_max_age = 2592000; # 30 days
           expose_metrics = false;
         };
       };
