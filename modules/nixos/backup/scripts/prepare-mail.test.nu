@@ -42,7 +42,7 @@ def setup-fixture [
         port: 993
         user: "archive@archive.example"
         passwordFile: $archive_pass
-        patterns: ["[Archive]/All Mail"]
+        patterns: ["[Archive]/All Mail" 'a\b "c"']
       }
     }
   }
@@ -50,7 +50,6 @@ def setup-fixture [
   | save $config
 
   {
-    dir: $dir
     state_dir: $state_dir
     config: $config
     log: $log
@@ -75,15 +74,9 @@ def invoke [
     run-script $SCRIPT --config $fixture.config $fixture.state_dir
   }
 
-  let calls = if ((open --raw $fixture.log | str trim) | is-empty) {
-    []
-  } else {
-    open --raw $fixture.log | from json --objects | get args
-  }
-
   {
     run: $run
-    calls: $calls
+    calls: (open --raw $fixture.log | from json --objects | get args)
   }
 }
 
@@ -96,12 +89,10 @@ def "test prepare-mail generates read-only mbsyncrc and cleans up temp config" [
   let result = (invoke $fx)
 
   assert equal $result.run.exit_code 0 $result.run.stderr
-  assert equal ($result.calls | length) 1
-  assert equal $result.calls.0.0 "-c"
-  assert equal $result.calls.0.2 "--all"
+  let mbsyncrc_path = $result.calls.0.1
+  assert equal $result.calls [["-c" $mbsyncrc_path "--all"]]
 
   # Temporary mbsyncrc directory must be cleaned up after mbsync finishes.
-  let mbsyncrc_path = $result.calls.0.1
   assert not ($mbsyncrc_path | path exists)
   assert not (($mbsyncrc_path | path dirname) | path exists)
 
@@ -155,15 +146,16 @@ def "test prepare-mail generates read-only mbsyncrc and cleans up temp config" [
     Channel archive
     Far :archive-remote:
     Near :archive-local:
-    Patterns \"[Archive]/All Mail\"
+    Patterns \"[Archive]/All Mail\" \"a\\\\b \\\"c\\\"\"
     Create Near
     Expunge None
     Remove None
     Sync Pull
     SyncState *
+
     "
     | str dedent
-  ) + "\n"
+  )
 
   assert equal (open --raw $fx.captured) $expected_rc
 }

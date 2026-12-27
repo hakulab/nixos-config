@@ -29,7 +29,7 @@ def check-password-file [name: string, file: string]: nothing -> nothing {
 # Format an mbsync Patterns token, quoting values that contain whitespace or quotes.
 def format-pattern [pattern: string]: nothing -> string {
   if ($pattern =~ '[\s"\\]') {
-    let escaped = ($pattern | str replace --all '\\' '\\\\' | str replace --all '"' '\"')
+    let escaped = ($pattern | str replace --all '\' '\\' | str replace --all '"' '\"')
     $"\"($escaped)\""
   } else {
     $pattern
@@ -109,14 +109,10 @@ def main [
 
     let mbsyncrc = ($tmp_dir | path join "mbsyncrc")
     ^install -m 0600 "/dev/null" $mbsyncrc
-    ($stanzas | str join "\n\n") + "\n" | save --force $mbsyncrc
+    $"($stanzas | str join "\n\n")\n" | save --force $mbsyncrc
 
     print "==> Syncing IMAP accounts with mbsync..."
-    (
-      ^mbsync
-        -c $mbsyncrc
-        --all
-    )
+    ^mbsync -c $mbsyncrc --all
     print "==> Mail backup preparation complete"
   } catch {|err|
     rm -rf $tmp_dir

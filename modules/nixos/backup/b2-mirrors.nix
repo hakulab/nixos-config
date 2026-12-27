@@ -13,7 +13,6 @@
 let
   cfg = config.hakula.services.backup;
   serviceName = "backup";
-  flock = lib.getExe' pkgs.util-linux "flock";
 
   enabledMirrors = lib.filterAttrs (_: m: m.enable) cfg.b2Mirrors;
   heartbeatMirrors = lib.filterAttrs (_: m: m.heartbeatUrlSecret != null) enabledMirrors;
@@ -33,12 +32,6 @@ let
           description = "Source Backblaze B2 bucket name";
         };
 
-        sourcePrefix = lib.mkOption {
-          type = lib.types.str;
-          default = "";
-          description = "Optional prefix within the B2 bucket (empty mirrors the whole bucket)";
-        };
-
         destPath = lib.mkOption {
           type = lib.types.str;
           default = "hakula-backup/b2/${name}";
@@ -53,21 +46,25 @@ let
 
         b2AccessKeyIdSecret = lib.mkOption {
           type = lib.types.str;
+          default = "backup/b2-mirror/${name}/access-key-id";
           description = "SOPS catalog name for the Backblaze B2 access key ID";
         };
 
         b2SecretAccessKeySecret = lib.mkOption {
           type = lib.types.str;
+          default = "backup/b2-mirror/${name}/secret-access-key";
           description = "SOPS catalog name for the Backblaze B2 secret access key";
         };
 
         cryptPasswordSecret = lib.mkOption {
           type = lib.types.str;
+          default = "backup/b2-mirror/${name}/crypt-password";
           description = "SOPS catalog name for the rclone crypt password";
         };
 
         cryptSaltSecret = lib.mkOption {
           type = lib.types.str;
+          default = "backup/b2-mirror/${name}/crypt-salt";
           description = "SOPS catalog name for the rclone crypt salt";
         };
 
@@ -75,42 +72,6 @@ let
           type = with lib.types; nullOr str;
           default = null;
           description = "SOPS catalog name for a Better Stack heartbeat URL";
-        };
-
-        transfers = lib.mkOption {
-          type = lib.types.int;
-          default = 2;
-          description = "Number of concurrent rclone file transfers";
-        };
-
-        checkers = lib.mkOption {
-          type = lib.types.int;
-          default = 4;
-          description = "Number of concurrent rclone checkers";
-        };
-
-        bufferSize = lib.mkOption {
-          type = lib.types.str;
-          default = "16M";
-          description = "In-memory buffer size per transfer";
-        };
-
-        maxTransfer = lib.mkOption {
-          type = lib.types.str;
-          default = "700G";
-          description = "Maximum data transferred per run before a soft cutoff";
-        };
-
-        memoryHigh = lib.mkOption {
-          type = lib.types.str;
-          default = "384M";
-          description = "Systemd MemoryHigh throttle limit for the mirror unit";
-        };
-
-        memoryMax = lib.mkOption {
-          type = lib.types.str;
-          default = "512M";
-          description = "Systemd MemoryMax hard limit for the mirror unit";
         };
       };
     }
@@ -178,7 +139,6 @@ in
         name: mirrorCfg:
         let
           unitName = mirrorServiceFor name;
-          runtimeDir = "/run/${unitName}";
 
           mirrorCmd = repoLib.mkNuCommand {
             inherit pkgs;
@@ -189,15 +149,7 @@ in
               pkgs.rclone
             ];
             config = {
-              inherit (mirrorCfg)
-                bucket
-                sourcePrefix
-                destPath
-                transfers
-                checkers
-                bufferSize
-                maxTransfer
-                ;
+              inherit (mirrorCfg) bucket destPath;
               gdriveRemote = cfg.gdrive.remote;
             };
           };
@@ -218,8 +170,8 @@ in
             RuntimeDirectoryMode = "0700";
             Nice = 10;
             IOSchedulingClass = "idle";
-            MemoryHigh = mirrorCfg.memoryHigh;
-            MemoryMax = mirrorCfg.memoryMax;
+            MemoryHigh = "384M";
+            MemoryMax = "512M";
             TimeoutStartSec = "12h";
             LoadCredential = [
               "rclone.conf:${rcloneConfigPath}"
@@ -228,7 +180,7 @@ in
               "crypt-password:${config.sops.secrets."backup-b2-mirror-${name}-crypt-password".path}"
               "crypt-salt:${config.sops.secrets."backup-b2-mirror-${name}-crypt-salt".path}"
             ];
-            ExecStart = "${flock} -n ${runtimeDir}/lock ${lib.getExe mirrorCmd}";
+            ExecStart = lib.getExe mirrorCmd;
           };
         }
       ) enabledMirrors)

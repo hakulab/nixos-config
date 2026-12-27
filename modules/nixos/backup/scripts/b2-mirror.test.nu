@@ -13,7 +13,6 @@ const SCRIPT = ($SCRIPT_DIR | path join "b2-mirror.nu")
 const REF_DATE = "2026-05-09T04:30:00Z"
 
 def setup-fixture [
-  --prefix: string = ""
   --omit-cred: string = ""
 ]: nothing -> record {
   let dir = (mktemp -d)
@@ -50,19 +49,13 @@ def setup-fixture [
   let config = ($dir | path join "config.json")
   {
     bucket: "hakula"
-    sourcePrefix: $prefix
     destPath: "hakula-backup/b2/hakula"
     gdriveRemote: "gdrive"
-    transfers: 2
-    checkers: 4
-    bufferSize: "16M"
-    maxTransfer: "700G"
   }
   | to json
   | save $config
 
   {
-    dir: $dir
     credentials_dir: $credentials_dir
     runtime_dir: $runtime_dir
     config: $config
@@ -70,31 +63,19 @@ def setup-fixture [
   }
 }
 
-def invoke [
-  fixture: record
-  --extra-env: record = {}
-]: nothing -> record {
-  let run = with-env (
-    {
-      PATH: ($env.PATH | prepend $env.NU_TEST_STUBS)
-      CREDENTIALS_DIRECTORY: $fixture.credentials_dir
-      RUNTIME_DIRECTORY: $fixture.runtime_dir
-      STUB_LOG: $fixture.log
-    }
-    | merge $extra_env
-  ) {
+def invoke [fixture: record]: nothing -> record {
+  let run = with-env {
+    PATH: ($env.PATH | prepend $env.NU_TEST_STUBS)
+    CREDENTIALS_DIRECTORY: $fixture.credentials_dir
+    RUNTIME_DIRECTORY: $fixture.runtime_dir
+    STUB_LOG: $fixture.log
+  } {
     run-script $SCRIPT --config $fixture.config --reference-date $REF_DATE
-  }
-
-  let calls = if ((open --raw $fixture.log | str trim) | is-empty) {
-    []
-  } else {
-    open --raw $fixture.log | from json --objects
   }
 
   {
     run: $run
-    calls: $calls
+    calls: (open --raw $fixture.log | from json --objects)
   }
 }
 
@@ -159,20 +140,13 @@ def "test mirror builds rclone config with obscured secrets and syncs whole buck
     directory_name_encryption = true
     password = obscured:super-secret-pass
     password2 = obscured:super-secret-salt
+
     "
     | str dedent
-  ) + "\n"
+  )
 
   assert equal (open --raw $rclone_conf) $expected_conf
   assert equal (ls -l $rclone_conf | get 0.mode) "rw-------"
-}
-
-def "test mirror appends trimmed sourcePrefix to B2 source" [] {
-  let fx = (setup-fixture --prefix "/photos/2026/")
-  let result = (invoke $fx)
-
-  assert equal $result.run.exit_code 0 $result.run.stderr
-  assert equal ($result.calls | last | get args.1) "b2-source:hakula/photos/2026"
 }
 
 def "test mirror fails cleanly when a required credential is missing" [] {

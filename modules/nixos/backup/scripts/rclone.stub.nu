@@ -18,11 +18,5 @@ def --wrapped main [...args: string] {
   if $subcommand == "obscure" {
     let secret = (^cat | str trim)
     print $"obscured:($secret)"
-    return
-  }
-
-  if ($env.STUB_FAIL_SYNC? | default "") == "1" {
-    print -e "simulated rclone sync failure"
-    exit 1
   }
 }

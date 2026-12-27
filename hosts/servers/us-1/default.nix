@@ -72,33 +72,24 @@
     b2Mirrors.hakula = {
       enable = true;
       bucket = "hakula";
-      schedule = "*-*-* 04:30:00";
-      b2AccessKeyIdSecret = "backup/b2-mirror/hakula/access-key-id";
-      b2SecretAccessKeySecret = "backup/b2-mirror/hakula/secret-access-key";
-      cryptPasswordSecret = "backup/b2-mirror/hakula/crypt-password";
-      cryptSaltSecret = "backup/b2-mirror/hakula/crypt-salt";
     };
 
     mail = {
       enable = true;
       schedule = "*-*-* 06:00:00";
-      passwordSecret = "backup/mail/restic-password";
       accounts = {
         gmail = {
           host = "imap.gmail.com";
           user = "hakula139@gmail.com";
-          passwordSecret = "backup/mail/gmail-password";
           patterns = [ "[Gmail]/All Mail" ];
         };
         hakula = {
           host = "imap.exmail.qq.com";
           user = "i@hakula.xyz";
-          passwordSecret = "backup/mail/hakula-password";
         };
         qq = {
           host = "imap.qq.com";
           user = "1517242376@qq.com";
-          passwordSecret = "backup/mail/qq-password";
         };
       };
     };

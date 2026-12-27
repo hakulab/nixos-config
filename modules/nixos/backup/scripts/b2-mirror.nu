@@ -4,7 +4,7 @@
 # B2 to Google Drive Encrypted Mirror
 # ==================================================================================================
 # Builds a runtime rclone configuration from systemd credentials and mirrors a Backblaze B2 bucket
-# (or prefix) to an encrypted Google Drive destination with dated archive backups.
+# to an encrypted Google Drive destination with dated archive backups.
 # ==================================================================================================
 
 use std-rfc/str
@@ -37,17 +37,6 @@ def obscure-secret [label: string, secret: string]: nothing -> string {
   }
 
   $obscured
-}
-
-# Format a UTC YYYY-MM-DD archive date string from an optional ISO 8601 timestamp.
-def format-archive-date [reference_date: any]: nothing -> string {
-  let ts = if $reference_date != null {
-    $reference_date | into datetime
-  } else {
-    date now
-  }
-
-  $ts | date to-timezone utc | format date "%Y-%m-%d"
 }
 
 # Mirror a Backblaze B2 bucket to an rclone crypt remote on Google Drive.
@@ -98,24 +87,18 @@ def main [
   ^install -m 0600 "/dev/null" $rclone_conf
   $"($base_rclone)\n\n($extra_sections)\n" | save --force $rclone_conf
 
-  let prefix = ($cfg.sourcePrefix | str trim --char "/")
-  let source = if ($prefix | is-empty) {
-    $"b2-source:($cfg.bucket)"
-  } else {
-    $"b2-source:($cfg.bucket)/($prefix)"
-  }
-
-  let archive_date = (format-archive-date $reference_date)
+  let now = if $reference_date != null { $reference_date | into datetime } else { date now }
+  let archive_date = ($now | date to-timezone utc | format date "%Y-%m-%d")
 
   (
-    ^rclone sync $source "crypt-dest:current"
+    ^rclone sync $"b2-source:($cfg.bucket)" "crypt-dest:current"
       --config $rclone_conf
       --backup-dir $"crypt-dest:archive/($archive_date)"
       --fast-list
-      --transfers ($cfg.transfers | into string)
-      --checkers ($cfg.checkers | into string)
-      --buffer-size $cfg.bufferSize
-      --max-transfer $cfg.maxTransfer
+      --transfers "2"
+      --checkers "4"
+      --buffer-size "16M"
+      --max-transfer "700G"
       --cutoff-mode "soft"
       --stats "1m"
       --stats-one-line
