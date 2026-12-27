@@ -131,6 +131,7 @@ let
       "umami/app-secret"
       "umami/backup-heartbeat-url"
       "umami/db-password"
+      "wakapi/cookie-key"
       "wakapi/password-salt"
     ]
     # ----------------------------------------------------------------------------------------------

@@ -59,6 +59,10 @@ in
     # ----------------------------------------------------------------------------------------------
     # Secrets
     # ----------------------------------------------------------------------------------------------
+    sops.secrets.wakapi-cookie-key = repoLib.secrets.mkSecret {
+      name = "wakapi/cookie-key";
+    };
+
     sops.secrets.wakapi-password-salt = repoLib.secrets.mkSecret {
       name = "wakapi/password-salt";
     };
@@ -66,6 +70,7 @@ in
     sops.templates."wakapi.env" = {
       restartUnits = [ "wakapi.service" ];
       content = ''
+        WAKAPI_COOKIE_KEY=${config.sops.placeholder.wakapi-cookie-key}
         WAKAPI_PASSWORD_SALT=${config.sops.placeholder.wakapi-password-salt}
       '';
     };
@@ -115,6 +120,7 @@ in
 
         security = {
           allow_signup = false;
+          cookie_max_age_sec = 2592000;
           expose_metrics = false;
         };
       };
