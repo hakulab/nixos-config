@@ -95,13 +95,7 @@ in
 {
   imports = [
     ./b2-mirrors.nix
-    ./targets/beszel.nix
-    ./targets/cloudreve.nix
-    ./targets/mail.nix
-    ./targets/peertube.nix
-    ./targets/umami.nix
-    ./targets/vaultwarden.nix
-    ./targets/wakapi.nix
+    ./targets
   ];
 
   # ------------------------------------------------------------------------------------------------
