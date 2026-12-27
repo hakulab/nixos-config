@@ -79,8 +79,6 @@ in
         "sqlite"
       ];
 
-      heartbeatUrlSecret = "beszel/backup-heartbeat-url";
-
       prepareCommand = repoLib.mkNuCommand {
         inherit pkgs;
         name = "backup-prepare-beszel";

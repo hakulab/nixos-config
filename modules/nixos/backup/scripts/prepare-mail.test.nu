@@ -88,7 +88,10 @@ def "test prepare-mail generates read-only mbsyncrc and cleans up temp config" [
 
   assert equal $result.run.exit_code 0 $result.run.stderr
   let mbsyncrc_path = $result.calls.0.1
-  assert equal $result.calls [["-c" $mbsyncrc_path "--all"]]
+  assert equal $result.calls [
+    ["-c" $mbsyncrc_path "alpha"]
+    ["-c" $mbsyncrc_path "archive"]
+  ]
 
   # Temporary mbsyncrc directory must be cleaned up after mbsync finishes.
   assert not ($mbsyncrc_path | path exists)
@@ -107,6 +110,7 @@ def "test prepare-mail generates read-only mbsyncrc and cleans up temp config" [
     User alpha@alpha.example
     PassCmd \"cat ($fx.alpha_pass)\"
     TLSType IMAPS
+    PipelineDepth 50
 
     IMAPStore alpha-remote
     Account alpha
@@ -132,6 +136,7 @@ def "test prepare-mail generates read-only mbsyncrc and cleans up temp config" [
     User archive@archive.example
     PassCmd \"cat ($fx.archive_pass)\"
     TLSType IMAPS
+    PipelineDepth 50
 
     IMAPStore archive-remote
     Account archive

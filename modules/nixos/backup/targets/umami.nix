@@ -71,8 +71,6 @@ in
         "postgresql"
       ];
 
-      heartbeatUrlSecret = "umami/backup-heartbeat-url";
-
       prepareCommand = repoLib.mkNuCommand {
         inherit pkgs;
         name = "backup-prepare-umami";
