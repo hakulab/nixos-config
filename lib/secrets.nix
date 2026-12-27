@@ -103,6 +103,8 @@ let
       "cloudflare/dns-api-token"
     ]
     // bundle "us-2.yaml" [
+      "beszel/backup-heartbeat-url"
+      "beszel/heartbeat-url"
       "vaultwarden/backup-heartbeat-url"
       "vaultwarden/heartbeat-url"
       "vaultwarden/push-installation-id"
@@ -112,8 +114,6 @@ let
       "aria2/rpc-secret"
     ]
     // bundle "us-4.yaml" [
-      "beszel/backup-heartbeat-url"
-      "beszel/heartbeat-url"
       "cloudreve/backup-heartbeat-url"
       "niks3/api-token"
       "niks3/r2-access-key-id"
