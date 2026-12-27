@@ -31,6 +31,7 @@ let
     "cc1plus" # GCC C++ compiler
     "clippy-driver"
     "ld.*"
+    "mold"
     "nix"
     "rust-lld"
     "rustc"

@@ -4,16 +4,16 @@ A flake-based NixOS / nix-darwin configuration. Every host registers through one
 
 ## Hosts
 
-| Output                               | Platform         | Role                                  | Purpose                               |
-| ------------------------------------ | ---------------- | ------------------------------------- | ------------------------------------- |
-| `nixosConfigurations.tw-1`           | `x86_64-linux`   | NixOS server, GCP                     | Asia-Pacific exit node and PostgreSQL |
-| `nixosConfigurations.us-1`           | `x86_64-linux`   | NixOS server, CloudCone SC2           | Self-hosted media and proxy           |
-| `nixosConfigurations.us-2`           | `x86_64-linux`   | NixOS server, GCP                     | Password manager and monitoring hub   |
-| `nixosConfigurations.us-3`           | `x86_64-linux`   | NixOS server, GCP                     | Remote Nix builder and container host |
-| `nixosConfigurations.us-4`           | `x86_64-linux`   | NixOS server, DMIT                    | Proxy and binary cache                |
-| `nixosConfigurations.wsl`            | `x86_64-linux`   | NixOS-WSL workstation                 | Work development environment          |
-| `darwinConfigurations.macbook`       | `aarch64-darwin` | macOS workstation with nix-darwin     | Personal workstation                  |
-| `packages.x86_64-linux.devvm-docker` | `x86_64-linux`   | NixOS Docker image for dev containers | Portable development container        |
+| Output                               | Platform         | Role                                  | Purpose                                          |
+| ------------------------------------ | ---------------- | ------------------------------------- | ------------------------------------------------ |
+| `nixosConfigurations.tw-1`           | `x86_64-linux`   | NixOS server, GCP                     | Asia-Pacific exit node and PostgreSQL            |
+| `nixosConfigurations.us-1`           | `x86_64-linux`   | NixOS server, CloudCone SC2           | Self-hosted media and proxy                      |
+| `nixosConfigurations.us-2`           | `x86_64-linux`   | NixOS server, GCP                     | Password manager and monitoring hub              |
+| `nixosConfigurations.us-3`           | `x86_64-linux`   | NixOS server, GCP                     | Remote dev host, Nix builder, and container host |
+| `nixosConfigurations.us-4`           | `x86_64-linux`   | NixOS server, DMIT                    | Proxy and binary cache                           |
+| `nixosConfigurations.wsl`            | `x86_64-linux`   | NixOS-WSL workstation                 | Work development environment                     |
+| `darwinConfigurations.macbook`       | `aarch64-darwin` | macOS workstation with nix-darwin     | Personal workstation                             |
+| `packages.x86_64-linux.devvm-docker` | `x86_64-linux`   | NixOS Docker image for dev containers | Portable development container                   |
 
 ## Layout
 

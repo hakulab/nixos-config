@@ -40,16 +40,6 @@ lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
   ];
 
   # ------------------------------------------------------------------------------------------------
-  # Cargo Configuration (macOS)
-  # ------------------------------------------------------------------------------------------------
-  # Use the system linker to avoid SDK mismatch between Nix's cc wrapper (apple-sdk sysroot) and the
-  # Rust stdlib (system Xcode SDK).
-  home.file.".cargo/config.toml".text = ''
-    [target.aarch64-apple-darwin]
-    linker = "/usr/bin/cc"
-  '';
-
-  # ------------------------------------------------------------------------------------------------
   # Spotlight Exclusions (macOS)
   # ------------------------------------------------------------------------------------------------
   # Create regular `.metadata_never_index` markers in existing high-churn cache and AI harness

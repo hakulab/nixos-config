@@ -249,6 +249,7 @@
           hostName = server.name;
           hostType = "personal";
           hostModule = ./hosts/servers + "/${name}";
+          enableDevToolchains = server.enableDevToolchains or false;
         })
         // {
           deployment = {

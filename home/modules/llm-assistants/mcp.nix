@@ -8,6 +8,7 @@
   lib,
   corpHosts,
   hostType,
+  isDesktop,
   secretPath,
   ...
 }:
@@ -60,7 +61,9 @@ in
     # MCP configuration
     # ----------------------------------------------------------------------------------------------
     agents.mcp = {
-      disabledServers = if hostType == "personal" then corpServerNames else personalServerNames;
+      disabledServers =
+        lib.optionals (hostType == "personal") corpServerNames
+        ++ lib.optionals (!(hostType == "personal" && isDesktop)) personalServerNames;
       uv.isolatedConfig = !config.hakula.corp-mirrors.enable;
 
       presets = {

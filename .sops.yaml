@@ -55,6 +55,7 @@ creation_rules:
           - *devvm
           - *macbook
           - *operator
+          - *us_3
           - *wsl
 
   - path_regex: ^secrets/devvm\.yaml$

@@ -296,6 +296,7 @@ rprx
 rustc
 ryantm
 sarasa
+sccache
 scrobbler
 sdist
 searxng
