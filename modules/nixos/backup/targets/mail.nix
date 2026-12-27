@@ -16,40 +16,25 @@ let
 
   stateDir = "/var/lib/backups/mail";
 
-  accountModule = lib.types.submodule (
-    { name, ... }:
-    {
-      options = {
-        host = lib.mkOption {
-          type = lib.types.str;
-          description = "IMAP server hostname";
-        };
-
-        port = lib.mkOption {
-          type = lib.types.port;
-          default = 993;
-          description = "IMAPS server port";
-        };
-
-        user = lib.mkOption {
-          type = lib.types.str;
-          description = "IMAP account username";
-        };
-
-        passwordSecret = lib.mkOption {
-          type = lib.types.str;
-          default = "backup/mail/${name}-password";
-          description = "SOPS catalog name for the IMAP account password";
-        };
-
-        patterns = lib.mkOption {
-          type = lib.types.listOf lib.types.str;
-          default = [ "*" ];
-          description = "IMAP mailbox patterns to pull for this account";
-        };
+  accountModule = lib.types.submodule {
+    options = {
+      host = lib.mkOption {
+        type = lib.types.str;
+        description = "IMAP server hostname";
       };
-    }
-  );
+
+      user = lib.mkOption {
+        type = lib.types.str;
+        description = "IMAP account username";
+      };
+
+      patterns = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ "*" ];
+        description = "IMAP mailbox patterns to pull for this account";
+      };
+    };
+  };
 in
 {
   # ------------------------------------------------------------------------------------------------
@@ -63,12 +48,6 @@ in
       default = null;
       example = "*-*-* 06:00:00";
       description = "Override the default schedule for mail backup";
-    };
-
-    passwordSecret = lib.mkOption {
-      type = lib.types.str;
-      default = "backup/mail/restic-password";
-      description = "SOPS catalog name for the mail Restic repository password";
     };
 
     heartbeatUrlSecret = lib.mkOption {
@@ -99,10 +78,10 @@ in
     # Secrets
     # ----------------------------------------------------------------------------------------------
     sops.secrets = lib.mapAttrs' (
-      name: account:
+      name: _:
       lib.nameValuePair "backup-mail-${name}-password" (
         repoLib.secrets.mkSecret {
-          name = account.passwordSecret;
+          name = "backup/mail/${name}-password";
         }
       )
     ) mailCfg.accounts;
@@ -113,9 +92,10 @@ in
     hakula.services.backup.targets.mail = {
       enable = true;
       backend = "gdrive";
+      passwordSecret = "backup/mail/restic-password";
       persistentStateDir = true;
       paths = [ "${stateDir}/maildir" ];
-      inherit (mailCfg) schedule passwordSecret heartbeatUrlSecret;
+      inherit (mailCfg) schedule heartbeatUrlSecret;
 
       prepareCommand = repoLib.mkNuCommand {
         inherit pkgs;
@@ -127,12 +107,7 @@ in
         ];
         config = {
           accounts = lib.mapAttrs (name: account: {
-            inherit (account)
-              host
-              port
-              user
-              patterns
-              ;
+            inherit (account) host user patterns;
             passwordFile = config.sops.secrets."backup-mail-${name}-password".path;
           }) mailCfg.accounts;
         };

@@ -19,63 +19,28 @@ let
 
   mirrorServiceFor = name: "backup-b2-mirror-${name}";
 
-  rcloneConfigPath = config.sops.templates."backup-rclone.conf".path;
+  mirrorModule = lib.types.submodule {
+    options = {
+      enable = lib.mkEnableOption "B2 to Google Drive encrypted mirror";
 
-  mirrorModule = lib.types.submodule (
-    { name, ... }:
-    {
-      options = {
-        enable = lib.mkEnableOption "B2 to Google Drive encrypted mirror";
-
-        bucket = lib.mkOption {
-          type = lib.types.str;
-          description = "Source Backblaze B2 bucket name";
-        };
-
-        destPath = lib.mkOption {
-          type = lib.types.str;
-          default = "hakula-backup/b2/${name}";
-          description = "Encrypted destination path on the Google Drive remote";
-        };
-
-        schedule = lib.mkOption {
-          type = lib.types.str;
-          default = "*-*-* 04:30:00";
-          description = "Systemd calendar schedule for this mirror";
-        };
-
-        b2AccessKeyIdSecret = lib.mkOption {
-          type = lib.types.str;
-          default = "backup/b2-mirror/${name}/access-key-id";
-          description = "SOPS catalog name for the Backblaze B2 access key ID";
-        };
-
-        b2SecretAccessKeySecret = lib.mkOption {
-          type = lib.types.str;
-          default = "backup/b2-mirror/${name}/secret-access-key";
-          description = "SOPS catalog name for the Backblaze B2 secret access key";
-        };
-
-        cryptPasswordSecret = lib.mkOption {
-          type = lib.types.str;
-          default = "backup/b2-mirror/${name}/crypt-password";
-          description = "SOPS catalog name for the rclone crypt password";
-        };
-
-        cryptSaltSecret = lib.mkOption {
-          type = lib.types.str;
-          default = "backup/b2-mirror/${name}/crypt-salt";
-          description = "SOPS catalog name for the rclone crypt salt";
-        };
-
-        heartbeatUrlSecret = lib.mkOption {
-          type = with lib.types; nullOr str;
-          default = null;
-          description = "SOPS catalog name for a Better Stack heartbeat URL";
-        };
+      bucket = lib.mkOption {
+        type = lib.types.str;
+        description = "Source Backblaze B2 bucket name";
       };
-    }
-  );
+
+      schedule = lib.mkOption {
+        type = lib.types.str;
+        default = "*-*-* 04:30:00";
+        description = "Systemd calendar schedule for this mirror";
+      };
+
+      heartbeatUrlSecret = lib.mkOption {
+        type = with lib.types; nullOr str;
+        default = null;
+        description = "SOPS catalog name for a Better Stack heartbeat URL";
+      };
+    };
+  };
 
   heartbeats = lib.mapAttrs (
     name: _:
@@ -105,21 +70,21 @@ in
     # Secrets
     # ----------------------------------------------------------------------------------------------
     sops.secrets =
-      lib.concatMapAttrs (name: mirrorCfg: {
+      lib.concatMapAttrs (name: _: {
         "backup-b2-mirror-${name}-key-id" = repoLib.secrets.mkSecret {
-          name = mirrorCfg.b2AccessKeyIdSecret;
+          name = "backup/b2-mirror/${name}/access-key-id";
         };
 
         "backup-b2-mirror-${name}-app-key" = repoLib.secrets.mkSecret {
-          name = mirrorCfg.b2SecretAccessKeySecret;
+          name = "backup/b2-mirror/${name}/secret-access-key";
         };
 
         "backup-b2-mirror-${name}-crypt-password" = repoLib.secrets.mkSecret {
-          name = mirrorCfg.cryptPasswordSecret;
+          name = "backup/b2-mirror/${name}/crypt-password";
         };
 
         "backup-b2-mirror-${name}-crypt-salt" = repoLib.secrets.mkSecret {
-          name = mirrorCfg.cryptSaltSecret;
+          name = "backup/b2-mirror/${name}/crypt-salt";
         };
       }) enabledMirrors
       // lib.mapAttrs' (
@@ -144,13 +109,10 @@ in
             inherit pkgs;
             name = unitName;
             script = ./scripts/b2-mirror.nu;
-            runtimeInputs = [
-              pkgs.coreutils
-              pkgs.rclone
-            ];
+            runtimeInputs = [ pkgs.rclone ];
             config = {
-              inherit (mirrorCfg) bucket destPath;
-              gdriveRemote = cfg.gdrive.remote;
+              inherit (mirrorCfg) bucket;
+              destPath = "hakula-backup/b2/${name}";
             };
           };
         in
@@ -166,15 +128,13 @@ in
             Group = serviceName;
             UMask = "0077";
             PrivateDevices = true;
-            RuntimeDirectory = unitName;
-            RuntimeDirectoryMode = "0700";
+            EnvironmentFile = config.sops.templates."backup-gdrive.env".path;
             Nice = 10;
             IOSchedulingClass = "idle";
             MemoryHigh = "384M";
             MemoryMax = "512M";
             TimeoutStartSec = "12h";
             LoadCredential = [
-              "rclone.conf:${rcloneConfigPath}"
               "b2-key-id:${config.sops.secrets."backup-b2-mirror-${name}-key-id".path}"
               "b2-app-key:${config.sops.secrets."backup-b2-mirror-${name}-app-key".path}"
               "crypt-password:${config.sops.secrets."backup-b2-mirror-${name}-crypt-password".path}"

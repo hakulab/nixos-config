@@ -5,7 +5,6 @@
 # ==================================================================================================
 
 use std/assert
-use std-rfc/str
 use test-runner.testlib.nu [run-script]
 
 const SCRIPT_DIR = path self "."
@@ -17,23 +16,11 @@ def setup-fixture [
 ]: nothing -> record {
   let dir = (mktemp -d)
   let credentials_dir = ($dir | path join "credentials")
-  let runtime_dir = ($dir | path join "runtime")
   let log = ($dir | path join "calls.jsonl")
-  mkdir $credentials_dir $runtime_dir
+  mkdir $credentials_dir
   touch $log
 
   let credentials = {
-    "rclone.conf": (
-      "
-      [gdrive]
-      type = drive
-      scope = drive.file
-      client_id = test-client-id
-      client_secret = test-client-secret
-      token = {\"access_token\":\"test\"}
-      "
-      | str dedent
-    )
     "b2-key-id": "test-b2-key-id\n"
     "b2-app-key": "test-b2-app-key\n"
     "crypt-password": "super-secret-pass\n"
@@ -50,14 +37,12 @@ def setup-fixture [
   {
     bucket: "hakula"
     destPath: "hakula-backup/b2/hakula"
-    gdriveRemote: "gdrive"
   }
   | to json
   | save $config
 
   {
     credentials_dir: $credentials_dir
-    runtime_dir: $runtime_dir
     config: $config
     log: $log
   }
@@ -70,7 +55,6 @@ def invoke [
   let run = with-env {
     PATH: ($env.PATH | prepend $env.NU_TEST_STUBS)
     CREDENTIALS_DIRECTORY: $fixture.credentials_dir
-    RUNTIME_DIRECTORY: $fixture.runtime_dir
     STUB_LOG: $fixture.log
     STUB_ARCHIVE_DIRS: $archive_dirs
   } {
@@ -83,7 +67,7 @@ def invoke [
   }
 }
 
-def "test mirror builds rclone config with obscured secrets and syncs whole bucket" [] {
+def "test mirror syncs whole bucket via env-configured crypt remote and prunes expired archives" [] {
   let fx = (setup-fixture)
   let result = (invoke $fx --archive-dirs "2025-11-09/\n2025-11-10/\n2026-05-08/\nnotes/")
 
@@ -93,7 +77,6 @@ def "test mirror builds rclone config with obscured secrets and syncs whole buck
     exit_code: 0
   }
 
-  let rclone_conf = ($fx.runtime_dir | path join "rclone.conf")
   assert equal $result.calls [
     {
       subcommand: "obscure"
@@ -107,10 +90,9 @@ def "test mirror builds rclone config with obscured secrets and syncs whole buck
       subcommand: "sync"
       args: [
         "sync"
-        "b2-source:hakula"
-        "crypt-dest:current"
-        "--config" $rclone_conf
-        "--backup-dir" "crypt-dest:archive/2026-05-09"
+        "b2:hakula"
+        "crypt:current"
+        "--backup-dir" "crypt:archive/2026-05-09"
         "--fast-list"
         "--transfers" "2"
         "--checkers" "4"
@@ -120,45 +102,27 @@ def "test mirror builds rclone config with obscured secrets and syncs whole buck
         "--stats" "1m"
         "--stats-one-line"
       ]
+      env: {
+        RCLONE_CONFIG_B2_ACCOUNT: "test-b2-key-id"
+        RCLONE_CONFIG_B2_KEY: "test-b2-app-key"
+        RCLONE_CONFIG_B2_TYPE: "b2"
+        RCLONE_CONFIG_CRYPT_DIRECTORY_NAME_ENCRYPTION: "true"
+        RCLONE_CONFIG_CRYPT_FILENAME_ENCRYPTION: "standard"
+        RCLONE_CONFIG_CRYPT_PASSWORD: "obscured:super-secret-pass"
+        RCLONE_CONFIG_CRYPT_PASSWORD2: "obscured:super-secret-salt"
+        RCLONE_CONFIG_CRYPT_REMOTE: "gdrive:hakula-backup/b2/hakula"
+        RCLONE_CONFIG_CRYPT_TYPE: "crypt"
+      }
     }
     {
       subcommand: "lsf"
-      args: ["lsf" "--dirs-only" "--config" $rclone_conf "crypt-dest:archive"]
+      args: ["lsf" "--dirs-only" "crypt:archive"]
     }
     {
       subcommand: "purge"
-      args: ["purge" "crypt-dest:archive/2025-11-09" "--config" $rclone_conf]
+      args: ["purge" "crypt:archive/2025-11-09"]
     }
   ]
-
-  let expected_conf = (
-    "
-    [gdrive]
-    type = drive
-    scope = drive.file
-    client_id = test-client-id
-    client_secret = test-client-secret
-    token = {\"access_token\":\"test\"}
-
-    [b2-source]
-    type = b2
-    account = test-b2-key-id
-    key = test-b2-app-key
-
-    [crypt-dest]
-    type = crypt
-    remote = gdrive:hakula-backup/b2/hakula
-    filename_encryption = standard
-    directory_name_encryption = true
-    password = obscured:super-secret-pass
-    password2 = obscured:super-secret-salt
-
-    "
-    | str dedent
-  )
-
-  assert equal (open --raw $rclone_conf) $expected_conf
-  assert equal (ls -l $rclone_conf | get 0.mode) "rw-------"
 }
 
 def "test mirror fails cleanly when a required credential is missing" [] {

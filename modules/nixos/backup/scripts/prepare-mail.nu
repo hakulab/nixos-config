@@ -50,7 +50,7 @@ def render-account [name: string, account: record, maildir_path: path]: nothing 
     $"
     IMAPAccount ($name)
     Host ($account.host)
-    Port ($account.port)
+    Port 993
     User ($account.user)
     PassCmd \"cat ($account.passwordFile)\"
     TLSType IMAPS

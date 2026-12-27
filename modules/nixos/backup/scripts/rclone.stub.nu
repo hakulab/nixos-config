@@ -6,11 +6,26 @@
 
 def --wrapped main [...args: string] {
   let subcommand = ($args | get -o 0 | default "")
-
-  {
-    subcommand: $subcommand
-    args: $args
+  let entry = if $subcommand == "sync" {
+    {
+      subcommand: $subcommand
+      args: $args
+      env: (
+        $env
+        | transpose k v
+        | where {|row| $row.k | str starts-with "RCLONE_CONFIG_" }
+        | sort-by k
+        | transpose --header-row --as-record
+      )
+    }
+  } else {
+    {
+      subcommand: $subcommand
+      args: $args
+    }
   }
+
+  $entry
   | to json --raw
   | $"($in)\n"
   | save --append $env.STUB_LOG

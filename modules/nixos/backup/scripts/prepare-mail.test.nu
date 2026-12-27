@@ -32,14 +32,12 @@ def setup-fixture [
     accounts: {
       alpha: {
         host: "imap.alpha.example"
-        port: 993
         user: "alpha@alpha.example"
         passwordFile: $alpha_pass
         patterns: ["*"]
       }
       archive: {
         host: "imap.archive.example"
-        port: 993
         user: "archive@archive.example"
         passwordFile: $archive_pass
         patterns: ["[Archive]/All Mail" 'a\b "c"']
