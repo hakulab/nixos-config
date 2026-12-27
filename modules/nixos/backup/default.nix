@@ -33,36 +33,29 @@ let
   verifyTargets = lib.filterAttrs (_: t: t.verifyCommand != null) enabledTargets;
   allExtraGroups = lib.unique (lib.flatten (lib.mapAttrsToList (_: t: t.extraGroups) enabledTargets));
 
+  repositoryFor = {
+    b2 = name: "s3:https://${backblaze.s3Endpoint}/${cfg.b2Bucket}/${name}";
+    gdrive = name: "rclone:gdrive:hakula-backup/restic/${name}";
+  };
+
   resolvedTargets = lib.mapAttrs (
     name: targetCfg:
     let
-      usesRclone = targetCfg.backend == "gdrive";
-      usesB2 = targetCfg.backend == "b2";
+      passwordAttr =
+        if targetCfg.passwordSecret != null then
+          "backup-restic-password-${name}"
+        else
+          "backup-restic-password";
     in
     {
-      inherit usesRclone usesB2;
-
-      repository =
-        if usesRclone then
-          "rclone:gdrive:hakula-backup/restic/${name}"
-        else
-          "s3:https://${backblaze.s3Endpoint}/${cfg.b2Bucket}/${name}";
-
-      environmentFile =
-        if usesRclone then
-          config.sops.templates."backup-gdrive.env".path
-        else
-          config.sops.templates."backup-b2.env".path;
-
-      passwordFile =
-        if targetCfg.passwordSecret != null then
-          config.sops.secrets."backup-restic-password-${name}".path
-        else
-          config.sops.secrets.backup-restic-password.path;
+      usesRclone = targetCfg.backend == "gdrive";
+      repository = repositoryFor.${targetCfg.backend} name;
+      environmentFile = config.sops.templates."backup-${targetCfg.backend}.env".path;
+      passwordFile = config.sops.secrets.${passwordAttr}.path;
     }
   ) enabledTargets;
 
-  hasB2Targets = lib.any (t: t.usesB2) (builtins.attrValues resolvedTargets);
+  hasB2Targets = lib.any (t: t.backend == "b2") (builtins.attrValues enabledTargets);
   hasB2Mirrors = enabledMirrors != { };
   hasDefaultPasswordTargets = lib.any (t: t.passwordSecret == null) (
     builtins.attrValues enabledTargets
