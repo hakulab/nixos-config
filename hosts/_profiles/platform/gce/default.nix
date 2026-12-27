@@ -4,7 +4,6 @@
 
 {
   modulesPath,
-  config,
   lib,
   keys,
   repo,
@@ -57,12 +56,7 @@
   # ------------------------------------------------------------------------------------------------
   # Networking
   # ------------------------------------------------------------------------------------------------
-  networking = {
-    inherit hostName;
-    domain = lib.mkDefault "hakula.xyz";
-    useDHCP = false;
-    firewall.enable = lib.mkDefault true;
-  };
+  networking.useDHCP = false;
 
   systemd.network = {
     enable = true;
@@ -78,17 +72,4 @@
   # Access (SSH)
   # ------------------------------------------------------------------------------------------------
   hakula.access.ssh.authorizedKeys = lib.mkDefault [ keys.users.gcp ];
-
-  # ------------------------------------------------------------------------------------------------
-  # Deployment
-  # ------------------------------------------------------------------------------------------------
-  nix.settings.always-allow-substitutes = lib.mkDefault config.deployment.buildOnTarget;
-
-  # ------------------------------------------------------------------------------------------------
-  # Services
-  # ------------------------------------------------------------------------------------------------
-  hakula.services.beszel.agent.enable = lib.mkDefault true;
-  hakula.services.earlyoom.enable = lib.mkDefault true;
-  hakula.services.openssh.enable = lib.mkDefault true;
-  hakula.services.tailscale.enable = lib.mkDefault true;
 }

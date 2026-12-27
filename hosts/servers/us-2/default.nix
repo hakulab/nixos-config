@@ -8,7 +8,10 @@
 }:
 
 {
-  imports = [ repo.profiles.platform.gce ];
+  imports = [
+    repo.profiles.platform.gce
+    repo.profiles.role.server
+  ];
 
   # ------------------------------------------------------------------------------------------------
   # Networking

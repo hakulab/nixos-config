@@ -50,6 +50,9 @@
     }
   ];
 
+  # A 2 GiB server thrashes long before its 4 GiB of swap fills.
+  hakula.services.earlyoom.freeSwapPercent = lib.mkDefault 50;
+
   services.qemuGuest.enable = true;
 
   # ------------------------------------------------------------------------------------------------

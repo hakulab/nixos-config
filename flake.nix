@@ -165,6 +165,7 @@
           };
 
           role = {
+            edge-server = ./hosts/_profiles/role/edge-server;
             server = ./hosts/_profiles/role/server;
             workstation = ./hosts/_profiles/role/workstation;
           };
