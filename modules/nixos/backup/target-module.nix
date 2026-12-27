@@ -26,18 +26,6 @@ lib.types.submodule (_: {
       description = "Storage backend for this backup target";
     };
 
-    repository = lib.mkOption {
-      type = with lib.types; nullOr str;
-      default = null;
-      description = "Override the Restic repository URL for this target";
-    };
-
-    rcloneConfigFile = lib.mkOption {
-      type = with lib.types; nullOr path;
-      default = null;
-      description = "Override the rclone configuration file path for this target";
-    };
-
     passwordSecret = lib.mkOption {
       type = with lib.types; nullOr str;
       default = null;

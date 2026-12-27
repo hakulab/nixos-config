@@ -11,7 +11,10 @@ use test-runner.testlib.nu [run-script]
 const SCRIPT_DIR = path self "."
 const SCRIPT = ($SCRIPT_DIR | path join "prepare-mail.nu")
 
-def setup-fixture [--missing-pass]: nothing -> record {
+def setup-fixture [
+  --missing-pass
+  --whitespace-pass
+]: nothing -> record {
   let dir = (mktemp -d)
   let state_dir = ($dir | path join "state")
   let log = ($dir | path join "calls.jsonl")
@@ -19,39 +22,41 @@ def setup-fixture [--missing-pass]: nothing -> record {
   mkdir $state_dir
   touch $log
 
-  let qq_pass = ($dir | path join "qq-pass")
-  let hakula_pass = ($dir | path join "hakula-pass")
-  let gmail_pass = ($dir | path join "gmail-pass")
+  let alpha_pass = ($dir | path join "alpha-pass")
+  let beta_pass = ($dir | path join "beta-pass")
+  let gamma_pass = ($dir | path join "gamma-pass")
 
-  if not $missing_pass {
-    "dummy-qq-pass\n" | save $qq_pass
+  if $whitespace_pass {
+    "   \n\t\n" | save $alpha_pass
+  } else if not $missing_pass {
+    "dummy-alpha-pass\n" | save $alpha_pass
   }
-  "dummy-hakula-pass\n" | save $hakula_pass
-  "dummy-gmail-pass\n" | save $gmail_pass
+  "dummy-beta-pass\n" | save $beta_pass
+  "dummy-gamma-pass\n" | save $gamma_pass
 
   let config = ($dir | path join "config.json")
   {
     accounts: {
-      qq: {
-        host: "imap.qq.com"
+      alpha: {
+        host: "imap.alpha.example"
         port: 993
-        user: "1517242376@qq.com"
-        passwordFile: $qq_pass
+        user: "alpha@alpha.example"
+        passwordFile: $alpha_pass
         patterns: ["*"]
       }
-      hakula: {
-        host: "imap.exmail.qq.com"
+      beta: {
+        host: "imap.beta.example"
         port: 993
-        user: "i@hakula.xyz"
-        passwordFile: $hakula_pass
+        user: "beta@beta.example"
+        passwordFile: $beta_pass
         patterns: ["*"]
       }
-      gmail: {
-        host: "imap.gmail.com"
+      gamma: {
+        host: "imap.gamma.example"
         port: 993
-        user: "hakula139@gmail.com"
-        passwordFile: $gmail_pass
-        patterns: ["[Gmail]/All Mail"]
+        user: "archive@gamma.example"
+        passwordFile: $gamma_pass
+        patterns: ["[Archive]/All Mail"]
       }
     }
   }
@@ -64,9 +69,9 @@ def setup-fixture [--missing-pass]: nothing -> record {
     config: $config
     log: $log
     captured: $captured
-    qq_pass: $qq_pass
-    hakula_pass: $hakula_pass
-    gmail_pass: $gmail_pass
+    alpha_pass: $alpha_pass
+    beta_pass: $beta_pass
+    gamma_pass: $gamma_pass
   }
 }
 
@@ -99,7 +104,7 @@ def invoke [
 
 def "test prepare-mail generates read-only mbsyncrc and cleans up temp config" [] {
   let fx = (setup-fixture)
-  let existing_file = ($fx.state_dir | path join "maildir/qq/existing-state")
+  let existing_file = ($fx.state_dir | path join "maildir/alpha/existing-state")
   mkdir ($existing_file | path dirname)
   "keep-me" | save $existing_file
 
@@ -117,55 +122,30 @@ def "test prepare-mail generates read-only mbsyncrc and cleans up temp config" [
 
   # Existing Maildir contents must remain intact for incremental pulls.
   assert equal (open --raw $existing_file) "keep-me"
-  assert equal (($fx.state_dir | path join "maildir/hakula") | path type) "dir"
-  assert equal (($fx.state_dir | path join "maildir/gmail") | path type) "dir"
+  assert equal (($fx.state_dir | path join "maildir/beta") | path type) "dir"
+  assert equal (($fx.state_dir | path join "maildir/gamma") | path type) "dir"
 
   let maildir = ($fx.state_dir | path join "maildir")
   let expected_rc = (
     $"
-    IMAPAccount gmail
-    Host imap.gmail.com
+    IMAPAccount alpha
+    Host imap.alpha.example
     Port 993
-    User hakula139@gmail.com
-    PassCmd \"cat ($fx.gmail_pass)\"
+    User alpha@alpha.example
+    PassCmd \"cat ($fx.alpha_pass)\"
     TLSType IMAPS
 
-    IMAPStore gmail-remote
-    Account gmail
+    IMAPStore alpha-remote
+    Account alpha
 
-    MaildirStore gmail-local
+    MaildirStore alpha-local
     SubFolders Verbatim
-    Path ($maildir)/gmail/
-    Inbox ($maildir)/gmail/INBOX
+    Path ($maildir)/alpha/
+    Inbox ($maildir)/alpha/INBOX
 
-    Channel gmail
-    Far :gmail-remote:
-    Near :gmail-local:
-    Patterns \"[Gmail]/All Mail\"
-    Create Near
-    Expunge None
-    Remove None
-    Sync Pull
-    SyncState *
-
-    IMAPAccount hakula
-    Host imap.exmail.qq.com
-    Port 993
-    User i@hakula.xyz
-    PassCmd \"cat ($fx.hakula_pass)\"
-    TLSType IMAPS
-
-    IMAPStore hakula-remote
-    Account hakula
-
-    MaildirStore hakula-local
-    SubFolders Verbatim
-    Path ($maildir)/hakula/
-    Inbox ($maildir)/hakula/INBOX
-
-    Channel hakula
-    Far :hakula-remote:
-    Near :hakula-local:
+    Channel alpha
+    Far :alpha-remote:
+    Near :alpha-local:
     Patterns *
     Create Near
     Expunge None
@@ -173,25 +153,50 @@ def "test prepare-mail generates read-only mbsyncrc and cleans up temp config" [
     Sync Pull
     SyncState *
 
-    IMAPAccount qq
-    Host imap.qq.com
+    IMAPAccount beta
+    Host imap.beta.example
     Port 993
-    User 1517242376@qq.com
-    PassCmd \"cat ($fx.qq_pass)\"
+    User beta@beta.example
+    PassCmd \"cat ($fx.beta_pass)\"
     TLSType IMAPS
 
-    IMAPStore qq-remote
-    Account qq
+    IMAPStore beta-remote
+    Account beta
 
-    MaildirStore qq-local
+    MaildirStore beta-local
     SubFolders Verbatim
-    Path ($maildir)/qq/
-    Inbox ($maildir)/qq/INBOX
+    Path ($maildir)/beta/
+    Inbox ($maildir)/beta/INBOX
 
-    Channel qq
-    Far :qq-remote:
-    Near :qq-local:
+    Channel beta
+    Far :beta-remote:
+    Near :beta-local:
     Patterns *
+    Create Near
+    Expunge None
+    Remove None
+    Sync Pull
+    SyncState *
+
+    IMAPAccount gamma
+    Host imap.gamma.example
+    Port 993
+    User archive@gamma.example
+    PassCmd \"cat ($fx.gamma_pass)\"
+    TLSType IMAPS
+
+    IMAPStore gamma-remote
+    Account gamma
+
+    MaildirStore gamma-local
+    SubFolders Verbatim
+    Path ($maildir)/gamma/
+    Inbox ($maildir)/gamma/INBOX
+
+    Channel gamma
+    Far :gamma-remote:
+    Near :gamma-local:
+    Patterns \"[Archive]/All Mail\"
     Create Near
     Expunge None
     Remove None
@@ -221,6 +226,15 @@ def "test prepare-mail fails before invoking mbsync when password file is missin
   let result = (invoke $fx)
 
   assert ($result.run.exit_code != 0)
-  assert str contains $result.run.stderr "Missing password file for mail account qq:"
+  assert str contains $result.run.stderr "Missing password file for mail account alpha:"
+  assert equal $result.calls []
+}
+
+def "test prepare-mail fails before invoking mbsync when password file is whitespace-only" [] {
+  let fx = (setup-fixture --whitespace-pass)
+  let result = (invoke $fx)
+
+  assert ($result.run.exit_code != 0)
+  assert str contains $result.run.stderr "Empty or unreadable password file for mail account alpha:"
   assert equal $result.calls []
 }

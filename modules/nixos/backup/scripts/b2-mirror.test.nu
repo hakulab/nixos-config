@@ -15,6 +15,7 @@ const REF_DATE = "2026-05-09T04:30:00Z"
 def setup-fixture [
   --prefix: string = ""
   --omit-cred: string = ""
+  --empty-cred: string = ""
 ]: nothing -> record {
   let dir = (mktemp -d)
   let credentials_dir = ($dir | path join "credentials")
@@ -42,9 +43,11 @@ def setup-fixture [
   }
 
   for entry in ($credentials | transpose name content) {
-    if $entry.name != $omit_cred {
-      $entry.content | save ($credentials_dir | path join $entry.name)
+    if $entry.name == $omit_cred {
+      continue
     }
+    let body = if $entry.name == $empty_cred { "   \n\t\n" } else { $entry.content }
+    $body | save ($credentials_dir | path join $entry.name)
   }
 
   let config = ($dir | path join "config.json")
@@ -164,6 +167,7 @@ def "test mirror builds rclone config with obscured secrets and syncs whole buck
   ) + "\n"
 
   assert equal (open --raw $rclone_conf) $expected_conf
+  assert equal (ls -l $rclone_conf | get 0.mode) "rw-------"
 }
 
 def "test mirror appends trimmed sourcePrefix to B2 source" [] {
@@ -180,6 +184,15 @@ def "test mirror fails cleanly when a required credential is missing" [] {
 
   assert ($result.run.exit_code != 0)
   assert str contains $result.run.stderr "Missing credential file: crypt-salt"
+  assert equal $result.calls []
+}
+
+def "test mirror fails cleanly when a required credential is empty" [] {
+  let fx = (setup-fixture --empty-cred "b2-app-key")
+  let result = (invoke $fx)
+
+  assert ($result.run.exit_code != 0)
+  assert str contains $result.run.stderr "Empty credential file: b2-app-key"
   assert equal $result.calls []
 }
 

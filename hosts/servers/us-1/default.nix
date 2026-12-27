@@ -75,11 +75,6 @@
       tokenSecret = "us-1/gdrive/token";
     };
 
-    peertube = {
-      enable = true;
-      schedule = "*-*-* 03:00:00";
-    };
-
     b2Mirrors.hakula = {
       enable = true;
       bucket = "hakula";
@@ -88,32 +83,35 @@
       b2SecretAccessKeySecret = "us-1/b2-mirror/hakula-app-key";
       cryptPasswordSecret = "us-1/b2-mirror/hakula-crypt-password";
       cryptSaltSecret = "us-1/b2-mirror/hakula-crypt-salt";
-      heartbeatUrlSecret = null;
     };
 
     mail = {
       enable = true;
       schedule = "*-*-* 06:00:00";
       passwordSecret = "us-1/mail/restic-password";
-      heartbeatUrlSecret = null;
       accounts = {
-        qq = {
-          host = "imap.qq.com";
-          user = "1517242376@qq.com";
-          passwordSecret = "us-1/mail/qq-password";
-        };
-        hakula = {
-          host = "imap.exmail.qq.com";
-          user = "i@hakula.xyz";
-          passwordSecret = "us-1/mail/hakula-password";
-        };
         gmail = {
           host = "imap.gmail.com";
           user = "hakula139@gmail.com";
           passwordSecret = "us-1/mail/gmail-password";
           patterns = [ "[Gmail]/All Mail" ];
         };
+        hakula = {
+          host = "imap.exmail.qq.com";
+          user = "i@hakula.xyz";
+          passwordSecret = "us-1/mail/hakula-password";
+        };
+        qq = {
+          host = "imap.qq.com";
+          user = "1517242376@qq.com";
+          passwordSecret = "us-1/mail/qq-password";
+        };
       };
+    };
+
+    peertube = {
+      enable = true;
+      schedule = "*-*-* 03:00:00";
     };
   };
 

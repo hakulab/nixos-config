@@ -16,7 +16,7 @@ def check-password-file [name: string, file: string]: nothing -> nothing {
   }
 
   let non_empty = try {
-    (open --raw $file | into binary | bytes length) > 0
+    open --raw $file | into string | str trim | is-not-empty
   } catch {
     false
   }
@@ -91,22 +91,24 @@ def main [
   let maildir_root = ($state_dir | path join "maildir")
   mkdir $maildir_root
 
-  mut stanzas = []
-  for name in $account_names {
-    let acct = ($cfg.accounts | get $name)
-    check-password-file $name $acct.passwordFile
+  let stanzas = (
+    $account_names
+    | each {|name|
+      let acct = ($cfg.accounts | get $name)
+      check-password-file $name $acct.passwordFile
 
-    let acct_dir = ($maildir_root | path join $name)
-    mkdir $acct_dir
-    $stanzas ++= [(render-account $name $acct $acct_dir)]
-  }
+      let acct_dir = ($maildir_root | path join $name)
+      mkdir $acct_dir
+      render-account $name $acct $acct_dir
+    }
+  )
 
   let tmp_dir = (mktemp -d)
   try {
     ^chmod 700 $tmp_dir
 
     let mbsyncrc = ($tmp_dir | path join "mbsyncrc")
-    ^install -m 0600 /dev/null $mbsyncrc
+    ^install -m 0600 "/dev/null" $mbsyncrc
     ($stanzas | str join "\n\n") + "\n" | save --force $mbsyncrc
 
     print "==> Syncing IMAP accounts with mbsync..."

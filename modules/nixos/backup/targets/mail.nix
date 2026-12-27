@@ -55,9 +55,10 @@ in
     enable = lib.mkEnableOption "IMAP mail backup via mbsync";
 
     schedule = lib.mkOption {
-      type = lib.types.str;
-      default = "*-*-* 06:00:00";
-      description = "Schedule for mail backup";
+      type = with lib.types; nullOr str;
+      default = null;
+      example = "*-*-* 06:00:00";
+      description = "Override the default schedule for mail backup";
     };
 
     passwordSecret = lib.mkOption {
@@ -107,18 +108,20 @@ in
     # ----------------------------------------------------------------------------------------------
     hakula.services.backup.targets.mail = {
       enable = true;
-      backend = "gdrive";
-      persistentStateDir = true;
 
-      inherit (mailCfg)
-        schedule
-        passwordSecret
-        heartbeatUrlSecret
-        ;
+      inherit (mailCfg) schedule;
+
+      backend = "gdrive";
+
+      inherit (mailCfg) passwordSecret;
+
+      persistentStateDir = true;
 
       paths = [
         "${stateDir}/maildir"
       ];
+
+      inherit (mailCfg) heartbeatUrlSecret;
 
       prepareCommand = repoLib.mkNuCommand {
         inherit pkgs;

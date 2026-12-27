@@ -20,11 +20,7 @@ let
 
   mirrorServiceFor = name: "backup-b2-mirror-${name}";
 
-  rcloneConfigFile =
-    if cfg.gdrive.rcloneConfigFile != null then
-      cfg.gdrive.rcloneConfigFile
-    else
-      config.sops.templates."backup-rclone.conf".path;
+  rcloneConfigPath = config.sops.templates."backup-rclone.conf".path;
 
   mirrorModule = lib.types.submodule (
     { name, ... }:
@@ -226,7 +222,7 @@ in
             MemoryMax = mirrorCfg.memoryMax;
             TimeoutStartSec = "12h";
             LoadCredential = [
-              "rclone.conf:${rcloneConfigFile}"
+              "rclone.conf:${rcloneConfigPath}"
               "b2-key-id:${config.sops.secrets."backup-b2-mirror-${name}-key-id".path}"
               "b2-app-key:${config.sops.secrets."backup-b2-mirror-${name}-app-key".path}"
               "crypt-password:${config.sops.secrets."backup-b2-mirror-${name}-crypt-password".path}"

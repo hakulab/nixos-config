@@ -95,7 +95,7 @@ def main [
   )
 
   let rclone_conf = ($runtime_dir | path join "rclone.conf")
-  ^install -m 0600 /dev/null $rclone_conf
+  ^install -m 0600 "/dev/null" $rclone_conf
   $"($base_rclone)\n\n($extra_sections)\n" | save --force $rclone_conf
 
   let prefix = ($cfg.sourcePrefix | str trim --char "/")
@@ -116,8 +116,8 @@ def main [
       --checkers ($cfg.checkers | into string)
       --buffer-size $cfg.bufferSize
       --max-transfer $cfg.maxTransfer
-      --cutoff-mode soft
-      --stats 1m
+      --cutoff-mode "soft"
+      --stats "1m"
       --stats-one-line
   )
 }
