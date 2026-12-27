@@ -123,8 +123,8 @@ def "test prepare-mail generates read-only mbsyncrc and cleans up temp config" [
     Near :alpha-local:
     Patterns *
     Create Near
-    Expunge None
-    Remove None
+    Expunge Near
+    Remove Near
     Sync Pull
     SyncState *
 
@@ -148,8 +148,8 @@ def "test prepare-mail generates read-only mbsyncrc and cleans up temp config" [
     Near :archive-local:
     Patterns \"[Archive]/All Mail\" \"a\\\\b \\\"c\\\"\"
     Create Near
-    Expunge None
-    Remove None
+    Expunge Near
+    Remove Near
     Sync Pull
     SyncState *
 

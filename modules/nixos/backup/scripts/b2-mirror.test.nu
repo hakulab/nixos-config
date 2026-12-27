@@ -63,12 +63,16 @@ def setup-fixture [
   }
 }
 
-def invoke [fixture: record]: nothing -> record {
+def invoke [
+  fixture: record
+  --archive-dirs: string = ""
+]: nothing -> record {
   let run = with-env {
     PATH: ($env.PATH | prepend $env.NU_TEST_STUBS)
     CREDENTIALS_DIRECTORY: $fixture.credentials_dir
     RUNTIME_DIRECTORY: $fixture.runtime_dir
     STUB_LOG: $fixture.log
+    STUB_ARCHIVE_DIRS: $archive_dirs
   } {
     run-script $SCRIPT --config $fixture.config --reference-date $REF_DATE
   }
@@ -81,7 +85,7 @@ def invoke [fixture: record]: nothing -> record {
 
 def "test mirror builds rclone config with obscured secrets and syncs whole bucket" [] {
   let fx = (setup-fixture)
-  let result = (invoke $fx)
+  let result = (invoke $fx --archive-dirs "2025-11-09/\n2025-11-10/\n2026-05-08/\nnotes/")
 
   assert equal $result.run {
     stdout: ""
@@ -116,6 +120,14 @@ def "test mirror builds rclone config with obscured secrets and syncs whole buck
         "--stats" "1m"
         "--stats-one-line"
       ]
+    }
+    {
+      subcommand: "lsf"
+      args: ["lsf" "--dirs-only" "--config" $rclone_conf "crypt-dest:archive"]
+    }
+    {
+      subcommand: "purge"
+      args: ["purge" "crypt-dest:archive/2025-11-09" "--config" $rclone_conf]
     }
   ]
 

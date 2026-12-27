@@ -68,8 +68,8 @@ def render-account [name: string, acct: record, maildir_path: path]: nothing -> 
     Near :($name)-local:
     Patterns ($patterns)
     Create Near
-    Expunge None
-    Remove None
+    Expunge Near
+    Remove Near
     Sync Pull
     SyncState *
     "

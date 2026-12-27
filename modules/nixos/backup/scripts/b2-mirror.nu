@@ -89,6 +89,7 @@ def main [
 
   let now = if $reference_date != null { $reference_date | into datetime } else { date now }
   let archive_date = ($now | date to-timezone utc | format date "%Y-%m-%d")
+  let cutoff_date = (($now - 180day) | date to-timezone utc | format date "%Y-%m-%d")
 
   (
     ^rclone sync $"b2-source:($cfg.bucket)" "crypt-dest:current"
@@ -103,4 +104,19 @@ def main [
       --stats "1m"
       --stats-one-line
   )
+
+  let listing = (^rclone lsf --dirs-only --config $rclone_conf "crypt-dest:archive" | complete)
+  if $listing.exit_code == 0 {
+    let expired = (
+      $listing.stdout
+      | lines
+      | each {|line| $line | str trim --right --char "/" }
+      | where {|dir| ($dir =~ '^\d{4}-\d{2}-\d{2}$') and ($dir < $cutoff_date) }
+      | sort
+    )
+
+    for dir in $expired {
+      ^rclone purge $"crypt-dest:archive/($dir)" --config $rclone_conf
+    }
+  }
 }

@@ -18,5 +18,13 @@ def --wrapped main [...args: string] {
   if $subcommand == "obscure" {
     let secret = (^cat | str trim)
     print $"obscured:($secret)"
+    return
+  }
+
+  if $subcommand == "lsf" {
+    let dirs = ($env.STUB_ARCHIVE_DIRS? | default "")
+    if ($dirs | is-not-empty) {
+      print $dirs
+    }
   }
 }
