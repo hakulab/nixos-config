@@ -31,12 +31,16 @@ in
     ./modules/wsl.nix
     ./modules/stale-links.nix
     ./modules/corp-mirrors
+    ./modules/cpp
     ./modules/editor
     ./modules/fonts
     ./modules/git
+    ./modules/go
     ./modules/llm-assistants
     ./modules/mail-archive
     ./modules/nix
+    ./modules/nodejs
+    ./modules/python
     ./modules/rclone
     ./modules/rust
     ./modules/secrets

@@ -28,7 +28,11 @@ in
   # ------------------------------------------------------------------------------------------------
   # Remote Builds
   # ------------------------------------------------------------------------------------------------
-  home-manager.users.${user.name}.home.sessionVariables.SCCACHE_CACHE_SIZE = "4G";
+  home-manager.users.${user.name} = {
+    hakula.cpp.ccacheSettings.max_size = "4G";
+    home.sessionVariables.SCCACHE_CACHE_SIZE = "4G";
+  };
+
   systemd.tmpfiles.rules = [
     "d ${homeDir}/.cache/remote-builds 0700 ${user.name} ${user.group} 7d"
   ];

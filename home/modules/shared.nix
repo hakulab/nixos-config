@@ -7,7 +7,6 @@
   pkgs,
   lib,
   inputs,
-  repo,
   repoLib,
   enableDevToolchains,
   ...
@@ -39,9 +38,7 @@ in
     '';
 
     ".editorconfig".source = "${inputs.devkit}/.editorconfig";
-    ".prettierrc.json".source = "${inputs.devkit}/.prettierrc.json";
     ".taplo.toml".source = "${inputs.devkit}/.taplo.toml";
-    "ruff.toml".source = lib.path.append repo.root "ruff.toml";
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -103,49 +100,6 @@ in
         bash-language-server
         shellcheck
         shfmt
-
-        # ------------------------------------------------------------------------------------------
-        # C/C++ Development
-        # ------------------------------------------------------------------------------------------
-        llvmPackages.clang
-        llvmPackages.clang-tools
-        llvmPackages.lld
-        llvmPackages.lldb
-        cppcheck
-        ccache
-        cmake
-        neocmakelsp
-        gnumake
-        ninja
-        pkg-config
-        catch2
-        doxygen
-
-        # ------------------------------------------------------------------------------------------
-        # Go Development
-        # ------------------------------------------------------------------------------------------
-        unstable.go_latest
-        unstable.gopls
-
-        # ------------------------------------------------------------------------------------------
-        # Node.js Development
-        # ------------------------------------------------------------------------------------------
-        nodejs_26
-        pnpm
-        bun
-        typescript
-        typescript-language-server
-        prettier
-
-        # ------------------------------------------------------------------------------------------
-        # Python Development
-        # ------------------------------------------------------------------------------------------
-        python3
-        python3Packages.pip
-        pyrefly
-        pyright
-        ruff
-        uv
 
         # ------------------------------------------------------------------------------------------
         # Containers & Kubernetes
@@ -211,13 +165,6 @@ in
     # Telemetry
     DO_NOT_TRACK = "1";
     HOMEBREW_NO_ANALYTICS = "1";
-
-    # Node.js
-    PNPM_HOME = "${config.xdg.dataHome}/pnpm";
-  }
-  // lib.optionalAttrs enableDevToolchains {
-    # Go
-    GOPATH = "$HOME/go";
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -225,9 +172,5 @@ in
   # ------------------------------------------------------------------------------------------------
   home.sessionPath = [
     "$HOME/.local/bin"
-    "${config.xdg.dataHome}/pnpm/bin"
-  ]
-  ++ lib.optionals enableDevToolchains [
-    "$HOME/go/bin"
   ];
 }
