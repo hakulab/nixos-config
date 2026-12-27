@@ -1,5 +1,5 @@
 # ==================================================================================================
-# Backup Service (Restic -> Backblaze B2)
+# Backup Service (Restic -> Backblaze B2 / Google Drive)
 # ==================================================================================================
 
 {
@@ -26,12 +26,76 @@ let
     inherit lib;
   };
   enabledTargets = lib.filterAttrs (_: t: t.enable) cfg.targets;
+  enabledMirrors = lib.filterAttrs (_: m: m.enable) cfg.b2Mirrors;
   heartbeatTargets = lib.filterAttrs (_: t: t.heartbeatUrlSecret != null) enabledTargets;
+  customPasswordTargets = lib.filterAttrs (_: t: t.passwordSecret != null) enabledTargets;
   restoreTargets = lib.filterAttrs (_: t: t.restoreSnapshot != null) enabledTargets;
   verifyTargets = lib.filterAttrs (_: t: t.verifyCommand != null) enabledTargets;
   allExtraGroups = lib.unique (lib.flatten (lib.mapAttrsToList (_: t: t.extraGroups) enabledTargets));
 
-  repositoryFor = name: "s3:https://${backblaze.s3Endpoint}/${cfg.b2Bucket}/${name}";
+  hostRcloneConfigFile =
+    if cfg.gdrive.rcloneConfigFile != null then
+      cfg.gdrive.rcloneConfigFile
+    else
+      config.sops.templates."backup-rclone.conf".path;
+
+  resolvedTargets = lib.mapAttrs (
+    name: targetCfg:
+    let
+      repository =
+        if targetCfg.repository != null then
+          targetCfg.repository
+        else if targetCfg.backend == "gdrive" then
+          "rclone:${cfg.gdrive.remote}:${cfg.gdrive.pathPrefix}/${name}"
+        else
+          "s3:https://${backblaze.s3Endpoint}/${cfg.b2Bucket}/${name}";
+
+      usesRclone = targetCfg.backend == "gdrive" || lib.hasPrefix "rclone:" repository;
+      usesB2 = targetCfg.backend == "b2" && !usesRclone;
+
+      rcloneConfigFile =
+        if targetCfg.rcloneConfigFile != null then
+          targetCfg.rcloneConfigFile
+        else if usesRclone then
+          hostRcloneConfigFile
+        else
+          null;
+
+      environmentFile = if usesB2 then config.sops.templates."backup.env".path else null;
+
+      passwordFile =
+        if targetCfg.passwordSecret != null then
+          config.sops.secrets."backup-restic-password-${name}".path
+        else
+          config.sops.secrets.backup-restic-password.path;
+    in
+    {
+      inherit
+        repository
+        usesRclone
+        usesB2
+        rcloneConfigFile
+        environmentFile
+        passwordFile
+        ;
+    }
+  ) enabledTargets;
+
+  hasB2Targets = lib.any (t: t.usesB2) (builtins.attrValues resolvedTargets);
+  hasB2Mirrors = enabledMirrors != { };
+  hasDefaultPasswordTargets = lib.any (t: t.passwordSecret == null) (
+    builtins.attrValues enabledTargets
+  );
+  needsHostRcloneConfig =
+    hasB2Mirrors
+    || lib.any (
+      name: resolvedTargets.${name}.usesRclone && enabledTargets.${name}.rcloneConfigFile == null
+    ) (builtins.attrNames enabledTargets);
+  generateRcloneConfig = needsHostRcloneConfig && cfg.gdrive.rcloneConfigFile == null;
+  hasAllGdriveSecrets =
+    cfg.gdrive.clientIdSecret != null
+    && cfg.gdrive.clientSecretSecret != null
+    && cfg.gdrive.tokenSecret != null;
 
   # Above restic's 15-minute backend retry window, so only a stalled run hits it.
   resticTimeout = "1h";
@@ -66,8 +130,10 @@ let
 in
 {
   imports = [
+    ./b2-mirrors.nix
     ./targets/beszel.nix
     ./targets/cloudreve.nix
+    ./targets/mail.nix
     ./targets/peertube.nix
     ./targets/umami.nix
     ./targets/vaultwarden.nix
@@ -78,10 +144,11 @@ in
   # Module options
   # ------------------------------------------------------------------------------------------------
   options.hakula.services.backup = {
-    enable = lib.mkEnableOption "Restic backup service to Backblaze B2";
+    enable = lib.mkEnableOption "Restic backup service to Backblaze B2 and Google Drive";
 
     b2Bucket = lib.mkOption {
-      type = lib.types.str;
+      type = with lib.types; nullOr str;
+      default = null;
       example = "hakula-backup";
       description = "Backblaze B2 bucket name";
     };
@@ -102,6 +169,44 @@ in
       type = lib.types.str;
       default = "backup/restic-password";
       description = "SOPS catalog name for the Restic repository password";
+    };
+
+    gdrive = {
+      remote = lib.mkOption {
+        type = lib.types.str;
+        default = "gdrive";
+        description = "Rclone remote name for Google Drive backups";
+      };
+
+      pathPrefix = lib.mkOption {
+        type = lib.types.str;
+        default = "hakula-backup/restic";
+        description = "Remote path prefix for Google Drive Restic repositories";
+      };
+
+      clientIdSecret = lib.mkOption {
+        type = with lib.types; nullOr str;
+        default = null;
+        description = "SOPS catalog name for the Google Drive OAuth client ID";
+      };
+
+      clientSecretSecret = lib.mkOption {
+        type = with lib.types; nullOr str;
+        default = null;
+        description = "SOPS catalog name for the Google Drive OAuth client secret";
+      };
+
+      tokenSecret = lib.mkOption {
+        type = with lib.types; nullOr str;
+        default = null;
+        description = "SOPS catalog name for the Google Drive OAuth token JSON";
+      };
+
+      rcloneConfigFile = lib.mkOption {
+        type = with lib.types; nullOr path;
+        default = null;
+        description = "Pre-built rclone configuration file path for Google Drive backups";
+      };
     };
 
     schedule = lib.mkOption {
@@ -149,8 +254,12 @@ in
   config = lib.mkIf cfg.enable {
     assertions = [
       {
-        assertion = cfg.b2Bucket != "";
-        message = "hakula.services.backup.b2Bucket must be set.";
+        assertion = !hasB2Targets || (cfg.b2Bucket != null && cfg.b2Bucket != "");
+        message = "hakula.services.backup.b2Bucket must be set when B2 backup targets are enabled.";
+      }
+      {
+        assertion = !generateRcloneConfig || hasAllGdriveSecrets;
+        message = "hakula.services.backup.gdrive requires clientIdSecret, clientSecretSecret, and tokenSecret (or rcloneConfigFile) when Google Drive targets or B2 mirrors are enabled.";
       }
     ];
 
@@ -168,38 +277,81 @@ in
     # ----------------------------------------------------------------------------------------------
     # Secrets
     # ----------------------------------------------------------------------------------------------
-    sops.secrets = {
-      backup-b2-access-key-id = repoLib.secrets.mkSecret {
-        name = cfg.b2AccessKeyIdSecret;
-      };
+    sops.secrets =
+      lib.optionalAttrs hasB2Targets {
+        backup-b2-access-key-id = repoLib.secrets.mkSecret {
+          name = cfg.b2AccessKeyIdSecret;
+        };
 
-      backup-b2-secret-access-key = repoLib.secrets.mkSecret {
-        name = cfg.b2SecretAccessKeySecret;
-      };
+        backup-b2-secret-access-key = repoLib.secrets.mkSecret {
+          name = cfg.b2SecretAccessKeySecret;
+        };
+      }
+      // lib.optionalAttrs hasDefaultPasswordTargets {
+        backup-restic-password = repoLib.secrets.mkSecret {
+          name = cfg.resticPasswordSecret;
+          owner = serviceName;
+          group = serviceName;
+        };
+      }
+      // lib.optionalAttrs generateRcloneConfig {
+        backup-gdrive-client-id = repoLib.secrets.mkSecret {
+          name = cfg.gdrive.clientIdSecret;
+        };
 
-      backup-restic-password = repoLib.secrets.mkSecret {
-        name = cfg.resticPasswordSecret;
-        owner = serviceName;
-        group = serviceName;
-      };
-    }
-    // lib.mapAttrs' (
-      name: targetCfg:
-      lib.nameValuePair "backup-heartbeat-${name}" (
-        repoLib.secrets.mkSecret {
-          name = targetCfg.heartbeatUrlSecret;
-        }
-      )
-    ) heartbeatTargets;
+        backup-gdrive-client-secret = repoLib.secrets.mkSecret {
+          name = cfg.gdrive.clientSecretSecret;
+        };
 
-    sops.templates."backup.env" = {
-      owner = serviceName;
-      group = serviceName;
-      content = ''
-        AWS_ACCESS_KEY_ID=${config.sops.placeholder.backup-b2-access-key-id}
-        AWS_SECRET_ACCESS_KEY=${config.sops.placeholder.backup-b2-secret-access-key}
-      '';
-    };
+        backup-gdrive-token = repoLib.secrets.mkSecret {
+          name = cfg.gdrive.tokenSecret;
+        };
+      }
+      // lib.mapAttrs' (
+        name: targetCfg:
+        lib.nameValuePair "backup-restic-password-${name}" (
+          repoLib.secrets.mkSecret {
+            name = targetCfg.passwordSecret;
+            owner = serviceName;
+            group = serviceName;
+          }
+        )
+      ) customPasswordTargets
+      // lib.mapAttrs' (
+        name: targetCfg:
+        lib.nameValuePair "backup-heartbeat-${name}" (
+          repoLib.secrets.mkSecret {
+            name = targetCfg.heartbeatUrlSecret;
+          }
+        )
+      ) heartbeatTargets;
+
+    sops.templates =
+      lib.optionalAttrs hasB2Targets {
+        "backup.env" = {
+          owner = serviceName;
+          group = serviceName;
+          content = ''
+            AWS_ACCESS_KEY_ID=${config.sops.placeholder.backup-b2-access-key-id}
+            AWS_SECRET_ACCESS_KEY=${config.sops.placeholder.backup-b2-secret-access-key}
+          '';
+        };
+      }
+      // lib.optionalAttrs generateRcloneConfig {
+        "backup-rclone.conf" = {
+          owner = serviceName;
+          group = serviceName;
+          mode = "0400";
+          content = ''
+            [${cfg.gdrive.remote}]
+            type = drive
+            scope = drive.file
+            client_id = ${config.sops.placeholder.backup-gdrive-client-id}
+            client_secret = ${config.sops.placeholder.backup-gdrive-client-secret}
+            token = ${config.sops.placeholder.backup-gdrive-token}
+          '';
+        };
+      };
 
     # ----------------------------------------------------------------------------------------------
     # Filesystem layout (for each target)
@@ -218,13 +370,12 @@ in
       name: targetCfg:
       let
         effectiveSchedule = if targetCfg.schedule != null then targetCfg.schedule else cfg.schedule;
+        resolved = resolvedTargets.${name};
         stateDir = stateDirFor name;
       in
       {
         initialize = true;
-        repository = repositoryFor name;
-        environmentFile = config.sops.templates."backup.env".path;
-        passwordFile = config.sops.secrets.backup-restic-password.path;
+        inherit (resolved) repository passwordFile;
 
         paths = if targetCfg.paths != [ ] then targetCfg.paths else [ stateDir ];
 
@@ -245,13 +396,16 @@ in
                 state-dir = stateDir;
                 owner = serviceName;
                 command = lib.getExe targetCfg.prepareCommand;
+              }
+              // lib.optionalAttrs targetCfg.persistentStateDir {
+                keep-state = true;
               };
             }
           )
         );
 
         backupCleanupCommand = lib.optionalString (
-          targetCfg.prepareCommand != null
+          targetCfg.prepareCommand != null && !targetCfg.persistentStateDir
         ) "rm -rf ${lib.escapeShellArg stateDir}";
 
         pruneOpts = [
@@ -269,6 +423,12 @@ in
           RandomizedDelaySec = "15m";
         };
       }
+      // lib.optionalAttrs (resolved.environmentFile != null) {
+        inherit (resolved) environmentFile;
+      }
+      // lib.optionalAttrs (resolved.rcloneConfigFile != null) {
+        inherit (resolved) rcloneConfigFile;
+      }
     ) enabledTargets;
 
     # ----------------------------------------------------------------------------------------------
@@ -280,10 +440,18 @@ in
       # --------------------------------------------------------------------------------------------
       (lib.mapAttrs' (
         name: _:
-        lib.nameValuePair (resticServiceFor name) {
-          serviceConfig.TimeoutStartSec = resticTimeout;
-          unitConfig = heartbeats.${name}.unitConfig or { };
-        }
+        let
+          resolved = resolvedTargets.${name};
+        in
+        lib.nameValuePair (resticServiceFor name) (
+          {
+            serviceConfig.TimeoutStartSec = resticTimeout;
+            unitConfig = heartbeats.${name}.unitConfig or { };
+          }
+          // lib.optionalAttrs resolved.usesRclone {
+            path = [ pkgs.rclone ];
+          }
+        )
       ) enabledTargets)
 
       # --------------------------------------------------------------------------------------------
@@ -299,6 +467,7 @@ in
         name: targetCfg:
         lib.nameValuePair (restoreServiceFor name) (
           let
+            resolved = resolvedTargets.${name};
             stateDir = stateDirFor name;
             restoreDir = "${stateDir}/restore";
           in
@@ -315,7 +484,6 @@ in
             serviceConfig = {
               Type = "oneshot";
               UMask = "0077";
-              EnvironmentFile = config.sops.templates."backup.env".path;
               TimeoutStartSec = resticTimeout;
               ExecStart = lib.getExe (
                 repoLib.mkNuCommand {
@@ -325,7 +493,8 @@ in
                   runtimeInputs = [
                     pkgs.coreutils
                     pkgs.restic
-                  ];
+                  ]
+                  ++ lib.optionals resolved.usesRclone [ pkgs.rclone ];
                   flags = {
                     state-dir = stateDir;
                     restore-dir = restoreDir;
@@ -337,11 +506,17 @@ in
                   };
                 }
               );
+            }
+            // lib.optionalAttrs (resolved.environmentFile != null) {
+              EnvironmentFile = resolved.environmentFile;
             };
 
             environment = {
-              RESTIC_REPOSITORY = repositoryFor name;
-              RESTIC_PASSWORD_FILE = config.sops.secrets.backup-restic-password.path;
+              RESTIC_REPOSITORY = resolved.repository;
+              RESTIC_PASSWORD_FILE = resolved.passwordFile;
+            }
+            // lib.optionalAttrs (resolved.rcloneConfigFile != null) {
+              RCLONE_CONFIG = resolved.rcloneConfigFile;
             };
           }
         )
@@ -352,6 +527,9 @@ in
       # --------------------------------------------------------------------------------------------
       (lib.mapAttrs' (
         name: targetCfg:
+        let
+          resolved = resolvedTargets.${name};
+        in
         lib.nameValuePair (verifyServiceFor name) {
           description = "Verify ${name} Restic backup";
 
@@ -366,35 +544,43 @@ in
           unitConfig = verifyHeartbeats.${name}.unitConfig or { };
 
           environment = {
-            RESTIC_REPOSITORY = repositoryFor name;
-            RESTIC_PASSWORD_FILE = config.sops.secrets.backup-restic-password.path;
+            RESTIC_REPOSITORY = resolved.repository;
+            RESTIC_PASSWORD_FILE = resolved.passwordFile;
+          }
+          // lib.optionalAttrs (resolved.rcloneConfigFile != null) {
+            RCLONE_CONFIG = resolved.rcloneConfigFile;
           };
 
-          serviceConfig = repoLib.systemd.hardening // {
-            Type = "oneshot";
-            User = serviceName;
-            Group = serviceName;
-            UMask = "0077";
-            PrivateDevices = true;
-            EnvironmentFile = config.sops.templates."backup.env".path;
-            TimeoutStartSec = resticTimeout;
-            ExecStart = lib.getExe (
-              repoLib.mkNuCommand {
-                inherit pkgs;
-                name = verifyServiceFor name;
-                script = ./scripts/verify.nu;
-                runtimeInputs = [
-                  pkgs.coreutils
-                  pkgs.restic
-                ];
-                flags = {
-                  target = name;
-                  path = stateDirFor name;
-                  command = lib.getExe targetCfg.verifyCommand;
-                };
-              }
-            );
-          };
+          serviceConfig =
+            repoLib.systemd.hardening
+            // {
+              Type = "oneshot";
+              User = serviceName;
+              Group = serviceName;
+              UMask = "0077";
+              PrivateDevices = true;
+              TimeoutStartSec = resticTimeout;
+              ExecStart = lib.getExe (
+                repoLib.mkNuCommand {
+                  inherit pkgs;
+                  name = verifyServiceFor name;
+                  script = ./scripts/verify.nu;
+                  runtimeInputs = [
+                    pkgs.coreutils
+                    pkgs.restic
+                  ]
+                  ++ lib.optionals resolved.usesRclone [ pkgs.rclone ];
+                  flags = {
+                    target = name;
+                    path = stateDirFor name;
+                    command = lib.getExe targetCfg.verifyCommand;
+                  };
+                }
+              );
+            }
+            // lib.optionalAttrs (resolved.environmentFile != null) {
+              EnvironmentFile = resolved.environmentFile;
+            };
         }
       ) verifyTargets)
     ];

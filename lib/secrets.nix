@@ -90,6 +90,19 @@ let
     # ----------------------------------------------------------------------------------------------
     # Host-specific secrets
     # ----------------------------------------------------------------------------------------------
+    // hostBundle "us-1" [
+      "b2-mirror/hakula-app-key"
+      "b2-mirror/hakula-crypt-password"
+      "b2-mirror/hakula-crypt-salt"
+      "b2-mirror/hakula-key-id"
+      "gdrive/client-id"
+      "gdrive/client-secret"
+      "gdrive/token"
+      "mail/gmail-password"
+      "mail/hakula-password"
+      "mail/qq-password"
+      "mail/restic-password"
+    ]
     // bundle "us-1.yaml" [
       "peertube/b2-access-key-id"
       "peertube/b2-secret-access-key"

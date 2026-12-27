@@ -6,11 +6,14 @@
 
 # Prepare a target's staging directory, run its prepare command, and fix ownership.
 def main [
-  --state-dir: path # Target staging directory to recreate before preparing
+  --state-dir: path # Target staging directory to prepare before backing up
   --owner: string # System user and group owning the staging directory
   --command: path # Executable that populates the staging directory
+  --keep-state # Preserve existing state directory contents across runs
 ] {
-  rm -rf $state_dir
+  if not $keep_state {
+    rm -rf $state_dir
+  }
   (
     ^install -d $state_dir
       -m 0700
