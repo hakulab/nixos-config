@@ -78,7 +78,7 @@ let
     && cfg.gdrive.clientSecretSecret != null
     && cfg.gdrive.tokenSecret != null;
 
-  # Give rclone a writable per-unit copy for OAuth2 token refresh without mutating the SOPS template.
+  # Give rclone a writable per-unit copy for OAuth2 refresh without mutating the SOPS template.
   rcloneUnitConfig =
     unitName:
     let
@@ -366,6 +366,7 @@ in
       in
       {
         initialize = true;
+        createWrapper = !resolved.usesRclone;
         inherit (resolved) repository passwordFile;
 
         paths = if targetCfg.paths != [ ] then targetCfg.paths else [ stateDir ];
@@ -582,6 +583,30 @@ in
         )
       ) verifyTargets)
     ];
+
+    # ----------------------------------------------------------------------------------------------
+    # Interactive CLI wrappers (for rclone targets)
+    # ----------------------------------------------------------------------------------------------
+    environment.systemPackages = lib.mapAttrsToList (
+      name: resolved:
+      pkgs.writeShellApplication {
+        name = "restic-${name}";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.rclone
+          pkgs.restic
+        ];
+        text = ''
+          tmp_dir=$(mktemp -d)
+          trap 'rm -rf "$tmp_dir"' EXIT
+          install -m 0600 ${lib.escapeShellArg rcloneConfigPath} "$tmp_dir/rclone.conf"
+          export RCLONE_CONFIG="$tmp_dir/rclone.conf"
+          export RESTIC_REPOSITORY=${lib.escapeShellArg resolved.repository}
+          export RESTIC_PASSWORD_FILE=${lib.escapeShellArg resolved.passwordFile}
+          restic "$@"
+        '';
+      }
+    ) (lib.filterAttrs (_: t: t.usesRclone) resolvedTargets);
 
     # ----------------------------------------------------------------------------------------------
     # Systemd timers (for each verify target)
