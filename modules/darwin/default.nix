@@ -19,6 +19,7 @@
     ./betterdisplay
     ./builders
     ./drivedx
+    ./exclusions
     ./homebrew
     ./keka
     ./mihomo

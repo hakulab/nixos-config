@@ -20,6 +20,7 @@ bnext
 bprevious
 bradlc
 btop
+buildx
 busctl
 cachain
 caldav
@@ -340,6 +341,7 @@ timedatectl
 tmp
 tmpfiles
 tmpfs
+tmutil
 tojson
 tomlkit
 tomlq
