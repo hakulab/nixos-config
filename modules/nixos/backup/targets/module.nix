@@ -17,6 +17,27 @@ lib.types.submodule (_: {
       description = "Override the default schedule for this target";
     };
 
+    backend = lib.mkOption {
+      type = lib.types.enum [
+        "b2"
+        "gdrive"
+      ];
+      default = "b2";
+      description = "Storage backend for this backup target";
+    };
+
+    passwordSecret = lib.mkOption {
+      type = with lib.types; nullOr str;
+      default = null;
+      description = "Override the SOPS catalog name for the Restic repository password";
+    };
+
+    persistentStateDir = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Preserve the target state directory across backup runs";
+    };
+
     paths = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];

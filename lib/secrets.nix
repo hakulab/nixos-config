@@ -91,6 +91,17 @@ let
     # Host-specific secrets
     # ----------------------------------------------------------------------------------------------
     // bundle "us-1.yaml" [
+      "backup/b2-mirror/hakula/b2-access-key-id"
+      "backup/b2-mirror/hakula/b2-secret-access-key"
+      "backup/b2-mirror/hakula/crypt-password"
+      "backup/b2-mirror/hakula/crypt-salt"
+      "backup/gdrive/client-id"
+      "backup/gdrive/client-secret"
+      "backup/gdrive/token"
+      "backup/mail/gmail-password"
+      "backup/mail/hakula-password"
+      "backup/mail/qq-password"
+      "backup/mail/restic-password"
       "peertube/b2-access-key-id"
       "peertube/b2-secret-access-key"
       "peertube/backup-heartbeat-url"

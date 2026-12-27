@@ -97,6 +97,7 @@ flushdns
 fmp4
 foldl
 forgejo
+gdrive
 geoip
 gfm
 ghcup
@@ -121,6 +122,7 @@ htlpn
 iface
 ikuncode
 imap
+imaps
 imapsync
 indoc
 inetutils
@@ -131,6 +133,7 @@ ipcidr
 iputils
 ipynb
 isort
+isync
 jieba
 jnoortheen
 journalctl
@@ -176,6 +179,8 @@ mainpid
 malva
 marp
 martijn
+mbsync
+mbsyncrc
 mcp
 mcpjson
 mdformat

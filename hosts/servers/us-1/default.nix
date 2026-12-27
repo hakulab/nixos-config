@@ -68,6 +68,32 @@
   hakula.services.backup = {
     enable = true;
     b2Bucket = "hakula-backup";
+
+    b2Mirrors.hakula = {
+      enable = true;
+      bucket = "hakula";
+    };
+
+    mail = {
+      enable = true;
+      schedule = "*-*-* 06:00:00";
+      accounts = {
+        gmail = {
+          host = "imap.gmail.com";
+          user = "hakula139@gmail.com";
+          patterns = [ "[Gmail]/All Mail" ];
+        };
+        hakula = {
+          host = "imap.exmail.qq.com";
+          user = "i@hakula.xyz";
+        };
+        qq = {
+          host = "imap.qq.com";
+          user = "hakula139@qq.com";
+        };
+      };
+    };
+
     peertube = {
       enable = true;
       schedule = "*-*-* 03:00:00";
