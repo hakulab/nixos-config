@@ -11,9 +11,43 @@
   imports = [ repo.profiles.platform.gce ];
 
   # ------------------------------------------------------------------------------------------------
+  # Networking
+  # ------------------------------------------------------------------------------------------------
+  networking.firewall.allowedTCPPorts = [ 443 ];
+
+  # ------------------------------------------------------------------------------------------------
   # Deployment
   # ------------------------------------------------------------------------------------------------
   hakula.nix.extraCaches = [ "niks3-private" ];
+
+  # ------------------------------------------------------------------------------------------------
+  # Services
+  # ------------------------------------------------------------------------------------------------
+  hakula.services.nginx = {
+    enable = true;
+    acmeDnsTokenSecret = "us-3/cloudflare/dns-api-token";
+  };
+
+  hakula.services.niks3 = {
+    enable = true;
+    s3.endpoint = "d9f3ff9721b3da6e674c0ce9db8b468e.r2.cloudflarestorage.com";
+
+    instances = {
+      niks3 = {
+        port = 5751;
+        bucket = "nix-cache";
+        githubOwners = [ "hakulab" ];
+      };
+
+      niks3-private = {
+        port = 5752;
+        bucket = "nix-cache-private";
+        readProxy.enable = true;
+      };
+    };
+  };
+
+  hakula.services.postgresql.enable = true;
 
   # ------------------------------------------------------------------------------------------------
   # Containers
