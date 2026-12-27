@@ -104,6 +104,7 @@ gitea
 glab
 gnused
 goimports
+GOMEMLIMIT
 gopath
 gopls
 gsub
