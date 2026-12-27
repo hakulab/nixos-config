@@ -37,6 +37,9 @@ in
     # ----------------------------------------------------------------------------------------------
     programs.zsh.enable = true;
 
+    environment.shells = [
+      pkgs.zsh
+    ];
     environment.variables = platformSettings.locale;
     environment.systemPackages = packages.base;
   };
