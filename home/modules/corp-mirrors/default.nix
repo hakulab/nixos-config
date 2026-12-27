@@ -148,22 +148,20 @@ in
         };
 
         # ------------------------------------------------------------------------------------------
-        # Rust Development
-        # ------------------------------------------------------------------------------------------
-        ".cargo/config.toml".source = toml.generate "config.toml" {
-          source = {
-            crates-io.replace-with = "corp";
-            corp.registry = "sparse+${cargoIndex}";
-          };
-        };
-
-        # ------------------------------------------------------------------------------------------
         # Containers
         # ------------------------------------------------------------------------------------------
         ".config/containers/registries.conf".source = toml.generate "registries.conf" {
           unqualified-search-registries = [ "docker.io" ];
           registry = registries;
         };
+      };
+
+      # --------------------------------------------------------------------------------------------
+      # Rust Development
+      # --------------------------------------------------------------------------------------------
+      hakula.rust.cargoSettings.source = {
+        crates-io.replace-with = "corp";
+        corp.registry = "sparse+${cargoIndex}";
       };
 
       # --------------------------------------------------------------------------------------------

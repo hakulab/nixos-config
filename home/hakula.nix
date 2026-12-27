@@ -38,6 +38,7 @@ in
     ./modules/mail-archive
     ./modules/nix
     ./modules/rclone
+    ./modules/rust
     ./modules/secrets
     ./modules/ssh
     ./modules/terminal

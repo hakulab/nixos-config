@@ -120,6 +120,9 @@ in
       programs.ssh.enable = lib.mkForce false;
 
       services.ssh-agent.enable = lib.mkForce false;
+
+      # Air-gapped container cannot reach Wakapi.
+      hakula.wakatime.enable = false;
     };
 
   # ------------------------------------------------------------------------------------------------

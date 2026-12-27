@@ -51,6 +51,7 @@ in
     provider = "GCP";
     hostKey = keys.hosts.us-3;
     isBuilder = true;
+    enableDevToolchains = true;
     maxJobs = 8;
     speedFactor = 4;
     iap = {
