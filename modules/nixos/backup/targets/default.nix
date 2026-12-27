@@ -15,6 +15,9 @@ let
   cfg = config.hakula.services.backup;
   serviceName = "backup";
 
+  # ------------------------------------------------------------------------------------------------
+  # Paths and unit names
+  # ------------------------------------------------------------------------------------------------
   baseStateDir = "/var/lib/backups";
   stateDirFor = name: "${baseStateDir}/${name}";
 
@@ -22,6 +25,9 @@ let
   restoreServiceFor = name: "backup-restore-${name}";
   verifyServiceFor = name: "backup-verify-${name}";
 
+  # ------------------------------------------------------------------------------------------------
+  # Target selection
+  # ------------------------------------------------------------------------------------------------
   targetModule = import ./module.nix {
     inherit lib;
   };
@@ -32,7 +38,11 @@ let
   restoreTargets = lib.filterAttrs (_: t: t.restoreSnapshot != null) enabledTargets;
   verifyTargets = lib.filterAttrs (_: t: t.verifyCommand != null) enabledTargets;
   allExtraGroups = lib.unique (lib.flatten (map (t: t.extraGroups) enabledTargetList));
+  needsDefaultPassword = lib.any (t: t.passwordSecret == null) enabledTargetList;
 
+  # ------------------------------------------------------------------------------------------------
+  # Backend resolution
+  # ------------------------------------------------------------------------------------------------
   repositoryFor = {
     b2 = name: "s3:https://${backblaze.s3Endpoint}/${cfg.b2Bucket}/${name}";
     gdrive = name: "rclone:gdrive:hakula-backup/restic/${name}";
@@ -55,11 +65,12 @@ let
     }
   ) enabledTargets;
 
-  needsDefaultPassword = lib.any (t: t.passwordSecret == null) enabledTargetList;
-
   # Above restic's 15-minute backend retry window, so only a stalled run hits it.
   resticTimeout = "1h";
 
+  # ------------------------------------------------------------------------------------------------
+  # Heartbeats
+  # ------------------------------------------------------------------------------------------------
   heartbeatFor =
     name: options:
     repoLib.backup.mkHeartbeatServices (
