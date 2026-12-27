@@ -3,7 +3,6 @@
 # ==================================================================================================
 
 {
-  config,
   pkgs,
   lib,
   inputs,
@@ -13,22 +12,9 @@
 }:
 
 let
-  inherit (pkgs.stdenv.hostPlatform) isLinux;
   tooling = repoLib.toolingFor pkgs;
 in
 {
-  # ------------------------------------------------------------------------------------------------
-  # Services (shared)
-  # ------------------------------------------------------------------------------------------------
-  services.ssh-agent.enable = lib.mkIf isLinux true;
-
-  systemd.user.services = lib.mkIf config.services.ssh-agent.enable {
-    ssh-agent.Service = repoLib.systemd.restart // {
-      # ssh-agent will not bind over a socket a killed agent leaves behind.
-      ExecStartPre = "${lib.getExe' pkgs.coreutils "rm"} -f %t/${config.services.ssh-agent.socket}";
-    };
-  };
-
   # ------------------------------------------------------------------------------------------------
   # Files (shared)
   # ------------------------------------------------------------------------------------------------
@@ -54,9 +40,7 @@ in
       btop
       eza
       fd
-      fzf
       ripgrep
-      zoxide
 
       # --------------------------------------------------------------------------------------------
       # System Utilities

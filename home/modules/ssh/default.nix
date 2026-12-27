@@ -4,12 +4,16 @@
 
 {
   config,
+  pkgs,
   lib,
+  repoLib,
   servers,
   ...
 }:
 
 let
+  inherit (pkgs.stdenv.hostPlatform) isLinux;
+
   homeDir = config.home.homeDirectory;
 
   serverSettings = lib.concatMapAttrs (
@@ -59,6 +63,9 @@ let
   ) servers;
 in
 {
+  # ------------------------------------------------------------------------------------------------
+  # SSH Client
+  # ------------------------------------------------------------------------------------------------
   programs.ssh = {
     enable = true;
     enableDefaultConfig = false;
@@ -90,5 +97,17 @@ in
       };
     }
     // serverSettings;
+  };
+
+  # ------------------------------------------------------------------------------------------------
+  # SSH Agent
+  # ------------------------------------------------------------------------------------------------
+  services.ssh-agent.enable = lib.mkIf isLinux true;
+
+  systemd.user.services = lib.mkIf config.services.ssh-agent.enable {
+    ssh-agent.Service = repoLib.systemd.restart // {
+      # ssh-agent will not bind over a socket a killed agent leaves behind.
+      ExecStartPre = "${lib.getExe' pkgs.coreutils "rm"} -f %t/${config.services.ssh-agent.socket}";
+    };
   };
 }
