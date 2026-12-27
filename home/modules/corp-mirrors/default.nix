@@ -15,18 +15,7 @@ let
 
   cfg = config.hakula.corp-mirrors;
 
-  ini = pkgs.formats.ini { listToValue = lib.concatStringsSep " "; };
   toml = pkgs.formats.toml { };
-
-  # ------------------------------------------------------------------------------------------------
-  # Go Development
-  # ------------------------------------------------------------------------------------------------
-  goProxy = "${artifactoryUrl}/api/go/mirrors-golang";
-
-  # ------------------------------------------------------------------------------------------------
-  # Node.js Development
-  # ------------------------------------------------------------------------------------------------
-  npmRegistry = "${artifactoryUrl}/api/npm/npm/";
 
   # ------------------------------------------------------------------------------------------------
   # Python Development
@@ -50,12 +39,14 @@ let
     ]
     ++ map (url: { inherit url; }) pypiExtraIndexes;
   }
-  // lib.optionalAttrs (!cfg.enable) { index-strategy = "unsafe-first-match"; };
-
-  # ------------------------------------------------------------------------------------------------
-  # Rust Development
-  # ------------------------------------------------------------------------------------------------
-  cargoIndex = "${artifactoryUrl}/api/cargo/mirrors-cargo-crates/index/";
+  // (
+    if cfg.enable then
+      {
+        python-install-mirror = "${githubMirrorUrl}/astral-sh/python-build-standalone/releases/download";
+      }
+    else
+      { index-strategy = "unsafe-first-match"; }
+  );
 
   # ------------------------------------------------------------------------------------------------
   # Containers
@@ -105,55 +96,22 @@ in
   # ------------------------------------------------------------------------------------------------
   config = lib.mkMerge [
     (lib.mkIf cfg.enable {
-      home.sessionVariables = {
-        # ------------------------------------------------------------------------------------------
-        # Go Development
-        # ------------------------------------------------------------------------------------------
-        GOPROXY = goProxy;
+      # --------------------------------------------------------------------------------------------
+      # Go Development
+      # --------------------------------------------------------------------------------------------
+      programs.go.env.GOPROXY = "${artifactoryUrl}/api/go/mirrors-golang";
 
-        # ------------------------------------------------------------------------------------------
-        # Python Development
-        # ------------------------------------------------------------------------------------------
-        UV_PYTHON_INSTALL_MIRROR = "${githubMirrorUrl}/astral-sh/python-build-standalone/releases/download";
+      # --------------------------------------------------------------------------------------------
+      # Node.js Development
+      # --------------------------------------------------------------------------------------------
+      programs.npm.settings.registry = "${artifactoryUrl}/api/npm/npm/";
 
-        # ------------------------------------------------------------------------------------------
-        # Playwright
-        # ------------------------------------------------------------------------------------------
-        PLAYWRIGHT_DOWNLOAD_HOST = "${artifactoryUrl}/mirrors-generic-playwright";
-      };
-
-      home.file = {
-        # ------------------------------------------------------------------------------------------
-        # Go Development
-        # ------------------------------------------------------------------------------------------
-        ".config/go/env".text = ''
-          GOPROXY=${goProxy}
-        '';
-
-        # ------------------------------------------------------------------------------------------
-        # Node.js Development
-        # ------------------------------------------------------------------------------------------
-        ".npmrc".text = ''
-          registry=${npmRegistry}
-        '';
-
-        # ------------------------------------------------------------------------------------------
-        # Python Development
-        # ------------------------------------------------------------------------------------------
-        ".config/pip/pip.conf".source = ini.generate "pip.conf" {
-          global = {
-            index-url = pypiMirror;
-            extra-index-url = pypiExtraIndexes;
-          };
-        };
-
-        # ------------------------------------------------------------------------------------------
-        # Containers
-        # ------------------------------------------------------------------------------------------
-        ".config/containers/registries.conf".source = toml.generate "registries.conf" {
-          unqualified-search-registries = [ "docker.io" ];
-          registry = registries;
-        };
+      # --------------------------------------------------------------------------------------------
+      # Python Development
+      # --------------------------------------------------------------------------------------------
+      hakula.python.pipSettings.global = {
+        index-url = pypiMirror;
+        extra-index-url = pypiExtraIndexes;
       };
 
       # --------------------------------------------------------------------------------------------
@@ -161,8 +119,21 @@ in
       # --------------------------------------------------------------------------------------------
       hakula.rust.cargoSettings.source = {
         crates-io.replace-with = "corp";
-        corp.registry = "sparse+${cargoIndex}";
+        corp.registry = "sparse+${artifactoryUrl}/api/cargo/mirrors-cargo-crates/index/";
       };
+
+      # --------------------------------------------------------------------------------------------
+      # Containers
+      # --------------------------------------------------------------------------------------------
+      home.file.".config/containers/registries.conf".source = toml.generate "registries.conf" {
+        unqualified-search-registries = [ "docker.io" ];
+        registry = registries;
+      };
+
+      # --------------------------------------------------------------------------------------------
+      # Playwright
+      # --------------------------------------------------------------------------------------------
+      home.sessionVariables.PLAYWRIGHT_DOWNLOAD_HOST = "${artifactoryUrl}/mirrors-generic-playwright";
 
       # --------------------------------------------------------------------------------------------
       # GitHub
@@ -174,7 +145,7 @@ in
       # --------------------------------------------------------------------------------------------
       # Python Development
       # --------------------------------------------------------------------------------------------
-      home.file.".config/uv/uv.toml".source = toml.generate "uv.toml" uvConfig;
+      programs.uv.settings = uvConfig;
     })
   ];
 }

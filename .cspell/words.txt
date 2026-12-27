@@ -107,6 +107,7 @@ goimports
 GOMEMLIMIT
 gopath
 gopls
+GOTOOLCHAIN
 gsub
 guillemets
 gvisor
