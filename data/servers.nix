@@ -50,8 +50,8 @@ in
     displayName = "GCP-US-3";
     provider = "GCP";
     hostKey = keys.hosts.us-3;
-    isBuilder = true;
     enableDevToolchains = true;
+    isBuilder = true;
     maxJobs = 8;
     speedFactor = 4;
     iap = {

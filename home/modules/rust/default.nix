@@ -21,7 +21,7 @@ in
   # ------------------------------------------------------------------------------------------------
   options.hakula.rust = {
     cargoSettings = lib.mkOption {
-      type = toml.type;
+      inherit (toml) type;
       default = { };
       description = "Cargo settings written to ~/.cargo/config.toml";
     };
