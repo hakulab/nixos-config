@@ -25,29 +25,6 @@ let
     "${artifactoryUrl}/api/pypi/hpc-pypi/simple"
   ];
 
-  # On hosts that reach pypi.org the mirror is explicit, so corp locks validate while pypi.org stays
-  # the default, and first-match falls through to it when the HPC index cannot satisfy a package.
-  uvConfig = {
-    index = [
-      (
-        {
-          name = "corp";
-          url = pypiMirror;
-        }
-        // (if cfg.enable then { default = true; } else { explicit = true; })
-      )
-    ]
-    ++ map (url: { inherit url; }) pypiExtraIndexes;
-  }
-  // (
-    if cfg.enable then
-      {
-        python-install-mirror = "${githubMirrorUrl}/astral-sh/python-build-standalone/releases/download";
-      }
-    else
-      { index-strategy = "unsafe-first-match"; }
-  );
-
   # ------------------------------------------------------------------------------------------------
   # Containers
   # ------------------------------------------------------------------------------------------------
@@ -114,6 +91,8 @@ in
         extra-index-url = pypiExtraIndexes;
       };
 
+      programs.uv.settings.python-install-mirror = "${githubMirrorUrl}/astral-sh/python-build-standalone/releases/download";
+
       # --------------------------------------------------------------------------------------------
       # Rust Development
       # --------------------------------------------------------------------------------------------
@@ -125,7 +104,7 @@ in
       # --------------------------------------------------------------------------------------------
       # Containers
       # --------------------------------------------------------------------------------------------
-      home.file.".config/containers/registries.conf".source = toml.generate "registries.conf" {
+      xdg.configFile."containers/registries.conf".source = toml.generate "registries.conf" {
         unqualified-search-registries = [ "docker.io" ];
         registry = registries;
       };
@@ -145,7 +124,21 @@ in
       # --------------------------------------------------------------------------------------------
       # Python Development
       # --------------------------------------------------------------------------------------------
-      programs.uv.settings = uvConfig;
+      # On hosts that reach pypi.org, the mirror is explicit so corp locks validate while pypi.org
+      # stays the default, and first-match falls through when the HPC index misses a package.
+      programs.uv.settings = {
+        index = [
+          (
+            {
+              name = "corp";
+              url = pypiMirror;
+            }
+            // (if cfg.enable then { default = true; } else { explicit = true; })
+          )
+        ]
+        ++ map (url: { inherit url; }) pypiExtraIndexes;
+      }
+      // lib.optionalAttrs (!cfg.enable) { index-strategy = "unsafe-first-match"; };
     })
   ];
 }
