@@ -28,9 +28,16 @@ in
   # Module config
   # ------------------------------------------------------------------------------------------------
   config = lib.mkIf cfg.enable {
-    launchd.daemons.tailscaled.command = lib.mkForce (
-      lib.getExe' config.services.tailscale.package "tailscaled"
-      + " --tun=userspace-networking --socks5-server=127.0.0.1:${toString cfg.socksPort}"
-    );
+    launchd.daemons.tailscaled = {
+      command = lib.mkForce (
+        lib.getExe' config.services.tailscale.package "tailscaled"
+        + " --tun=userspace-networking --socks5-server=127.0.0.1:${toString cfg.socksPort}"
+      );
+
+      serviceConfig = {
+        StandardOutPath = "/var/log/tailscaled.log";
+        StandardErrorPath = "/var/log/tailscaled.log";
+      };
+    };
   };
 }
