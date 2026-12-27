@@ -95,6 +95,7 @@ let
       "backup/b2-mirror/hakula/b2-secret-access-key"
       "backup/b2-mirror/hakula/crypt-password"
       "backup/b2-mirror/hakula/crypt-salt"
+      "backup/b2-mirror/hakula/heartbeat-url"
       "backup/gdrive/client-id"
       "backup/gdrive/client-secret"
       "backup/gdrive/token"
@@ -102,6 +103,7 @@ let
       "backup/mail/hakula-password"
       "backup/mail/qq-password"
       "backup/mail/restic-password"
+      "backup/mail/heartbeat-url"
       "peertube/b2-access-key-id"
       "peertube/b2-secret-access-key"
       "peertube/backup-heartbeat-url"
@@ -114,7 +116,6 @@ let
       "cloudflare/dns-api-token"
     ]
     // bundle "us-2.yaml" [
-      "beszel/backup-heartbeat-url"
       "beszel/heartbeat-url"
       "vaultwarden/backup-heartbeat-url"
       "vaultwarden/heartbeat-url"
@@ -140,7 +141,6 @@ let
     // bundle "us-4.yaml" [
       "cloudreve/backup-heartbeat-url"
       "umami/app-secret"
-      "umami/backup-heartbeat-url"
       "umami/db-password"
       "wakapi/cookie-key"
       "wakapi/password-salt"

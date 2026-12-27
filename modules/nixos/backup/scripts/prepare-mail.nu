@@ -54,6 +54,7 @@ def render-account [name: string, account: record, maildir_path: path]: nothing 
     User ($account.user)
     PassCmd \"cat ($account.passwordFile)\"
     TLSType IMAPS
+    PipelineDepth 1
 
     IMAPStore ($name)-remote
     Account ($name)
@@ -111,8 +112,10 @@ def main [
     ^install -m 0600 "/dev/null" $mbsyncrc
     $"($stanzas | str join "\n\n")\n" | save --force $mbsyncrc
 
-    print "==> Syncing IMAP accounts with mbsync..."
-    ^mbsync -c $mbsyncrc --all
+    for name in $account_names {
+      print $"==> Syncing IMAP account ($name) with mbsync..."
+      ^mbsync -c $mbsyncrc $name
+    }
     print "==> Mail backup preparation complete"
   } catch {|err|
     rm -rf $tmp_dir
