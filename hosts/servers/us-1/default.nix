@@ -6,14 +6,13 @@
   lib,
   keys,
   repo,
-  hostName,
   ...
 }:
 
 {
   imports = [
     repo.profiles.platform.cloudcone-sc2
-    repo.profiles.role.server
+    repo.profiles.role.edge-server
   ];
 
   # ------------------------------------------------------------------------------------------------
@@ -25,8 +24,6 @@
   # Networking
   # ------------------------------------------------------------------------------------------------
   networking = {
-    inherit hostName;
-
     interfaces.ens3 = {
       ipv4.addresses = [
         {

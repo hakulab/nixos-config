@@ -13,7 +13,10 @@ let
   homeDir = config.users.users.${user.name}.home;
 in
 {
-  imports = [ repo.profiles.platform.gce ];
+  imports = [
+    repo.profiles.platform.gce
+    repo.profiles.role.server
+  ];
 
   # ------------------------------------------------------------------------------------------------
   # Networking

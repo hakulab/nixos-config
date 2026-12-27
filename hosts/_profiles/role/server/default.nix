@@ -4,6 +4,8 @@
 
 {
   config,
+  lib,
+  hostName,
   ...
 }:
 
@@ -13,35 +15,26 @@
   # ------------------------------------------------------------------------------------------------
   # Building on the target would otherwise rebuild every `allowSubstitutes = false` derivation
   # there, fetching its build inputs, even when CI already pushed the output.
-  nix.settings.always-allow-substitutes = config.deployment.buildOnTarget;
+  nix.settings.always-allow-substitutes = lib.mkDefault config.deployment.buildOnTarget;
 
   # ------------------------------------------------------------------------------------------------
   # Networking
   # ------------------------------------------------------------------------------------------------
   networking = {
-    domain = "hakula.xyz";
+    hostName = lib.mkDefault hostName;
+    domain = lib.mkDefault "hakula.xyz";
 
     firewall = {
-      enable = true;
-      allowPing = true;
-      allowedTCPPorts = [
-        80
-        443
-      ];
+      enable = lib.mkDefault true;
+      allowPing = lib.mkDefault true;
     };
   };
 
   # ------------------------------------------------------------------------------------------------
   # Services
   # ------------------------------------------------------------------------------------------------
-  hakula.services.beszel.agent.enable = true;
-  hakula.services.earlyoom = {
-    enable = true;
-    # A 2 GiB server thrashes long before its 4 GiB of swap fills.
-    freeSwapPercent = 50;
-  };
-  hakula.services.nginx.enable = true;
-  hakula.services.openssh.enable = true;
-  hakula.services.tailscale.enable = true;
-  hakula.services.xray.enable = true;
+  hakula.services.beszel.agent.enable = lib.mkDefault true;
+  hakula.services.earlyoom.enable = lib.mkDefault true;
+  hakula.services.openssh.enable = lib.mkDefault true;
+  hakula.services.tailscale.enable = lib.mkDefault true;
 }
