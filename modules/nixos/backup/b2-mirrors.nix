@@ -72,11 +72,11 @@ in
     sops.secrets =
       lib.concatMapAttrs (name: _: {
         "backup-b2-mirror-${name}-key-id" = repoLib.secrets.mkSecret {
-          name = "backup/b2-mirror/${name}/access-key-id";
+          name = "backup/b2-mirror/${name}/b2-access-key-id";
         };
 
         "backup-b2-mirror-${name}-app-key" = repoLib.secrets.mkSecret {
-          name = "backup/b2-mirror/${name}/secret-access-key";
+          name = "backup/b2-mirror/${name}/b2-secret-access-key";
         };
 
         "backup-b2-mirror-${name}-crypt-password" = repoLib.secrets.mkSecret {

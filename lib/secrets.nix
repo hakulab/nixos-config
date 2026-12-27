@@ -91,10 +91,10 @@ let
     # Host-specific secrets
     # ----------------------------------------------------------------------------------------------
     // bundle "us-1.yaml" [
-      "backup/b2-mirror/hakula/access-key-id"
+      "backup/b2-mirror/hakula/b2-access-key-id"
+      "backup/b2-mirror/hakula/b2-secret-access-key"
       "backup/b2-mirror/hakula/crypt-password"
       "backup/b2-mirror/hakula/crypt-salt"
-      "backup/b2-mirror/hakula/secret-access-key"
       "backup/gdrive/client-id"
       "backup/gdrive/client-secret"
       "backup/gdrive/token"
