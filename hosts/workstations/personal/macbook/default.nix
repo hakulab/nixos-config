@@ -77,7 +77,7 @@ in
 
       target = {
         host = "imap.qq.com";
-        user = "1517242376@qq.com";
+        user = "hakula139@qq.com";
         passwordSecret = "mail-archive/qq-password";
       };
 

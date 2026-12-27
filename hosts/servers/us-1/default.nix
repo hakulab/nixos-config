@@ -89,7 +89,7 @@
         };
         qq = {
           host = "imap.qq.com";
-          user = "1517242376@qq.com";
+          user = "hakula139@qq.com";
         };
       };
     };
