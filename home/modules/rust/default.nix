@@ -50,7 +50,7 @@ in
       home.sessionVariables = {
         CARGO_HOME = "$HOME/.cargo";
         SCCACHE_DIR = "${config.xdg.cacheHome}/sccache";
-        SCCACHE_CACHE_SIZE = "20G";
+        SCCACHE_CACHE_SIZE = lib.mkDefault "20G";
       };
 
       # --------------------------------------------------------------------------------------------

@@ -3,10 +3,15 @@
 # ==================================================================================================
 
 {
+  config,
   repo,
   ...
 }:
 
+let
+  inherit (config.hakula) user;
+  homeDir = config.users.users.${user.name}.home;
+in
 {
   imports = [ repo.profiles.platform.gce ];
 
@@ -19,6 +24,14 @@
   # Deployment
   # ------------------------------------------------------------------------------------------------
   hakula.nix.extraCaches = [ "niks3-private" ];
+
+  # ------------------------------------------------------------------------------------------------
+  # Remote Builds
+  # ------------------------------------------------------------------------------------------------
+  home-manager.users.${user.name}.home.sessionVariables.SCCACHE_CACHE_SIZE = "4G";
+  systemd.tmpfiles.rules = [
+    "d ${homeDir}/.cache/remote-builds 0700 ${user.name} ${user.group} 7d"
+  ];
 
   # ------------------------------------------------------------------------------------------------
   # Services
