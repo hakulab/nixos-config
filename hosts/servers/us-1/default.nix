@@ -69,42 +69,36 @@
     enable = true;
     b2Bucket = "hakula-backup";
 
-    gdrive = {
-      clientIdSecret = "us-1/gdrive/client-id";
-      clientSecretSecret = "us-1/gdrive/client-secret";
-      tokenSecret = "us-1/gdrive/token";
-    };
-
     b2Mirrors.hakula = {
       enable = true;
       bucket = "hakula";
       schedule = "*-*-* 04:30:00";
-      b2AccessKeyIdSecret = "us-1/b2-mirror/hakula-key-id";
-      b2SecretAccessKeySecret = "us-1/b2-mirror/hakula-app-key";
-      cryptPasswordSecret = "us-1/b2-mirror/hakula-crypt-password";
-      cryptSaltSecret = "us-1/b2-mirror/hakula-crypt-salt";
+      b2AccessKeyIdSecret = "backup/b2-mirror/hakula/access-key-id";
+      b2SecretAccessKeySecret = "backup/b2-mirror/hakula/secret-access-key";
+      cryptPasswordSecret = "backup/b2-mirror/hakula/crypt-password";
+      cryptSaltSecret = "backup/b2-mirror/hakula/crypt-salt";
     };
 
     mail = {
       enable = true;
       schedule = "*-*-* 06:00:00";
-      passwordSecret = "us-1/mail/restic-password";
+      passwordSecret = "backup/mail/restic-password";
       accounts = {
         gmail = {
           host = "imap.gmail.com";
           user = "hakula139@gmail.com";
-          passwordSecret = "us-1/mail/gmail-password";
+          passwordSecret = "backup/mail/gmail-password";
           patterns = [ "[Gmail]/All Mail" ];
         };
         hakula = {
           host = "imap.exmail.qq.com";
           user = "i@hakula.xyz";
-          passwordSecret = "us-1/mail/hakula-password";
+          passwordSecret = "backup/mail/hakula-password";
         };
         qq = {
           host = "imap.qq.com";
           user = "1517242376@qq.com";
-          passwordSecret = "us-1/mail/qq-password";
+          passwordSecret = "backup/mail/qq-password";
         };
       };
     };

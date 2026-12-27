@@ -73,10 +73,6 @@ let
     builtins.attrValues enabledTargets
   );
   needsGdrive = hasB2Mirrors || lib.any (t: t.usesRclone) (builtins.attrValues resolvedTargets);
-  hasAllGdriveSecrets =
-    cfg.gdrive.clientIdSecret != null
-    && cfg.gdrive.clientSecretSecret != null
-    && cfg.gdrive.tokenSecret != null;
 
   # Give rclone a writable per-unit copy for OAuth2 refresh without mutating the SOPS template.
   rcloneUnitConfig =
@@ -182,20 +178,20 @@ in
       };
 
       clientIdSecret = lib.mkOption {
-        type = with lib.types; nullOr str;
-        default = null;
+        type = lib.types.str;
+        default = "backup/gdrive/client-id";
         description = "SOPS catalog name for the Google Drive OAuth client ID";
       };
 
       clientSecretSecret = lib.mkOption {
-        type = with lib.types; nullOr str;
-        default = null;
+        type = lib.types.str;
+        default = "backup/gdrive/client-secret";
         description = "SOPS catalog name for the Google Drive OAuth client secret";
       };
 
       tokenSecret = lib.mkOption {
-        type = with lib.types; nullOr str;
-        default = null;
+        type = lib.types.str;
+        default = "backup/gdrive/token";
         description = "SOPS catalog name for the Google Drive OAuth token JSON";
       };
     };
@@ -247,10 +243,6 @@ in
       {
         assertion = !hasB2Targets || (cfg.b2Bucket != null && cfg.b2Bucket != "");
         message = "hakula.services.backup.b2Bucket must be set when B2 backup targets are enabled.";
-      }
-      {
-        assertion = !needsGdrive || hasAllGdriveSecrets;
-        message = "hakula.services.backup.gdrive requires clientIdSecret, clientSecretSecret, and tokenSecret when Google Drive targets or B2 mirrors are enabled.";
       }
     ];
 

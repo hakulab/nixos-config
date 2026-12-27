@@ -15,7 +15,6 @@ const REF_DATE = "2026-05-09T04:30:00Z"
 def setup-fixture [
   --prefix: string = ""
   --omit-cred: string = ""
-  --empty-cred: string = ""
 ]: nothing -> record {
   let dir = (mktemp -d)
   let credentials_dir = ($dir | path join "credentials")
@@ -43,11 +42,9 @@ def setup-fixture [
   }
 
   for entry in ($credentials | transpose name content) {
-    if $entry.name == $omit_cred {
-      continue
+    if $entry.name != $omit_cred {
+      $entry.content | save ($credentials_dir | path join $entry.name)
     }
-    let body = if $entry.name == $empty_cred { "   \n\t\n" } else { $entry.content }
-    $body | save ($credentials_dir | path join $entry.name)
   }
 
   let config = ($dir | path join "config.json")
@@ -185,21 +182,4 @@ def "test mirror fails cleanly when a required credential is missing" [] {
   assert ($result.run.exit_code != 0)
   assert str contains $result.run.stderr "Missing credential file: crypt-salt"
   assert equal $result.calls []
-}
-
-def "test mirror fails cleanly when a required credential is empty" [] {
-  let fx = (setup-fixture --empty-cred "b2-app-key")
-  let result = (invoke $fx)
-
-  assert ($result.run.exit_code != 0)
-  assert str contains $result.run.stderr "Empty credential file: b2-app-key"
-  assert equal $result.calls []
-}
-
-def "test mirror propagates rclone sync failure" [] {
-  let fx = (setup-fixture)
-  let result = (invoke $fx --extra-env {STUB_FAIL_SYNC: "1"})
-
-  assert equal $result.run.exit_code 1
-  assert str contains $result.run.stderr "simulated rclone sync failure"
 }

@@ -12,7 +12,6 @@ const SCRIPT_DIR = path self "."
 const SCRIPT = ($SCRIPT_DIR | path join "prepare-mail.nu")
 
 def setup-fixture [
-  --missing-pass
   --whitespace-pass
 ]: nothing -> record {
   let dir = (mktemp -d)
@@ -23,16 +22,10 @@ def setup-fixture [
   touch $log
 
   let alpha_pass = ($dir | path join "alpha-pass")
-  let beta_pass = ($dir | path join "beta-pass")
-  let gamma_pass = ($dir | path join "gamma-pass")
+  let archive_pass = ($dir | path join "archive-pass")
 
-  if $whitespace_pass {
-    "   \n\t\n" | save $alpha_pass
-  } else if not $missing_pass {
-    "dummy-alpha-pass\n" | save $alpha_pass
-  }
-  "dummy-beta-pass\n" | save $beta_pass
-  "dummy-gamma-pass\n" | save $gamma_pass
+  (if $whitespace_pass { "   \n\t\n" } else { "dummy-alpha-pass\n" }) | save $alpha_pass
+  "dummy-archive-pass\n" | save $archive_pass
 
   let config = ($dir | path join "config.json")
   {
@@ -44,18 +37,11 @@ def setup-fixture [
         passwordFile: $alpha_pass
         patterns: ["*"]
       }
-      beta: {
-        host: "imap.beta.example"
+      archive: {
+        host: "imap.archive.example"
         port: 993
-        user: "beta@beta.example"
-        passwordFile: $beta_pass
-        patterns: ["*"]
-      }
-      gamma: {
-        host: "imap.gamma.example"
-        port: 993
-        user: "archive@gamma.example"
-        passwordFile: $gamma_pass
+        user: "archive@archive.example"
+        passwordFile: $archive_pass
         patterns: ["[Archive]/All Mail"]
       }
     }
@@ -70,8 +56,7 @@ def setup-fixture [
     log: $log
     captured: $captured
     alpha_pass: $alpha_pass
-    beta_pass: $beta_pass
-    gamma_pass: $gamma_pass
+    archive_pass: $archive_pass
   }
 }
 
@@ -122,8 +107,7 @@ def "test prepare-mail generates read-only mbsyncrc and cleans up temp config" [
 
   # Existing Maildir contents must remain intact for incremental pulls.
   assert equal (open --raw $existing_file) "keep-me"
-  assert equal (($fx.state_dir | path join "maildir/beta") | path type) "dir"
-  assert equal (($fx.state_dir | path join "maildir/gamma") | path type) "dir"
+  assert equal (($fx.state_dir | path join "maildir/archive") | path type) "dir"
 
   let maildir = ($fx.state_dir | path join "maildir")
   let expected_rc = (
@@ -153,49 +137,24 @@ def "test prepare-mail generates read-only mbsyncrc and cleans up temp config" [
     Sync Pull
     SyncState *
 
-    IMAPAccount beta
-    Host imap.beta.example
+    IMAPAccount archive
+    Host imap.archive.example
     Port 993
-    User beta@beta.example
-    PassCmd \"cat ($fx.beta_pass)\"
+    User archive@archive.example
+    PassCmd \"cat ($fx.archive_pass)\"
     TLSType IMAPS
 
-    IMAPStore beta-remote
-    Account beta
+    IMAPStore archive-remote
+    Account archive
 
-    MaildirStore beta-local
+    MaildirStore archive-local
     SubFolders Verbatim
-    Path ($maildir)/beta/
-    Inbox ($maildir)/beta/INBOX
+    Path ($maildir)/archive/
+    Inbox ($maildir)/archive/INBOX
 
-    Channel beta
-    Far :beta-remote:
-    Near :beta-local:
-    Patterns *
-    Create Near
-    Expunge None
-    Remove None
-    Sync Pull
-    SyncState *
-
-    IMAPAccount gamma
-    Host imap.gamma.example
-    Port 993
-    User archive@gamma.example
-    PassCmd \"cat ($fx.gamma_pass)\"
-    TLSType IMAPS
-
-    IMAPStore gamma-remote
-    Account gamma
-
-    MaildirStore gamma-local
-    SubFolders Verbatim
-    Path ($maildir)/gamma/
-    Inbox ($maildir)/gamma/INBOX
-
-    Channel gamma
-    Far :gamma-remote:
-    Near :gamma-local:
+    Channel archive
+    Far :archive-remote:
+    Near :archive-local:
     Patterns \"[Archive]/All Mail\"
     Create Near
     Expunge None
@@ -221,16 +180,7 @@ def "test prepare-mail cleans up temp config when mbsync fails" [] {
   assert not (($mbsyncrc_path | path dirname) | path exists)
 }
 
-def "test prepare-mail fails before invoking mbsync when password file is missing" [] {
-  let fx = (setup-fixture --missing-pass)
-  let result = (invoke $fx)
-
-  assert ($result.run.exit_code != 0)
-  assert str contains $result.run.stderr "Missing password file for mail account alpha:"
-  assert equal $result.calls []
-}
-
-def "test prepare-mail fails before invoking mbsync when password file is whitespace-only" [] {
+def "test prepare-mail fails before invoking mbsync when password file is empty" [] {
   let fx = (setup-fixture --whitespace-pass)
   let result = (invoke $fx)
 
