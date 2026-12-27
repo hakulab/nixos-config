@@ -10,7 +10,6 @@
     ./nushell
     ./starship
     ./tmux
-    ./tools
     ./zoxide
     ./zsh
   ];
