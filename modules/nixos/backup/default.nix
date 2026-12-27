@@ -26,12 +26,12 @@ let
     inherit lib;
   };
   enabledTargets = lib.filterAttrs (_: t: t.enable) cfg.targets;
-  enabledMirrors = lib.filterAttrs (_: m: m.enable) cfg.b2Mirrors;
+  enabledTargetList = builtins.attrValues enabledTargets;
   heartbeatTargets = lib.filterAttrs (_: t: t.heartbeatUrlSecret != null) enabledTargets;
   customPasswordTargets = lib.filterAttrs (_: t: t.passwordSecret != null) enabledTargets;
   restoreTargets = lib.filterAttrs (_: t: t.restoreSnapshot != null) enabledTargets;
   verifyTargets = lib.filterAttrs (_: t: t.verifyCommand != null) enabledTargets;
-  allExtraGroups = lib.unique (lib.flatten (lib.mapAttrsToList (_: t: t.extraGroups) enabledTargets));
+  allExtraGroups = lib.unique (lib.flatten (map (t: t.extraGroups) enabledTargetList));
 
   repositoryFor = {
     b2 = name: "s3:https://${backblaze.s3Endpoint}/${cfg.b2Bucket}/${name}";
@@ -55,12 +55,11 @@ let
     }
   ) enabledTargets;
 
-  hasB2Targets = lib.any (t: t.backend == "b2") (builtins.attrValues enabledTargets);
-  hasB2Mirrors = enabledMirrors != { };
-  hasDefaultPasswordTargets = lib.any (t: t.passwordSecret == null) (
-    builtins.attrValues enabledTargets
-  );
-  needsGdrive = hasB2Mirrors || lib.any (t: t.usesRclone) (builtins.attrValues resolvedTargets);
+  needsB2 = lib.any (t: t.backend == "b2") enabledTargetList;
+  needsGdrive =
+    lib.any (t: t.backend == "gdrive") enabledTargetList
+    || lib.any (m: m.enable) (builtins.attrValues cfg.b2Mirrors);
+  needsDefaultPassword = lib.any (t: t.passwordSecret == null) enabledTargetList;
 
   # Above restic's 15-minute backend retry window, so only a stalled run hits it.
   resticTimeout = "1h";
@@ -181,7 +180,7 @@ in
   config = lib.mkIf cfg.enable {
     assertions = [
       {
-        assertion = !hasB2Targets || (cfg.b2Bucket != null && cfg.b2Bucket != "");
+        assertion = !needsB2 || (cfg.b2Bucket != null && cfg.b2Bucket != "");
         message = "hakula.services.backup.b2Bucket must be set when B2 backup targets are enabled.";
       }
     ];
@@ -201,7 +200,7 @@ in
     # Secrets
     # ----------------------------------------------------------------------------------------------
     sops.secrets =
-      lib.optionalAttrs hasB2Targets {
+      lib.optionalAttrs needsB2 {
         backup-b2-access-key-id = repoLib.secrets.mkSecret {
           name = cfg.b2AccessKeyIdSecret;
         };
@@ -210,7 +209,7 @@ in
           name = cfg.b2SecretAccessKeySecret;
         };
       }
-      // lib.optionalAttrs hasDefaultPasswordTargets {
+      // lib.optionalAttrs needsDefaultPassword {
         backup-restic-password = repoLib.secrets.mkSecret {
           name = cfg.resticPasswordSecret;
           owner = serviceName;
@@ -250,7 +249,7 @@ in
       ) heartbeatTargets;
 
     sops.templates =
-      lib.optionalAttrs hasB2Targets {
+      lib.optionalAttrs needsB2 {
         "backup-b2.env" = {
           owner = serviceName;
           group = serviceName;
