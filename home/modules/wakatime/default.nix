@@ -61,6 +61,10 @@ in
           api_url = https://wakapi.hakula.xyz/api
           api_key_vault_cmd = ${lib.getExe' pkgs.coreutils "cat"} ${secretPath "wakatime/api-key"}
           exclude_unknown_project = true
+          exclude =
+              ^/tmp/
+              ^/private/tmp/
+              ^/nix/store/
         '';
 
         # ------------------------------------------------------------------------------------------
