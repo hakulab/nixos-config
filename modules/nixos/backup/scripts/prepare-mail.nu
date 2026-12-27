@@ -37,10 +37,10 @@ def format-pattern [pattern: string]: nothing -> string {
 }
 
 # Render one account's mbsyncrc stanza for read-only IMAPS pull into Maildir.
-def render-account [name: string, acct: record, maildir_path: path]: nothing -> string {
+def render-account [name: string, account: record, maildir_path: path]: nothing -> string {
   let inbox_path = ($maildir_path | path join "INBOX")
   let patterns = (
-    $acct.patterns?
+    $account.patterns?
     | default ["*"]
     | each {|p| format-pattern $p }
     | str join " "
@@ -49,10 +49,10 @@ def render-account [name: string, acct: record, maildir_path: path]: nothing -> 
   (
     $"
     IMAPAccount ($name)
-    Host ($acct.host)
-    Port ($acct.port)
-    User ($acct.user)
-    PassCmd \"cat ($acct.passwordFile)\"
+    Host ($account.host)
+    Port ($account.port)
+    User ($account.user)
+    PassCmd \"cat ($account.passwordFile)\"
     TLSType IMAPS
 
     IMAPStore ($name)-remote
@@ -94,12 +94,12 @@ def main [
   let stanzas = (
     $account_names
     | each {|name|
-      let acct = ($cfg.accounts | get $name)
-      check-password-file $name $acct.passwordFile
+      let account = ($cfg.accounts | get $name)
+      check-password-file $name $account.passwordFile
 
-      let acct_dir = ($maildir_root | path join $name)
-      mkdir $acct_dir
-      render-account $name $acct $acct_dir
+      let account_dir = ($maildir_root | path join $name)
+      mkdir $account_dir
+      render-account $name $account $account_dir
     }
   )
 

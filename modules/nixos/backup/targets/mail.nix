@@ -99,10 +99,10 @@ in
     # Secrets
     # ----------------------------------------------------------------------------------------------
     sops.secrets = lib.mapAttrs' (
-      name: acct:
+      name: account:
       lib.nameValuePair "backup-mail-${name}-password" (
         repoLib.secrets.mkSecret {
-          name = acct.passwordSecret;
+          name = account.passwordSecret;
         }
       )
     ) mailCfg.accounts;
@@ -112,20 +112,10 @@ in
     # ----------------------------------------------------------------------------------------------
     hakula.services.backup.targets.mail = {
       enable = true;
-
-      inherit (mailCfg) schedule;
-
       backend = "gdrive";
-
-      inherit (mailCfg) passwordSecret;
-
       persistentStateDir = true;
-
-      paths = [
-        "${stateDir}/maildir"
-      ];
-
-      inherit (mailCfg) heartbeatUrlSecret;
+      paths = [ "${stateDir}/maildir" ];
+      inherit (mailCfg) schedule passwordSecret heartbeatUrlSecret;
 
       prepareCommand = repoLib.mkNuCommand {
         inherit pkgs;
@@ -136,8 +126,8 @@ in
           pkgs.isync
         ];
         config = {
-          accounts = lib.mapAttrs (name: acct: {
-            inherit (acct)
+          accounts = lib.mapAttrs (name: account: {
+            inherit (account)
               host
               port
               user
