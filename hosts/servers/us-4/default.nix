@@ -38,13 +38,11 @@
   hakula.services.backup = {
     enable = true;
     b2Bucket = "hakula-backup";
-    beszel.enable = true;
     cloudreve.enable = true;
     umami.enable = true;
     wakapi.enable = true;
   };
 
-  hakula.services.beszel.hub.enable = true;
   hakula.services.clashGenerator.enable = true;
 
   hakula.services.cloudreve = {
