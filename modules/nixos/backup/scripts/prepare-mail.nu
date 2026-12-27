@@ -54,7 +54,7 @@ def render-account [name: string, account: record, maildir_path: path]: nothing 
     User ($account.user)
     PassCmd \"cat ($account.passwordFile)\"
     TLSType IMAPS
-    PipelineDepth 50
+    PipelineDepth 1
 
     IMAPStore ($name)-remote
     Account ($name)

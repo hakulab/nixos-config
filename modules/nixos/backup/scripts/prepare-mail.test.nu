@@ -110,7 +110,7 @@ def "test prepare-mail generates read-only mbsyncrc and cleans up temp config" [
     User alpha@alpha.example
     PassCmd \"cat ($fx.alpha_pass)\"
     TLSType IMAPS
-    PipelineDepth 50
+    PipelineDepth 1
 
     IMAPStore alpha-remote
     Account alpha
@@ -136,7 +136,7 @@ def "test prepare-mail generates read-only mbsyncrc and cleans up temp config" [
     User archive@archive.example
     PassCmd \"cat ($fx.archive_pass)\"
     TLSType IMAPS
-    PipelineDepth 50
+    PipelineDepth 1
 
     IMAPStore archive-remote
     Account archive
