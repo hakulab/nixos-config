@@ -141,7 +141,7 @@ in
           "backup-restore-wakapi.service"
         ];
 
-        # Cap Go heap so full summary regeneration stays under earlyoom's memory/swap threshold on
+        # Cap Go heap so full summary regeneration stays under earlyoom's memory / swap threshold on
         # 2 GiB servers instead of thrashing into swap.
         environment.GOMEMLIMIT = "768MiB";
       }
