@@ -110,11 +110,10 @@ let
       "vaultwarden/push-installation-id"
       "vaultwarden/push-installation-key"
     ]
-    // hostBundle "us-4" [
-      "aria2/rpc-secret"
+    // hostBundle "us-3" [
+      "cloudflare/dns-api-token"
     ]
-    // bundle "us-4.yaml" [
-      "cloudreve/backup-heartbeat-url"
+    // bundle "us-3.yaml" [
       "niks3/api-token"
       "niks3/r2-access-key-id"
       "niks3/r2-secret-access-key"
@@ -123,6 +122,12 @@ let
       "niks3-private/r2-access-key-id"
       "niks3-private/r2-secret-access-key"
       "niks3-private/signing-key"
+    ]
+    // hostBundle "us-4" [
+      "aria2/rpc-secret"
+    ]
+    // bundle "us-4.yaml" [
+      "cloudreve/backup-heartbeat-url"
       "umami/app-secret"
       "umami/backup-heartbeat-url"
       "umami/db-password"
