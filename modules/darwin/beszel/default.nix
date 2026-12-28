@@ -17,6 +17,7 @@ let
   userName = config.hakula.user.name;
   userGroup = config.hakula.user.group;
 
+  hubUrl = "https://beszel.hakula.xyz";
   dataDir = "/var/lib/beszel-agent";
   logDir = "/var/log/beszel-agent";
   hubKeyPath = config.sops.secrets.beszel-hub-key.path;
@@ -35,17 +36,7 @@ in
   # ------------------------------------------------------------------------------------------------
   # Module options
   # ------------------------------------------------------------------------------------------------
-  options.hakula.services.beszel = {
-    agent = {
-      enable = lib.mkEnableOption "Beszel monitoring agent";
-
-      hubUrl = lib.mkOption {
-        type = lib.types.str;
-        default = "https://beszel.hakula.xyz";
-        description = "Beszel hub URL";
-      };
-    };
-  };
+  options.hakula.services.beszel.agent.enable = lib.mkEnableOption "Beszel monitoring agent";
 
   # ------------------------------------------------------------------------------------------------
   # Module config
@@ -111,7 +102,7 @@ in
           DATA_DIR = dataDir;
           DISABLE_SSH = "true";
           GPU_COLLECTOR = "macmon";
-          HUB_URL = cfg.hubUrl;
+          HUB_URL = hubUrl;
           KEY_FILE = hubKeyPath;
           TOKEN_FILE = agentTokenPath;
           SYSTEM_NAME = config.networking.hostName;

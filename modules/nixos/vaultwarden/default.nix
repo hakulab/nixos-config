@@ -27,12 +27,14 @@ in
     domain = lib.mkOption {
       type = lib.types.str;
       default = "vault.hakula.xyz";
+      readOnly = true;
       description = "Hostname for Vaultwarden";
     };
 
     port = lib.mkOption {
       type = lib.types.port;
       default = 8222;
+      readOnly = true;
       description = "Localhost port for Vaultwarden";
     };
   };

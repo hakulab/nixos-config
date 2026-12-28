@@ -13,6 +13,7 @@ let
   cfg = config.hakula.services.beszel;
 
   hubUrlLocal = "http://127.0.0.1:${toString cfg.hub.port}";
+  hubUrlRemote = "https://${cfg.hub.domain}";
 in
 {
   imports = [
@@ -29,25 +30,19 @@ in
       domain = lib.mkOption {
         type = lib.types.str;
         default = "beszel.hakula.xyz";
+        readOnly = true;
         description = "Hostname for the Beszel hub";
       };
 
       port = lib.mkOption {
         type = lib.types.port;
         default = 8090;
+        readOnly = true;
         description = "Localhost port for the Beszel hub";
       };
     };
 
-    agent = {
-      enable = lib.mkEnableOption "Beszel monitoring agent";
-
-      hubUrl = lib.mkOption {
-        type = lib.types.str;
-        default = "https://beszel.hakula.xyz";
-        description = "Beszel hub URL for remote agents";
-      };
-    };
+    agent.enable = lib.mkEnableOption "Beszel monitoring agent";
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -153,7 +148,7 @@ in
             SKIP_GPU = true;
             SKIP_SYSTEMD = false;
             SKIP_SYSTEMD_LOGS = false;
-            HUB_URL = if cfg.hub.enable then hubUrlLocal else cfg.agent.hubUrl;
+            HUB_URL = if cfg.hub.enable then hubUrlLocal else hubUrlRemote;
             KEY_FILE = "%d/key";
             TOKEN_FILE = "%d/token";
             SYSTEM_NAME = config.networking.hostName;

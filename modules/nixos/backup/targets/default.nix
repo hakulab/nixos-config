@@ -14,6 +14,7 @@
 let
   cfg = config.hakula.services.backup;
   serviceName = "backup";
+  verifySchedule = "Sun *-*-* 06:00:00";
 
   # ------------------------------------------------------------------------------------------------
   # Paths and unit names
@@ -124,12 +125,6 @@ in
       type = lib.types.str;
       default = "*-*-* 04:00:00";
       description = "Default schedule for backups";
-    };
-
-    verifySchedule = lib.mkOption {
-      type = lib.types.str;
-      default = "Sun *-*-* 06:00:00";
-      description = "Default schedule for backup verification";
     };
 
     retention = {
@@ -409,7 +404,7 @@ in
         description = "Schedule backup verification for ${name}";
         wantedBy = [ "timers.target" ];
         timerConfig = {
-          OnCalendar = cfg.verifySchedule;
+          OnCalendar = verifySchedule;
           Persistent = true;
           RandomizedDelaySec = "15m";
         };
