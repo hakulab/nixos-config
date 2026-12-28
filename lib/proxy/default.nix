@@ -55,44 +55,14 @@ let
       export NO_PROXY=${noProxy}
       export no_proxy=${noProxy}
     '';
-
-  mkProxyWrapArgs =
-    proxyCfg:
-    lib.optionals proxyCfg.enable [
-      "--run"
-      (mkProxyScript proxyCfg)
-    ];
 in
 {
   inherit
     defaultUrl
     mkProxyScript
-    mkProxyWrapArgs
     proxyVars
     renderNoProxy
     ;
 
   rules = import ./rules.nix { inherit lib telemetry; };
-
-  mkProxyOptions = name: {
-    enable = lib.mkEnableOption "HTTP proxy for ${name}";
-
-    url = lib.mkOption {
-      type = lib.types.str;
-      default = defaultUrl;
-      description = "HTTP proxy URL for ${name}. Ignored when secretUrlFile is set.";
-    };
-
-    secretUrlFile = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = null;
-      description = "Path to a file containing the proxy URL (for secret-based proxy configuration). Overrides url when set.";
-    };
-
-    noProxy = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      default = [ ];
-      description = "Extra domains to bypass the proxy, merged with localhost, 127.0.0.1 and 10.0.0.0/8";
-    };
-  };
 }
