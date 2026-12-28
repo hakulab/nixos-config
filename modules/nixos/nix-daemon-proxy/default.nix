@@ -16,7 +16,7 @@ let
   noProxy = repoLib.proxy.renderNoProxy cfg;
 
   proxyCfg = {
-    inherit (cfg) enable url noProxy;
+    inherit (cfg) url noProxy;
     secretUrlFile = if hasSecret then config.sops.secrets.nix-daemon-proxy-url.path else null;
   };
 
@@ -26,7 +26,10 @@ let
       repoLib.wrapPackage {
         inherit pkgs;
         pkg = pkgs.nix;
-        wrapArgs = repoLib.proxy.mkProxyWrapArgs proxyCfg;
+        wrapArgs = [
+          "--run"
+          (repoLib.proxy.mkProxyScript proxyCfg)
+        ];
       }
     }/bin/nix $out/bin/nix
   '';
@@ -35,15 +38,27 @@ in
   # ------------------------------------------------------------------------------------------------
   # Module options
   # ------------------------------------------------------------------------------------------------
-  options.hakula.nix-daemon.proxy =
-    removeAttrs (repoLib.proxy.mkProxyOptions "the Nix daemon") [ "secretUrlFile" ]
-    // {
-      secretName = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        default = null;
-        description = "SOPS catalog name for the proxy URL. Overrides url when set.";
-      };
+  options.hakula.nix-daemon.proxy = {
+    enable = lib.mkEnableOption "HTTP proxy for the Nix daemon";
+
+    url = lib.mkOption {
+      type = lib.types.str;
+      default = repoLib.proxy.defaultUrl;
+      description = "HTTP proxy URL for the Nix daemon. Ignored when secretName is set.";
     };
+
+    secretName = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "SOPS catalog name for the proxy URL. Overrides url when set.";
+    };
+
+    noProxy = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = "Extra bypass domains merged with localhost, 127.0.0.1, and 10.0.0.0/8";
+    };
+  };
 
   # ------------------------------------------------------------------------------------------------
   # Module config

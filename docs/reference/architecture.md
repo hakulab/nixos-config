@@ -62,7 +62,7 @@ A flake-based NixOS / nix-darwin configuration. Every host registers through one
 │   ├── mihomo/                     # Shared mihomo settings, update / start / port-check commands
 │   ├── nginx/                      # Shared Nginx virtual host builder, presets, and Cloudflare CA
 │   ├── nu-command/                 # Nushell command adapter over devkit
-│   ├── proxy/                      # Proxy options, wrappers, environment scripts, and rule definitions
+│   ├── proxy/                      # Proxy environment scripts and rule definitions
 │   ├── tmux/                       # Shared tmux launcher for editors
 │   └── wsl/                        # Windows interop helpers (windows-interop.nu)
 ├── modules/
