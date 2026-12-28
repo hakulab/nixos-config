@@ -55,7 +55,7 @@ in
           + repoLib.nginx.noCache;
         };
 
-        "~ ^/[0-9a-f-]+-[a-z0-9-]+\\.stoverride$" = {
+        "~ ^/[0-9a-f-]+-[0-9a-z-]+\\.stoverride$" = {
           root = "/var/lib/clash-generator";
           extraConfig = ''
             default_type "text/yaml; charset=utf-8";
