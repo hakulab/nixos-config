@@ -69,7 +69,6 @@ in
       urlFile,
       servicePrefix ? prefix,
       user ? null,
-      failureOnly ? false,
     }:
     let
       succeeded = "${servicePrefix}-succeeded";
@@ -81,7 +80,7 @@ in
           isFailed = result == "failed";
         in
         {
-          description = "Report that ${label} ${result} to Better Stack heartbeat";
+          description = "Report that ${label} ${result} to heartbeat endpoint";
           serviceConfig =
             systemd.hardening
             // {
@@ -117,16 +116,12 @@ in
     in
     {
       services = {
-        ${failed} = mkService "failed";
-      }
-      // lib.optionalAttrs (!failureOnly) {
         ${succeeded} = mkService "succeeded";
+        ${failed} = mkService "failed";
       };
       unitConfig = {
-        OnFailure = [ "${failed}.service" ];
-      }
-      // lib.optionalAttrs (!failureOnly) {
         OnSuccess = [ "${succeeded}.service" ];
+        OnFailure = [ "${failed}.service" ];
       };
     };
 }

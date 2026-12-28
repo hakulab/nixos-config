@@ -8,7 +8,7 @@ A flake-based NixOS / nix-darwin configuration. Every host registers through one
 | ------------------------------------ | ---------------- | ------------------------------------- | -------------------------------------------------------------- |
 | `nixosConfigurations.tw-1`           | `x86_64-linux`   | NixOS server, GCP                     | Asia-Pacific exit node and PostgreSQL                          |
 | `nixosConfigurations.us-1`           | `x86_64-linux`   | NixOS server, CloudCone SC2           | Self-hosted media and proxy                                    |
-| `nixosConfigurations.us-2`           | `x86_64-linux`   | NixOS server, GCP                     | Password manager and monitoring hub                            |
+| `nixosConfigurations.us-2`           | `x86_64-linux`   | NixOS server, GCP                     | Password manager, monitoring hub, and heartbeat monitor        |
 | `nixosConfigurations.us-3`           | `x86_64-linux`   | NixOS server, GCP                     | Remote dev host, Nix builder, container host, and binary cache |
 | `nixosConfigurations.us-4`           | `x86_64-linux`   | NixOS server, DMIT                    | Proxy and self-hosted services                                 |
 | `nixosConfigurations.wsl`            | `x86_64-linux`   | NixOS-WSL workstation                 | Work development environment                                   |

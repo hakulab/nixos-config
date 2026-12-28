@@ -89,8 +89,6 @@ in
         redisGroup
       ];
 
-      heartbeatUrlSecret = "cloudreve/backup-heartbeat-url";
-
       prepareCommand = repoLib.mkNuCommand {
         inherit pkgs;
         name = "backup-prepare-cloudreve";

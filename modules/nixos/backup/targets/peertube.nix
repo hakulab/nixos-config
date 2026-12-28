@@ -125,8 +125,6 @@ in
         redisGroup
       ];
 
-      heartbeatUrlSecret = "peertube/backup-heartbeat-url";
-
       prepareCommand = repoLib.mkNuCommand {
         inherit pkgs;
         name = "backup-prepare-peertube";

@@ -107,6 +107,38 @@ def run-restic [cfg: record]: nothing -> record {
   }
 }
 
+def send-heartbeat [heartbeat: record, --failed, --body: string]: nothing -> nothing {
+  let proxy_env = if ($heartbeat.proxy? | default "" | is-not-empty) {
+    {
+      ALL_PROXY: $heartbeat.proxy
+      all_proxy: $heartbeat.proxy
+      HTTPS_PROXY: $heartbeat.proxy
+      https_proxy: $heartbeat.proxy
+    }
+  } else {
+    {}
+  }
+
+  with-env $proxy_env {
+    if $failed {
+      let hb = (
+        ($body | default "")
+        | ^$heartbeat.command
+          --url-file $heartbeat.urlFile
+          --failed
+          --stdin
+        | complete
+      )
+      if $hb.exit_code != 0 {
+        let detail = ($hb.stderr | str trim)
+        print --stderr $"Warning: failure heartbeat exited ($hb.exit_code): ($detail)"
+      }
+    } else {
+      ^$heartbeat.command --url-file $heartbeat.urlFile
+    }
+  }
+}
+
 # Run a Restic backup target and report status to an optional heartbeat endpoint.
 def main [
   --config: path # Path to the JSON backup configuration file
@@ -146,24 +178,13 @@ def main [
         $"Backup target '($cfg.name)' failed: ($outcome.err.msg)\n($tail)\n"
       }
 
-      let hb = (
-        $body
-        | ^$cfg.heartbeat.command
-          --url-file $cfg.heartbeat.urlFile
-          --failed
-          --stdin
-        | complete
-      )
-      if $hb.exit_code != 0 {
-        let detail = ($hb.stderr | str trim)
-        print --stderr $"Warning: failure heartbeat exited ($hb.exit_code): ($detail)"
-      }
+      send-heartbeat $cfg.heartbeat --failed --body $body
     }
 
     error make $outcome.err
   }
 
   if $cfg.heartbeat != null {
-    ^$cfg.heartbeat.command --url-file $cfg.heartbeat.urlFile
+    send-heartbeat $cfg.heartbeat
   }
 }

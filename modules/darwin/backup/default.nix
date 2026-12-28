@@ -57,6 +57,9 @@ let
               command = lib.getExe heartbeatCmd;
               urlFile = targetCfg.heartbeatUrlFile;
             }
+            // lib.optionalAttrs (targetCfg.heartbeatProxy != null) {
+              proxy = targetCfg.heartbeatProxy;
+            }
           else
             null;
       };
@@ -90,7 +93,17 @@ let
       heartbeatUrlFile = lib.mkOption {
         type = lib.types.nullOr lib.types.path;
         default = null;
-        description = "Optional path to a Better Stack heartbeat URL file";
+        description = "Optional path to a heartbeat URL file";
+      };
+
+      heartbeatProxy = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default =
+          if config.hakula.services.tailscale.enable then
+            "socks5h://127.0.0.1:${toString config.hakula.services.tailscale.socksPort}"
+          else
+            null;
+        description = "Optional proxy URL for heartbeat requests";
       };
 
       extraBackupArgs = lib.mkOption {

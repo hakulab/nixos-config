@@ -30,7 +30,7 @@
     in
     {
       services.${name} = {
-        description = "Report ${label} liveness to Better Stack heartbeat";
+        description = "Report ${label} liveness to heartbeat endpoint";
 
         after = [ "network-online.target" ] ++ afterUnits;
         wants = [ "network-online.target" ];

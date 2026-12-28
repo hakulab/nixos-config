@@ -13,6 +13,7 @@
 
 let
   cfg = config.hakula.services.backup;
+  healthchecksDomain = config.hakula.services.healthchecks.domain;
   serviceName = "backup";
   verifySchedule = "Sun *-*-* 06:00:00";
 
@@ -36,9 +37,10 @@ let
   };
   enabledTargets = lib.filterAttrs (_: t: t.enable) cfg.targets;
   enabledTargetList = builtins.attrValues enabledTargets;
-  heartbeatTargets = lib.filterAttrs (_: t: t.heartbeatUrlSecret != null) enabledTargets;
+  heartbeatTargets = lib.filterAttrs (_: t: t.heartbeatSlug != null) enabledTargets;
   restoreTargets = lib.filterAttrs (_: t: t.restoreSnapshot != null) enabledTargets;
   verifyTargets = lib.filterAttrs (_: t: t.verifyCommand != null) enabledTargets;
+  verifiedHeartbeatTargets = builtins.intersectAttrs verifyTargets heartbeatTargets;
   allExtraGroups = lib.unique (lib.flatten (map (t: t.extraGroups) enabledTargetList));
 
   # ------------------------------------------------------------------------------------------------
@@ -62,38 +64,31 @@ let
   # ------------------------------------------------------------------------------------------------
   # Heartbeats
   # ------------------------------------------------------------------------------------------------
-  heartbeatFor =
-    name: options:
-    repoLib.backup.mkHeartbeatServices (
-      {
-        inherit pkgs;
-        prefix = "backup-heartbeat-${name}";
-        urlFile = config.sops.secrets."backup-heartbeat-${name}".path;
-      }
-      // options
-    );
-
   heartbeats = lib.mapAttrs (
     name: _:
-    heartbeatFor name {
+    repoLib.backup.mkHeartbeatServices {
+      inherit pkgs;
+      prefix = "backup-heartbeat-${name}";
       label = "backup for ${name}";
+      urlFile = config.sops.templates."backup-heartbeat-url-${name}".path;
     }
   ) heartbeatTargets;
 
-  # Systemd omits MONITOR_INVOCATION_ID when units share a failure handler.
   verifyHeartbeats = lib.mapAttrs (
     name: _:
-    heartbeatFor name {
+    repoLib.backup.mkHeartbeatServices {
+      inherit pkgs;
+      prefix = "backup-verify-heartbeat-${name}";
       label = "backup verification for ${name}";
-      servicePrefix = "backup-verify-heartbeat-${name}";
-      failureOnly = true;
+      urlFile = config.sops.templates."backup-verify-heartbeat-url-${name}".path;
     }
-  ) (builtins.intersectAttrs verifyTargets heartbeatTargets);
+  ) verifiedHeartbeatTargets;
 in
 {
   imports = [
     ./beszel.nix
     ./cloudreve.nix
+    ./healthchecks.nix
     ./mail.nix
     ./peertube.nix
     ./umami.nix
@@ -153,25 +148,30 @@ in
     # ----------------------------------------------------------------------------------------------
     # Secrets
     # ----------------------------------------------------------------------------------------------
-    sops.secrets =
+    sops.secrets = lib.mapAttrs' (
+      name: targetCfg:
+      lib.nameValuePair "backup-restic-password-${name}" (
+        repoLib.secrets.mkSecret {
+          name = targetCfg.passwordSecret;
+          owner = serviceName;
+          group = serviceName;
+        }
+      )
+    ) enabledTargets;
+
+    sops.templates =
       lib.mapAttrs' (
         name: targetCfg:
-        lib.nameValuePair "backup-restic-password-${name}" (
-          repoLib.secrets.mkSecret {
-            name = targetCfg.passwordSecret;
-            owner = serviceName;
-            group = serviceName;
-          }
-        )
-      ) enabledTargets
+        lib.nameValuePair "backup-heartbeat-url-${name}" {
+          content = "https://${healthchecksDomain}/ping/${config.sops.placeholder.healthchecks-ping-key}/${targetCfg.heartbeatSlug}";
+        }
+      ) heartbeatTargets
       // lib.mapAttrs' (
-        name: targetCfg:
-        lib.nameValuePair "backup-heartbeat-${name}" (
-          repoLib.secrets.mkSecret {
-            name = targetCfg.heartbeatUrlSecret;
-          }
-        )
-      ) heartbeatTargets;
+        name: _:
+        lib.nameValuePair "backup-verify-heartbeat-url-${name}" {
+          content = "https://${healthchecksDomain}/ping/${config.sops.placeholder.healthchecks-ping-key}/backup-verify-${name}";
+        }
+      ) verifiedHeartbeatTargets;
 
     # ----------------------------------------------------------------------------------------------
     # Filesystem layout (for each target)

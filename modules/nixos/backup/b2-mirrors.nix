@@ -12,30 +12,34 @@
 
 let
   cfg = config.hakula.services.backup;
+  healthchecksDomain = config.hakula.services.healthchecks.domain;
   serviceName = "backup";
   mirrorSchedule = "*-*-* 04:30:00";
 
   enabledMirrors = lib.filterAttrs (_: m: m.enable) cfg.b2Mirrors;
-  heartbeatMirrors = lib.filterAttrs (_: m: m.heartbeatUrlSecret != null) enabledMirrors;
+  heartbeatMirrors = lib.filterAttrs (_: m: m.heartbeatSlug != null) enabledMirrors;
 
   mirrorServiceFor = name: "backup-b2-mirror-${name}";
 
-  mirrorModule = lib.types.submodule {
-    options = {
-      enable = lib.mkEnableOption "B2 to Google Drive encrypted mirror";
+  mirrorModule = lib.types.submodule (
+    { name, ... }:
+    {
+      options = {
+        enable = lib.mkEnableOption "B2 to Google Drive encrypted mirror";
 
-      bucket = lib.mkOption {
-        type = lib.types.str;
-        description = "Source Backblaze B2 bucket name";
-      };
+        bucket = lib.mkOption {
+          type = lib.types.str;
+          description = "Source Backblaze B2 bucket name";
+        };
 
-      heartbeatUrlSecret = lib.mkOption {
-        type = with lib.types; nullOr str;
-        default = null;
-        description = "SOPS catalog name for a Better Stack heartbeat URL";
+        heartbeatSlug = lib.mkOption {
+          type = with lib.types; nullOr str;
+          default = "b2-mirror-${name}";
+          description = "Healthchecks check slug for mirror heartbeats";
+        };
       };
-    };
-  };
+    }
+  );
 
   heartbeats = lib.mapAttrs (
     name: _:
@@ -43,7 +47,7 @@ let
       inherit pkgs;
       prefix = "backup-b2-mirror-heartbeat-${name}";
       label = "B2 mirror for ${name}";
-      urlFile = config.sops.secrets."backup-b2-mirror-heartbeat-${name}".path;
+      urlFile = config.sops.templates."backup-b2-mirror-heartbeat-url-${name}".path;
     }
   ) heartbeatMirrors;
 in
@@ -64,32 +68,30 @@ in
     # ----------------------------------------------------------------------------------------------
     # Secrets
     # ----------------------------------------------------------------------------------------------
-    sops.secrets =
-      lib.concatMapAttrs (name: _: {
-        "backup-b2-mirror-${name}-key-id" = repoLib.secrets.mkSecret {
-          name = "backup/b2-mirror/${name}/b2-access-key-id";
-        };
+    sops.secrets = lib.concatMapAttrs (name: _: {
+      "backup-b2-mirror-${name}-key-id" = repoLib.secrets.mkSecret {
+        name = "backup/b2-mirror/${name}/b2-access-key-id";
+      };
 
-        "backup-b2-mirror-${name}-app-key" = repoLib.secrets.mkSecret {
-          name = "backup/b2-mirror/${name}/b2-secret-access-key";
-        };
+      "backup-b2-mirror-${name}-app-key" = repoLib.secrets.mkSecret {
+        name = "backup/b2-mirror/${name}/b2-secret-access-key";
+      };
 
-        "backup-b2-mirror-${name}-crypt-password" = repoLib.secrets.mkSecret {
-          name = "backup/b2-mirror/${name}/crypt-password";
-        };
+      "backup-b2-mirror-${name}-crypt-password" = repoLib.secrets.mkSecret {
+        name = "backup/b2-mirror/${name}/crypt-password";
+      };
 
-        "backup-b2-mirror-${name}-crypt-salt" = repoLib.secrets.mkSecret {
-          name = "backup/b2-mirror/${name}/crypt-salt";
-        };
-      }) enabledMirrors
-      // lib.mapAttrs' (
-        name: mirrorCfg:
-        lib.nameValuePair "backup-b2-mirror-heartbeat-${name}" (
-          repoLib.secrets.mkSecret {
-            name = mirrorCfg.heartbeatUrlSecret;
-          }
-        )
-      ) heartbeatMirrors;
+      "backup-b2-mirror-${name}-crypt-salt" = repoLib.secrets.mkSecret {
+        name = "backup/b2-mirror/${name}/crypt-salt";
+      };
+    }) enabledMirrors;
+
+    sops.templates = lib.mapAttrs' (
+      name: mirrorCfg:
+      lib.nameValuePair "backup-b2-mirror-heartbeat-url-${name}" {
+        content = "https://${healthchecksDomain}/ping/${config.sops.placeholder.healthchecks-ping-key}/${mirrorCfg.heartbeatSlug}";
+      }
+    ) heartbeatMirrors;
 
     # ----------------------------------------------------------------------------------------------
     # Systemd services

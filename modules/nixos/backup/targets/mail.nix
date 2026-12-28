@@ -50,12 +50,6 @@ in
       description = "Schedule for mail backup";
     };
 
-    heartbeatUrlSecret = lib.mkOption {
-      type = with lib.types; nullOr str;
-      default = null;
-      description = "SOPS catalog name for a Better Stack heartbeat URL";
-    };
-
     accounts = lib.mkOption {
       type = lib.types.attrsOf accountModule;
       default = { };
@@ -95,7 +89,7 @@ in
       passwordSecret = "backup/mail/restic-password";
       persistentStateDir = true;
       paths = [ "${stateDir}/maildir" ];
-      inherit (mailCfg) schedule heartbeatUrlSecret;
+      inherit (mailCfg) schedule;
 
       prepareCommand = repoLib.mkNuCommand {
         inherit pkgs;

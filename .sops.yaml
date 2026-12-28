@@ -64,6 +64,14 @@ creation_rules:
           - *devvm
           - *operator
 
+  - path_regex: ^secrets/healthchecks\.yaml$
+    key_groups:
+      - age:
+          - *operator
+          - *us_1
+          - *us_2
+          - *us_4
+
   - path_regex: ^secrets/macbook\.yaml$
     key_groups:
       - age:
