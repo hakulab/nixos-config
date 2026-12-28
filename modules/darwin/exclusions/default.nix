@@ -37,6 +37,7 @@ let
   spotlightOnlyDirs = [
     ".claude"
     ".codex"
+    ".cursor"
     ".gemini"
     ".grok"
     ".local/share"
