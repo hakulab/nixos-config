@@ -4,7 +4,6 @@
 
 {
   config,
-  pkgs,
   lib,
   repoLib,
   ...
@@ -13,15 +12,6 @@
 let
   cfg = config.hakula.services.vaultwarden;
   hasRestore = config.hakula.services.backup.vaultwarden.restoreSnapshot or null != null;
-
-  heartbeat = repoLib.heartbeat.mkHttpHeartbeat {
-    inherit pkgs;
-    name = "vaultwarden-heartbeat";
-    label = "Vaultwarden";
-    healthUrl = "http://127.0.0.1:${toString cfg.port}/alive";
-    urlFile = config.sops.secrets.vaultwarden-heartbeat-url.path;
-    afterUnits = [ "vaultwarden.service" ];
-  };
 in
 {
   imports = [
@@ -61,10 +51,6 @@ in
     # ----------------------------------------------------------------------------------------------
     # Secrets
     # ----------------------------------------------------------------------------------------------
-    sops.secrets.vaultwarden-heartbeat-url = repoLib.secrets.mkSecret {
-      name = "vaultwarden/heartbeat-url";
-    };
-
     sops.secrets.vaultwarden-push-installation-id = repoLib.secrets.mkSecret {
       name = "vaultwarden/push-installation-id";
     };
@@ -106,22 +92,15 @@ in
     };
 
     # ----------------------------------------------------------------------------------------------
-    # Systemd services
+    # Systemd service
     # ----------------------------------------------------------------------------------------------
-    systemd.services = heartbeat.services // {
-      vaultwarden = lib.mkMerge [
-        repoLib.systemd.restartUnit
+    systemd.services.vaultwarden = lib.mkMerge [
+      repoLib.systemd.restartUnit
 
-        (lib.optionalAttrs hasRestore {
-          after = [ "backup-restore-vaultwarden.service" ];
-          wants = [ "backup-restore-vaultwarden.service" ];
-        })
-      ];
-    };
-
-    # ----------------------------------------------------------------------------------------------
-    # Systemd timer
-    # ----------------------------------------------------------------------------------------------
-    systemd.timers = heartbeat.timers;
+      (lib.optionalAttrs hasRestore {
+        after = [ "backup-restore-vaultwarden.service" ];
+        wants = [ "backup-restore-vaultwarden.service" ];
+      })
+    ];
   };
 }

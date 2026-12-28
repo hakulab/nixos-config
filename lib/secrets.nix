@@ -118,7 +118,6 @@ let
     // bundle "us-2.yaml" [
       "beszel/heartbeat-url"
       "vaultwarden/backup-heartbeat-url"
-      "vaultwarden/heartbeat-url"
       "vaultwarden/push-installation-id"
       "vaultwarden/push-installation-key"
     ]
