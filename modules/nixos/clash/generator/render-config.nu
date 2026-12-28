@@ -100,24 +100,24 @@ def render-subscription [config: record, user: record]: nothing -> record {
   }
 }
 
-# Remove .yaml subscription files in output_dir that do not belong to any current user.
-def prune-stale [output_dir: path, users: list<record>]: nothing -> nothing {
-  let current = ($users | each {|user| $"($user.uuid).yaml" })
+# Remove generated subscription and override files in output_dir that are no longer current.
+def prune-stale [output_dir: path, current: list<string>]: nothing -> nothing {
   ls $output_dir
   | where type == "file"
   | get name
   | where {|file|
     let base = ($file | path basename)
-    ($base | str ends-with ".yaml") and ($base not-in $current)
+    let managed = ($base | str ends-with ".yaml") or ($base | str ends-with ".stoverride")
+    $managed and ($base not-in $current)
   }
   | each {|file|
     rm $file
-    print $"Removed stale Clash subscription ($file | path basename)"
+    print $"Removed stale Clash file ($file | path basename)"
   }
   | ignore
 }
 
-# Render per-user Clash subscription YAML files and prune stale outputs.
+# Render per-user Clash subscription YAML and override files and prune stale outputs.
 def main [
   --config: path # Wrapper-supplied JSON with level templates, rules, users file, and output dir
 ] {
@@ -127,11 +127,22 @@ def main [
     exit 1
   }
 
+  mut expected: list<string> = []
   for user in $users {
-    let output_path = ($config.outputDir | path join $"($user.uuid).yaml")
+    let sub_name = $"($user.uuid).yaml"
+    let output_path = ($config.outputDir | path join $sub_name)
     save-atomic (render-subscription $config $user | to yaml) $output_path --mode "0640"
+    $expected = ($expected | append $sub_name)
+
+    let overrides = ($config.levels | get $user.level | get -o overrides | default {})
+    for entry in ($overrides | transpose name content) {
+      let override_name = $"($user.uuid)-($entry.name).stoverride"
+      let override_path = ($config.outputDir | path join $override_name)
+      save-atomic ($entry.content | to yaml) $override_path --mode "0640"
+      $expected = ($expected | append $override_name)
+    }
   }
 
-  prune-stale $config.outputDir $users
+  prune-stale $config.outputDir $expected
   print $"Generated Clash subscriptions for ($users | length) users"
 }

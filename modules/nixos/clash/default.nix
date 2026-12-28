@@ -8,6 +8,7 @@
   lib,
   repoLib,
   servers,
+  tailscale,
   ...
 }:
 
@@ -38,6 +39,7 @@ in
           lib
           repoLib
           servers
+          tailscale
           ;
       };
     in

@@ -8,6 +8,7 @@
   lib,
   repoLib,
   servers,
+  tailscale,
 }:
 
 let
@@ -109,6 +110,22 @@ let
       }
     ];
 
+  tailscaleOverride = {
+    name = "Tailscale Rules";
+    desc = "Tailscale internal domains and Fake-IP bypass for Hakula Tailnet";
+    rules = map (domain: "DOMAIN,${domain},Tailnet") tailscale.domains ++ [
+      "DOMAIN-SUFFIX,ts.net,Tailnet"
+      "IP-CIDR,${tailscale.ipv4Cidr},Tailnet,no-resolve"
+    ];
+    dns = {
+      fake-ip-filter = tailscale.domains ++ [
+        "derp.hakula.xyz"
+        "+.tailscale.com"
+        "+.ts.net"
+      ];
+    };
+  };
+
   mkLevelConfig =
     level:
     let
@@ -125,6 +142,11 @@ let
           proxies = map (proxy: proxy.name) levelProxies;
         }
       ];
+    }
+    // lib.optionalAttrs (level == "admin") {
+      overrides = {
+        tailscale = tailscaleOverride;
+      };
     };
 
   # ------------------------------------------------------------------------------------------------

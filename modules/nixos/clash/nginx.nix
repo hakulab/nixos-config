@@ -46,8 +46,8 @@ in
       '';
 
       locations = hostedRuleLocations // {
-        "/" = {
-          alias = "/var/lib/clash-generator/";
+        "~ ^/[0-9a-f-]+\\.yaml$" = {
+          root = "/var/lib/clash-generator";
           extraConfig = ''
             default_type application/x-yaml;
             add_header Content-Disposition 'attachment; filename="clash.yaml"';
@@ -55,7 +55,15 @@ in
           + repoLib.nginx.noCache;
         };
 
-        "= /" = {
+        "~ ^/[0-9a-f-]+-tailscale\\.stoverride$" = {
+          root = "/var/lib/clash-generator";
+          extraConfig = ''
+            default_type "text/yaml; charset=utf-8";
+          ''
+          + repoLib.nginx.noCache;
+        };
+
+        "/" = {
           return = "404";
         };
       };
