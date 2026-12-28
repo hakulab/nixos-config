@@ -261,7 +261,6 @@ pmset
 pname
 poppler
 posseg
-ppid
 precmd
 prek
 proxify
@@ -327,7 +326,6 @@ specialfs
 sslargs
 statix
 stdenv
-subcmd
 subme
 substituters
 sudoe
