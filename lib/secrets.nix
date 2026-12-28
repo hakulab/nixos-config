@@ -73,6 +73,9 @@ let
       "beszel/agent-token"
       "beszel/hub-key"
     ]
+    // bundle "healthchecks.yaml" [
+      "healthchecks/ping-key"
+    ]
     # ----------------------------------------------------------------------------------------------
     # Server secrets
     # ----------------------------------------------------------------------------------------------
@@ -95,7 +98,6 @@ let
       "backup/b2-mirror/hakula/b2-secret-access-key"
       "backup/b2-mirror/hakula/crypt-password"
       "backup/b2-mirror/hakula/crypt-salt"
-      "backup/b2-mirror/hakula/heartbeat-url"
       "backup/gdrive/client-id"
       "backup/gdrive/client-secret"
       "backup/gdrive/token"
@@ -103,10 +105,8 @@ let
       "backup/mail/hakula-password"
       "backup/mail/qq-password"
       "backup/mail/restic-password"
-      "backup/mail/heartbeat-url"
       "peertube/b2-access-key-id"
       "peertube/b2-secret-access-key"
-      "peertube/backup-heartbeat-url"
       "peertube/secret"
     ]
     // hostBundle "us-2" [
@@ -117,7 +117,8 @@ let
     ]
     // bundle "us-2.yaml" [
       "beszel/heartbeat-url"
-      "vaultwarden/backup-heartbeat-url"
+      "healthchecks/heartbeat-url"
+      "healthchecks/secret-key"
       "vaultwarden/push-installation-id"
       "vaultwarden/push-installation-key"
     ]
@@ -138,7 +139,6 @@ let
       "aria2/rpc-secret"
     ]
     // bundle "us-4.yaml" [
-      "cloudreve/backup-heartbeat-url"
       "umami/app-secret"
       "umami/db-password"
       "wakapi/cookie-key"

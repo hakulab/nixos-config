@@ -13,6 +13,7 @@
     ./cloudreve
     ./earlyoom
     ./fhs-compat
+    ./healthchecks
     ./mihomo
     ./network
     ./nginx

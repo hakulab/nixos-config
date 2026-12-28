@@ -4,7 +4,7 @@
 # HTTP Liveness Heartbeat Reporter
 # ==================================================================================================
 
-# Probe a local HTTP health endpoint and ping a Better Stack heartbeat URL on success.
+# Probe a local HTTP health endpoint and ping a heartbeat URL on success.
 def main [
   --health-url: string # Local HTTP health endpoint to probe
   --url-file: path # Path to the file containing the heartbeat URL

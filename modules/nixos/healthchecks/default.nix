@@ -1,0 +1,134 @@
+# ==================================================================================================
+# Healthchecks (Heartbeat Monitor)
+# ==================================================================================================
+
+{
+  config,
+  pkgs,
+  lib,
+  repoLib,
+  ...
+}:
+
+let
+  cfg = config.hakula.services.healthchecks;
+
+  heartbeat = repoLib.heartbeat.mkHttpHeartbeat {
+    inherit pkgs;
+    name = "healthchecks-heartbeat";
+    label = "Healthchecks";
+    healthUrl = "http://127.0.0.1:${toString cfg.port}/api/v3/status/";
+    urlFile = config.sops.secrets.healthchecks-heartbeat-url.path;
+    afterUnits = [ "healthchecks.service" ];
+  };
+in
+{
+  imports = [
+    ./nginx.nix
+  ];
+
+  # ------------------------------------------------------------------------------------------------
+  # Module options
+  # ------------------------------------------------------------------------------------------------
+  options.hakula.services.healthchecks = {
+    enable = lib.mkEnableOption "Healthchecks heartbeat monitor";
+
+    domain = lib.mkOption {
+      type = lib.types.str;
+      default = "health.hakula.xyz";
+      readOnly = true;
+      description = "Hostname for Healthchecks";
+    };
+
+    port = lib.mkOption {
+      type = lib.types.port;
+      default = 8000;
+      readOnly = true;
+      description = "Localhost port for Healthchecks";
+    };
+  };
+
+  # ------------------------------------------------------------------------------------------------
+  # Module config
+  # ------------------------------------------------------------------------------------------------
+  config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = config.hakula.services.nginx.enable;
+        message = "Healthchecks requires Nginx. Enable it via hakula.services.nginx.enable = true.";
+      }
+      {
+        assertion = config.hakula.services.tailscale.enable;
+        message = "Healthchecks requires Tailscale. Enable it via hakula.services.tailscale.enable = true.";
+      }
+    ];
+
+    # ----------------------------------------------------------------------------------------------
+    # Secrets
+    # ----------------------------------------------------------------------------------------------
+    sops.secrets = {
+      healthchecks-secret-key = repoLib.secrets.mkSecret {
+        name = "healthchecks/secret-key";
+        owner = config.services.healthchecks.user;
+        group = config.services.healthchecks.group;
+      };
+
+      healthchecks-heartbeat-url = repoLib.secrets.mkSecret {
+        name = "healthchecks/heartbeat-url";
+      };
+    };
+
+    # ----------------------------------------------------------------------------------------------
+    # Healthchecks service
+    # ----------------------------------------------------------------------------------------------
+    services.healthchecks = {
+      enable = true;
+      listenAddress = "127.0.0.1";
+      inherit (cfg) port;
+      dataDir = "/var/lib/healthchecks";
+
+      settings = {
+        SITE_NAME = "Hakula Healthchecks";
+        SITE_ROOT = "https://${cfg.domain}";
+        PING_ENDPOINT = "https://${cfg.domain}/ping/";
+        ALLOWED_HOSTS = [
+          cfg.domain
+          "127.0.0.1"
+          "localhost"
+        ];
+        REGISTRATION_OPEN = false;
+        DEBUG = false;
+        APPRISE_ENABLED = "True";
+        PING_BODY_LIMIT = "20000";
+        SECURE_PROXY_SSL_HEADER = "HTTP_X_FORWARDED_PROTO,https";
+        SECRET_KEY_FILE = config.sops.secrets.healthchecks-secret-key.path;
+      };
+    };
+
+    # ----------------------------------------------------------------------------------------------
+    # Systemd services
+    # ----------------------------------------------------------------------------------------------
+    systemd.services = lib.mkMerge [
+      {
+        healthchecks = repoLib.systemd.restartUnit;
+        healthchecks-sendalerts = repoLib.systemd.restartUnit;
+        healthchecks-sendreports = repoLib.systemd.restartUnit;
+
+        healthchecks-migration =
+          lib.mkIf
+            (
+              config.hakula.services.backup.healthchecks.enable
+              && config.hakula.services.backup.healthchecks.restoreSnapshot != null
+            )
+            {
+              after = [ "backup-restore-healthchecks.service" ];
+              wants = [ "backup-restore-healthchecks.service" ];
+            };
+      }
+
+      heartbeat.services
+    ];
+
+    systemd.timers = heartbeat.timers;
+  };
+}

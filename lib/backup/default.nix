@@ -81,7 +81,7 @@ in
           isFailed = result == "failed";
         in
         {
-          description = "Report that ${label} ${result} to Better Stack heartbeat";
+          description = "Report that ${label} ${result} to heartbeat endpoint";
           serviceConfig =
             systemd.hardening
             // {

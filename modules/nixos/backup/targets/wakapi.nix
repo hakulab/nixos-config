@@ -71,6 +71,8 @@ in
         "postgresql"
       ];
 
+      heartbeatSlug = "backup-wakapi";
+
       prepareCommand = repoLib.mkNuCommand {
         inherit pkgs;
         name = "backup-prepare-wakapi";

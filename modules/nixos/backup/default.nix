@@ -14,10 +14,12 @@ let
   serviceName = "backup";
 
   enabledTargetList = builtins.attrValues (lib.filterAttrs (_: t: t.enable) cfg.targets);
+  enabledMirrorList = builtins.attrValues (lib.filterAttrs (_: m: m.enable) cfg.b2Mirrors);
   needsB2 = lib.any (t: t.backend == "b2") enabledTargetList;
-  needsGdrive =
-    lib.any (t: t.backend == "gdrive") enabledTargetList
-    || lib.any (m: m.enable) (builtins.attrValues cfg.b2Mirrors);
+  needsGdrive = lib.any (t: t.backend == "gdrive") enabledTargetList || enabledMirrorList != [ ];
+  needsHealthchecks =
+    lib.any (t: t.heartbeatSlug != null) enabledTargetList
+    || lib.any (m: m.heartbeatSlug != null) enabledMirrorList;
 in
 {
   imports = [
@@ -96,6 +98,11 @@ in
 
         backup-gdrive-token = repoLib.secrets.mkSecret {
           name = "backup/gdrive/token";
+        };
+      }
+      // lib.optionalAttrs needsHealthchecks {
+        healthchecks-ping-key = repoLib.secrets.mkSecret {
+          name = "healthchecks/ping-key";
         };
       };
 

@@ -28,10 +28,12 @@
     b2SecretAccessKeySecret = "us-2/backup/b2-secret-access-key";
     resticPasswordSecret = "us-2/backup/restic-password";
     beszel.enable = true;
+    healthchecks.enable = true;
     vaultwarden.enable = true;
   };
 
   hakula.services.beszel.hub.enable = true;
+  hakula.services.healthchecks.enable = true;
 
   hakula.services.nginx = {
     enable = true;

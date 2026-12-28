@@ -90,7 +90,7 @@ in
         "sqlite"
       ];
 
-      heartbeatUrlSecret = "vaultwarden/backup-heartbeat-url";
+      heartbeatSlug = "backup-vaultwarden";
 
       prepareCommand = repoLib.mkNuCommand {
         inherit pkgs;

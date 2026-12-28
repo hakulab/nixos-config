@@ -69,13 +69,11 @@
     b2Mirrors.hakula = {
       enable = true;
       bucket = "hakula";
-      heartbeatUrlSecret = "backup/b2-mirror/hakula/heartbeat-url";
     };
 
     mail = {
       enable = true;
       schedule = "*-*-* 06:00:00";
-      heartbeatUrlSecret = "backup/mail/heartbeat-url";
       accounts = {
         gmail = {
           host = "imap.gmail.com";

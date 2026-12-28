@@ -58,10 +58,10 @@ lib.types.submodule (_: {
       description = "Extra groups for the backup user (for accessing target resources)";
     };
 
-    heartbeatUrlSecret = lib.mkOption {
+    heartbeatSlug = lib.mkOption {
       type = with lib.types; nullOr str;
       default = null;
-      description = "Secret catalog name for a Better Stack heartbeat URL";
+      description = "Healthchecks check slug for backup heartbeats";
     };
 
     prepareCommand = lib.mkOption {
