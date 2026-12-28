@@ -3,28 +3,11 @@
 # ==================================================================================================
 
 {
-  config,
   pkgs,
   lib,
   ...
 }:
 
-let
-  spotlightExcludedDirs = [
-    ".cache"
-    ".cargo"
-    ".claude"
-    ".codex"
-    ".gemini"
-    ".grok"
-    ".local/share"
-    ".local/state"
-    ".npm"
-    ".omp"
-    ".t3"
-    "go"
-  ];
-in
 lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
   # ------------------------------------------------------------------------------------------------
   # PATH additions (macOS)
@@ -33,20 +16,6 @@ lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
     "/Applications/Docker.app/Contents/Resources/bin"
     "/opt/homebrew/bin"
   ];
-
-  # ------------------------------------------------------------------------------------------------
-  # Spotlight Exclusions (macOS)
-  # ------------------------------------------------------------------------------------------------
-  # Create regular `.metadata_never_index` markers in existing high-churn cache and AI harness
-  # directories so Spotlight skips indexing them without requiring root edits to `.Spotlight-V100`.
-  home.activation.spotlightNeverIndex = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-    for rel in ${lib.escapeShellArgs spotlightExcludedDirs}; do
-      dir="${config.home.homeDirectory}/$rel"
-      if [ -d "$dir" ] && [ ! -e "$dir/.metadata_never_index" ]; then
-        run touch "$dir/.metadata_never_index"
-      fi
-    done
-  '';
 
   # ------------------------------------------------------------------------------------------------
   # Shell Configuration (macOS)
