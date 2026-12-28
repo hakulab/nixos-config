@@ -125,8 +125,6 @@ in
         redisGroup
       ];
 
-      heartbeatSlug = "backup-peertube";
-
       prepareCommand = repoLib.mkNuCommand {
         inherit pkgs;
         name = "backup-prepare-peertube";

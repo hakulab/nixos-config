@@ -90,8 +90,6 @@ in
         "sqlite"
       ];
 
-      heartbeatSlug = "backup-vaultwarden";
-
       prepareCommand = repoLib.mkNuCommand {
         inherit pkgs;
         name = "backup-prepare-vaultwarden";

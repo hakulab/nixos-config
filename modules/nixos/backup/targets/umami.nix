@@ -71,8 +71,6 @@ in
         "postgresql"
       ];
 
-      heartbeatSlug = "backup-umami";
-
       prepareCommand = repoLib.mkNuCommand {
         inherit pkgs;
         name = "backup-prepare-umami";

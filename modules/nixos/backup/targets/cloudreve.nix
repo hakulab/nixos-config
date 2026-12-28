@@ -89,8 +89,6 @@ in
         redisGroup
       ];
 
-      heartbeatSlug = "backup-cloudreve";
-
       prepareCommand = repoLib.mkNuCommand {
         inherit pkgs;
         name = "backup-prepare-cloudreve";

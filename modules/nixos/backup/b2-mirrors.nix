@@ -47,7 +47,7 @@ let
       inherit pkgs;
       prefix = "backup-b2-mirror-heartbeat-${name}";
       label = "B2 mirror for ${name}";
-      urlFile = config.sops.templates."b2-mirror-heartbeat-url-${name}".path;
+      urlFile = config.sops.templates."backup-b2-mirror-heartbeat-url-${name}".path;
     }
   ) heartbeatMirrors;
 in
@@ -88,7 +88,7 @@ in
 
     sops.templates = lib.mapAttrs' (
       name: mirrorCfg:
-      lib.nameValuePair "b2-mirror-heartbeat-url-${name}" {
+      lib.nameValuePair "backup-b2-mirror-heartbeat-url-${name}" {
         content = "https://${healthchecksDomain}/ping/${config.sops.placeholder.healthchecks-ping-key}/${mirrorCfg.heartbeatSlug}";
       }
     ) heartbeatMirrors;

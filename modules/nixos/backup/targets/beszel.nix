@@ -79,8 +79,6 @@ in
         "sqlite"
       ];
 
-      heartbeatSlug = "backup-beszel";
-
       prepareCommand = repoLib.mkNuCommand {
         inherit pkgs;
         name = "backup-prepare-beszel";

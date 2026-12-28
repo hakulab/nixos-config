@@ -109,7 +109,12 @@ def run-restic [cfg: record]: nothing -> record {
 
 def send-heartbeat [heartbeat: record, --failed, --body: string]: nothing -> nothing {
   let proxy_env = if ($heartbeat.proxy? | default "" | is-not-empty) {
-    {ALL_PROXY: $heartbeat.proxy}
+    {
+      ALL_PROXY: $heartbeat.proxy
+      all_proxy: $heartbeat.proxy
+      HTTPS_PROXY: $heartbeat.proxy
+      https_proxy: $heartbeat.proxy
+    }
   } else {
     {}
   }

@@ -13,6 +13,16 @@
 let
   cfg = config.hakula.services.healthchecks;
 
+  hasRestore =
+    config.hakula.services.backup.enable
+    && config.hakula.services.backup.healthchecks.enable
+    && config.hakula.services.backup.healthchecks.restoreSnapshot != null;
+
+  restoreOrder = lib.mkIf hasRestore {
+    after = [ "backup-restore-healthchecks.service" ];
+    requires = [ "backup-restore-healthchecks.service" ];
+  };
+
   heartbeat = repoLib.heartbeat.mkHttpHeartbeat {
     inherit pkgs;
     name = "healthchecks-heartbeat";
@@ -71,6 +81,11 @@ in
         name = "healthchecks/secret-key";
         owner = config.services.healthchecks.user;
         group = config.services.healthchecks.group;
+        restartUnits = [
+          "healthchecks.service"
+          "healthchecks-sendalerts.service"
+          "healthchecks-sendreports.service"
+        ];
       };
 
       healthchecks-heartbeat-url = repoLib.secrets.mkSecret {
@@ -106,24 +121,17 @@ in
     };
 
     # ----------------------------------------------------------------------------------------------
-    # Systemd services
+    # Systemd units
     # ----------------------------------------------------------------------------------------------
     systemd.services = lib.mkMerge [
       {
-        healthchecks = repoLib.systemd.restartUnit;
+        healthchecks = lib.mkMerge [
+          repoLib.systemd.restartUnit
+          restoreOrder
+        ];
         healthchecks-sendalerts = repoLib.systemd.restartUnit;
         healthchecks-sendreports = repoLib.systemd.restartUnit;
-
-        healthchecks-migration =
-          lib.mkIf
-            (
-              config.hakula.services.backup.healthchecks.enable
-              && config.hakula.services.backup.healthchecks.restoreSnapshot != null
-            )
-            {
-              after = [ "backup-restore-healthchecks.service" ];
-              wants = [ "backup-restore-healthchecks.service" ];
-            };
+        healthchecks-migration = restoreOrder;
       }
 
       heartbeat.services

@@ -90,7 +90,6 @@ in
       persistentStateDir = true;
       paths = [ "${stateDir}/maildir" ];
       inherit (mailCfg) schedule;
-      heartbeatSlug = "backup-mail";
 
       prepareCommand = repoLib.mkNuCommand {
         inherit pkgs;
