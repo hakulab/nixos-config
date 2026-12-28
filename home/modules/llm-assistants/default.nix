@@ -132,7 +132,7 @@ in
       # Environment
       # --------------------------------------------------------------------------------------------
       home.sessionVariables = {
-        OX_LOG = "warn,ox=debug,ox_core=debug,ox_tui=debug,ox_acp=debug,ox_jsonrpc=debug";
+        OX_LOG = "warn,ox=debug,ox_core=debug,ox_tui=debug,ox_acp=debug,ox_jsonrpc=debug,ox_daemon=debug";
       };
 
       # --------------------------------------------------------------------------------------------
