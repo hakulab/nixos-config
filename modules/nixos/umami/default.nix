@@ -13,6 +13,9 @@ let
   cfg = config.hakula.services.umami;
   serviceName = "umami";
   dbName = serviceName;
+
+  image = "ghcr.io/umami-software/umami:3.5.1";
+  clientIPHeader = "x-forwarded-for";
 in
 {
   imports = [
@@ -28,19 +31,8 @@ in
     port = lib.mkOption {
       type = lib.types.port;
       default = 3000;
+      readOnly = true;
       description = "Port for Umami web interface";
-    };
-
-    image = lib.mkOption {
-      type = lib.types.str;
-      default = "ghcr.io/umami-software/umami:3.5.1";
-      description = "Docker image for Umami";
-    };
-
-    clientIPHeader = lib.mkOption {
-      type = lib.types.str;
-      default = "x-forwarded-for";
-      description = "HTTP header to check for the client's IP address";
     };
   };
 
@@ -113,14 +105,14 @@ in
     virtualisation.oci-containers.backend = "podman";
 
     virtualisation.oci-containers.containers.${serviceName} = {
-      inherit (cfg) image;
+      inherit image;
 
       ports = [
         "127.0.0.1:${toString cfg.port}:3000"
       ];
 
       environment = {
-        CLIENT_IP_HEADER = cfg.clientIPHeader;
+        CLIENT_IP_HEADER = clientIPHeader;
       };
 
       environmentFiles = [

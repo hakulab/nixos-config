@@ -13,6 +13,7 @@
 let
   cfg = config.hakula.services.backup;
   serviceName = "backup";
+  mirrorSchedule = "*-*-* 04:30:00";
 
   enabledMirrors = lib.filterAttrs (_: m: m.enable) cfg.b2Mirrors;
   heartbeatMirrors = lib.filterAttrs (_: m: m.heartbeatUrlSecret != null) enabledMirrors;
@@ -26,12 +27,6 @@ let
       bucket = lib.mkOption {
         type = lib.types.str;
         description = "Source Backblaze B2 bucket name";
-      };
-
-      schedule = lib.mkOption {
-        type = lib.types.str;
-        default = "*-*-* 04:30:00";
-        description = "Systemd calendar schedule for this mirror";
       };
 
       heartbeatUrlSecret = lib.mkOption {
@@ -152,12 +147,12 @@ in
     # Systemd timers
     # ----------------------------------------------------------------------------------------------
     systemd.timers = lib.mapAttrs' (
-      name: mirrorCfg:
+      name: _:
       lib.nameValuePair (mirrorServiceFor name) {
         description = "Schedule B2 encrypted mirror for ${name}";
         wantedBy = [ "timers.target" ];
         timerConfig = {
-          OnCalendar = mirrorCfg.schedule;
+          OnCalendar = mirrorSchedule;
           Persistent = true;
           RandomizedDelaySec = "15m";
         };

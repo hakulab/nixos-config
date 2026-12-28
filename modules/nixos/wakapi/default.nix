@@ -30,12 +30,14 @@ in
     domain = lib.mkOption {
       type = lib.types.str;
       default = "wakapi.hakula.xyz";
+      readOnly = true;
       description = "Hostname for Wakapi";
     };
 
     port = lib.mkOption {
       type = lib.types.port;
       default = 3001;
+      readOnly = true;
       description = "Localhost port for Wakapi";
     };
   };

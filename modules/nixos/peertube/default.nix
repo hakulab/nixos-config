@@ -44,6 +44,7 @@ in
     port = lib.mkOption {
       type = lib.types.port;
       default = 9000;
+      readOnly = true;
       description = "Port for PeerTube web interface";
     };
 

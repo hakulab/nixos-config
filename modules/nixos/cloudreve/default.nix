@@ -58,6 +58,7 @@ in
     port = lib.mkOption {
       type = lib.types.port;
       default = 5212;
+      readOnly = true;
       description = "Port for Cloudreve web interface";
     };
   };
