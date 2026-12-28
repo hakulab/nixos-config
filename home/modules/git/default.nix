@@ -60,6 +60,8 @@ in
         fsync = "all";
       };
 
+      fetch.prune = true;
+
       pull.rebase = true;
       rebase = {
         autostash = true;
