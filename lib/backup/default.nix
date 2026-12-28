@@ -9,6 +9,26 @@
 }:
 
 let
+  defaultRetention = {
+    daily = 7;
+    weekly = 4;
+    monthly = 6;
+  };
+
+  mkPruneOpts =
+    {
+      daily ? defaultRetention.daily,
+      weekly ? defaultRetention.weekly,
+      monthly ? defaultRetention.monthly,
+    }:
+    lib.cli.toCommandLineGNU { } {
+      keep-daily = daily;
+      keep-weekly = weekly;
+      keep-monthly = monthly;
+    };
+
+  defaultPruneOpts = mkPruneOpts { };
+
   mkHeartbeatCommand =
     {
       pkgs,
@@ -23,7 +43,7 @@ let
         pkgs.coreutils
         pkgs.curl
       ]
-      ++ lib.optionals failed [ pkgs.systemd ];
+      ++ lib.optionals (failed && pkgs.stdenv.hostPlatform.isLinux) [ pkgs.systemd ];
       flags =
         lib.optionalAttrs (urlFile != null) {
           url-file = urlFile;
@@ -34,7 +54,12 @@ let
     };
 in
 {
-  inherit mkHeartbeatCommand;
+  inherit
+    defaultPruneOpts
+    defaultRetention
+    mkHeartbeatCommand
+    mkPruneOpts
+    ;
 
   mkHeartbeatServices =
     {

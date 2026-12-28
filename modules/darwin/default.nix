@@ -14,6 +14,7 @@
     ./system.nix
 
     ./aria2
+    ./backup
     ./base
     ./beszel
     ./betterdisplay
