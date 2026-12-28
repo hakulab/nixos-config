@@ -130,8 +130,8 @@ def main [
   mut expected: list<string> = []
   for user in $users {
     let sub_name = $"($user.uuid).yaml"
-    let output_path = ($config.outputDir | path join $sub_name)
-    save-atomic (render-subscription $config $user | to yaml) $output_path --mode "0640"
+    let sub_path = ($config.outputDir | path join $sub_name)
+    save-atomic (render-subscription $config $user | to yaml) $sub_path --mode "0640"
     $expected = ($expected | append $sub_name)
 
     let overrides = ($config.levels | get $user.level | get -o overrides | default {})
