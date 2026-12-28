@@ -30,15 +30,15 @@ let
   # ------------------------------------------------------------------------------------------------
   targetModule = import ./module.nix {
     inherit lib;
+    defaultPasswordSecret = cfg.resticPasswordSecret;
+    defaultSchedule = cfg.schedule;
   };
   enabledTargets = lib.filterAttrs (_: t: t.enable) cfg.targets;
   enabledTargetList = builtins.attrValues enabledTargets;
   heartbeatTargets = lib.filterAttrs (_: t: t.heartbeatUrlSecret != null) enabledTargets;
-  customPasswordTargets = lib.filterAttrs (_: t: t.passwordSecret != null) enabledTargets;
   restoreTargets = lib.filterAttrs (_: t: t.restoreSnapshot != null) enabledTargets;
   verifyTargets = lib.filterAttrs (_: t: t.verifyCommand != null) enabledTargets;
   allExtraGroups = lib.unique (lib.flatten (map (t: t.extraGroups) enabledTargetList));
-  needsDefaultPassword = lib.any (t: t.passwordSecret == null) enabledTargetList;
 
   # ------------------------------------------------------------------------------------------------
   # Backend resolution
@@ -48,22 +48,12 @@ let
     gdrive = name: "rclone:gdrive:hakula-backup/restic/${name}";
   };
 
-  resolvedTargets = lib.mapAttrs (
-    name: targetCfg:
-    let
-      passwordAttr =
-        if targetCfg.passwordSecret != null then
-          "backup-restic-password-${name}"
-        else
-          "backup-restic-password";
-    in
-    {
-      usesRclone = targetCfg.backend == "gdrive";
-      repository = repositoryFor.${targetCfg.backend} name;
-      environmentFile = config.sops.templates."backup-${targetCfg.backend}.env".path;
-      passwordFile = config.sops.secrets.${passwordAttr}.path;
-    }
-  ) enabledTargets;
+  resolvedTargets = lib.mapAttrs (name: targetCfg: {
+    usesRclone = targetCfg.backend == "gdrive";
+    repository = repositoryFor.${targetCfg.backend} name;
+    environmentFile = config.sops.templates."backup-${targetCfg.backend}.env".path;
+    passwordFile = config.sops.secrets."backup-restic-password-${name}".path;
+  }) enabledTargets;
 
   # Above restic's 15-minute backend retry window, so only a stalled run hits it.
   resticTimeout = "1h";
@@ -169,14 +159,7 @@ in
     # Secrets
     # ----------------------------------------------------------------------------------------------
     sops.secrets =
-      lib.optionalAttrs needsDefaultPassword {
-        backup-restic-password = repoLib.secrets.mkSecret {
-          name = cfg.resticPasswordSecret;
-          owner = serviceName;
-          group = serviceName;
-        };
-      }
-      // lib.mapAttrs' (
+      lib.mapAttrs' (
         name: targetCfg:
         lib.nameValuePair "backup-restic-password-${name}" (
           repoLib.secrets.mkSecret {
@@ -185,7 +168,7 @@ in
             group = serviceName;
           }
         )
-      ) customPasswordTargets
+      ) enabledTargets
       // lib.mapAttrs' (
         name: targetCfg:
         lib.nameValuePair "backup-heartbeat-${name}" (
@@ -211,7 +194,6 @@ in
     services.restic.backups = lib.mapAttrs (
       name: targetCfg:
       let
-        effectiveSchedule = if targetCfg.schedule != null then targetCfg.schedule else cfg.schedule;
         resolved = resolvedTargets.${name};
         stateDir = stateDirFor name;
       in
@@ -257,7 +239,7 @@ in
         };
 
         timerConfig = {
-          OnCalendar = effectiveSchedule;
+          OnCalendar = targetCfg.schedule;
           Persistent = true;
           RandomizedDelaySec = "15m";
         };

@@ -33,10 +33,10 @@ in
     enable = lib.mkEnableOption "Wakapi backup (PostgreSQL)";
 
     schedule = lib.mkOption {
-      type = with lib.types; nullOr str;
-      default = null;
+      type = lib.types.str;
+      default = backupCfg.schedule;
       example = "*-*-* 04:00:00";
-      description = "Override the default schedule for Wakapi backup";
+      description = "Schedule for Wakapi backup";
     };
 
     restoreSnapshot = lib.mkOption {

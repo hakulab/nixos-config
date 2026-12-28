@@ -53,10 +53,10 @@ in
     enable = lib.mkEnableOption "PeerTube backup (PostgreSQL, Redis, local storage)";
 
     schedule = lib.mkOption {
-      type = with lib.types; nullOr str;
-      default = null;
+      type = lib.types.str;
+      default = backupCfg.schedule;
       example = "*-*-* 04:00:00";
-      description = "Override the default schedule for PeerTube backup";
+      description = "Schedule for PeerTube backup";
     };
 
     restoreSnapshot = lib.mkOption {

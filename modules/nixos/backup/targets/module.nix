@@ -4,6 +4,8 @@
 
 {
   lib,
+  defaultPasswordSecret,
+  defaultSchedule,
 }:
 
 lib.types.submodule (_: {
@@ -11,10 +13,10 @@ lib.types.submodule (_: {
     enable = lib.mkEnableOption "this backup target";
 
     schedule = lib.mkOption {
-      type = with lib.types; nullOr str;
-      default = null;
+      type = lib.types.str;
+      default = defaultSchedule;
       example = "*-*-* 04:00:00";
-      description = "Override the default schedule for this target";
+      description = "Schedule for this backup target";
     };
 
     backend = lib.mkOption {
@@ -27,9 +29,9 @@ lib.types.submodule (_: {
     };
 
     passwordSecret = lib.mkOption {
-      type = with lib.types; nullOr str;
-      default = null;
-      description = "Override the SOPS catalog name for the Restic repository password";
+      type = lib.types.str;
+      default = defaultPasswordSecret;
+      description = "SOPS catalog name for the Restic repository password";
     };
 
     persistentStateDir = lib.mkOption {

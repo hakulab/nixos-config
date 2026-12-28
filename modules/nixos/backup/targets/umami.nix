@@ -33,10 +33,10 @@ in
     enable = lib.mkEnableOption "Umami backup (PostgreSQL)";
 
     schedule = lib.mkOption {
-      type = with lib.types; nullOr str;
-      default = null;
+      type = lib.types.str;
+      default = backupCfg.schedule;
       example = "*-*-* 04:00:00";
-      description = "Override the default schedule for Umami backup";
+      description = "Schedule for Umami backup";
     };
 
     restoreSnapshot = lib.mkOption {
