@@ -19,21 +19,12 @@ let
   updatedMarker = "${stateDir}/.updated";
 
   # ------------------------------------------------------------------------------------------------
-  # Tailscale domains
-  # ------------------------------------------------------------------------------------------------
-  tailscaleDomains = [
-    "beszel.hakula.xyz"
-    "health.hakula.xyz"
-    "niks3-private.hakula.xyz"
-    "v-direct.hakula.xyz"
-  ];
-
-  # ------------------------------------------------------------------------------------------------
   # Base config
   # ------------------------------------------------------------------------------------------------
   mkBaseConfig =
     {
       cfg,
+      tailscale,
       tailscaleSocksPort,
     }:
     let
@@ -140,7 +131,7 @@ let
             "+.tailscale.com"
             "+.ts.net"
           ]
-          ++ tailscaleDomains;
+          ++ tailscale.domains;
 
         # ------------------------------------------------------------------------------------------
         # Upstreams
@@ -239,6 +230,7 @@ in
       baseConfig = mkBaseConfig {
         inherit
           cfg
+          tailscale
           tailscaleSocksPort
           ;
       };
@@ -300,7 +292,7 @@ in
               type = "inline";
               behavior = "classical";
               payload =
-                map (domain: "DOMAIN,${domain}") tailscaleDomains
+                map (domain: "DOMAIN,${domain}") tailscale.domains
                 ++ [ "DOMAIN-SUFFIX,ts.net" ]
                 ++ lib.optionals (tailscaleSocksPort != null) [
                   "IP-CIDR,${tailscale.ipv4Cidr}"

@@ -20,6 +20,16 @@ let
   # ------------------------------------------------------------------------------------------------
   ruleEntries = [
     {
+      kind = "rule";
+      rule = "DOMAIN,derp.hakula.xyz";
+      policy = "DIRECT";
+    }
+    {
+      kind = "rule";
+      rule = "DOMAIN-SUFFIX,tailscale.com";
+      policy = "DIRECT";
+    }
+    {
       kind = "hosted";
       name = "CustomProxy";
       file = "custom-proxy.list";
@@ -152,6 +162,8 @@ let
   mkMihomoProvider =
     servers: entry:
     {
+      rule = { };
+
       inline = {
         ${entry.name} = {
           type = "inline";
@@ -201,6 +213,7 @@ let
       }";
     in
     {
+      rule = "${entry.rule},${entry.policy}";
       inline = ruleSet;
       hosted = ruleSet;
       domain = ruleSet;
@@ -257,6 +270,8 @@ let
   mkShadowrocketRules =
     servers: entry:
     {
+      rule = [ "${entry.rule},${entry.policy}" ];
+
       inline = map (
         rule:
         "${rule},${entry.policy}${

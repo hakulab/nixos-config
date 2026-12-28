@@ -1,8 +1,15 @@
 # ==================================================================================================
-# Tailscale Address Ranges
+# Tailscale
 # ==================================================================================================
 
 {
   ipv4Cidr = "100.64.0.0/10";
   ipv6Cidr = "fd7a:115c:a1e0::/48";
+
+  domains = [
+    "beszel.hakula.xyz"
+    "health.hakula.xyz"
+    "niks3-private.hakula.xyz"
+    "v-direct.hakula.xyz"
+  ];
 }
