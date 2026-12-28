@@ -45,10 +45,10 @@ in
     enable = lib.mkEnableOption "Cloudreve backup (PostgreSQL, Redis)";
 
     schedule = lib.mkOption {
-      type = with lib.types; nullOr str;
-      default = null;
+      type = lib.types.str;
+      default = backupCfg.schedule;
       example = "*-*-* 04:00:00";
-      description = "Override the default schedule for Cloudreve backup";
+      description = "Schedule for Cloudreve backup";
     };
 
     restoreSnapshot = lib.mkOption {

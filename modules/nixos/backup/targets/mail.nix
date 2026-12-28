@@ -44,10 +44,10 @@ in
     enable = lib.mkEnableOption "IMAP mail backup via mbsync";
 
     schedule = lib.mkOption {
-      type = with lib.types; nullOr str;
-      default = null;
+      type = lib.types.str;
+      default = backupCfg.schedule;
       example = "*-*-* 06:00:00";
-      description = "Override the default schedule for mail backup";
+      description = "Schedule for mail backup";
     };
 
     heartbeatUrlSecret = lib.mkOption {

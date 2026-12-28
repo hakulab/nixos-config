@@ -38,8 +38,7 @@ in
     enable = lib.mkEnableOption "Umami analytics for download tracking";
 
     workerHost = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = null;
+      type = lib.types.str;
       example = "b2.hakula.xyz";
       description = "Cloudflare Worker host for B2 downloads";
     };
@@ -49,13 +48,6 @@ in
   # Module config
   # ------------------------------------------------------------------------------------------------
   config = lib.mkIf (cfg.enable && umamiCfg.enable) {
-    assertions = [
-      {
-        assertion = umamiCfg.workerHost != null;
-        message = "hakula.services.cloudreve.umami.workerHost must be set when Umami is enabled.";
-      }
-    ];
-
     systemd.services.cloudreve.preStart = lib.mkAfter ''
       indexFile="${staticsDir}/index.html"
       if [ -f "$indexFile" ] && ! grep -q "${trackingJSFilename}" "$indexFile"; then

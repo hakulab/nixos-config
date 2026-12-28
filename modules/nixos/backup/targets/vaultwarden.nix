@@ -52,10 +52,10 @@ in
     enable = lib.mkEnableOption "Vaultwarden backup (SQLite, keys, attachments, sends)";
 
     schedule = lib.mkOption {
-      type = with lib.types; nullOr str;
-      default = null;
+      type = lib.types.str;
+      default = backupCfg.schedule;
       example = "*-*-* 04:00:00";
-      description = "Override the default schedule for Vaultwarden backup";
+      description = "Schedule for Vaultwarden backup";
     };
 
     restoreSnapshot = lib.mkOption {

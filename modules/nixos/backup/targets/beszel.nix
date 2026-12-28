@@ -41,10 +41,10 @@ in
     enable = lib.mkEnableOption "Beszel hub backup (SQLite, key, storage)";
 
     schedule = lib.mkOption {
-      type = with lib.types; nullOr str;
-      default = null;
+      type = lib.types.str;
+      default = backupCfg.schedule;
       example = "*-*-* 04:00:00";
-      description = "Override the default schedule for Beszel backup";
+      description = "Schedule for Beszel backup";
     };
 
     restoreSnapshot = lib.mkOption {
