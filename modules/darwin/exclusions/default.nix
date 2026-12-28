@@ -27,9 +27,9 @@ let
     ".local/share/pnpm"
     ".local/share/uv"
     ".npm"
+    "go"
     "Library/Containers/com.docker.docker"
     "Library/Developer"
-    "go"
   ];
 
   # Keep `.local/share` Spotlight-only so Time Machine still backs up user datasets stored there,
