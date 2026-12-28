@@ -7,6 +7,7 @@ rec {
   wildcardDomain = ".${domain}";
 
   artifactory = "artifactory.${domain}";
+  feishuProxy = "feishu-api-proxy.${domain}";
   githubMirror = "github-mirror.${domain}";
   gitlab = "gitlab-space2.${domain}";
   harbor = "harbor.${domain}";

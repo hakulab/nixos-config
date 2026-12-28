@@ -26,7 +26,6 @@ in
   imports = [
     inputs.agents-nix.homeManagerModules.default
 
-    ./caldav.nix
     ./mcp.nix
     ./permissions.nix
     ./providers

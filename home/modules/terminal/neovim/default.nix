@@ -16,44 +16,22 @@
     withPython3 = true;
     withRuby = true;
 
-    # ----------------------------------------------------------------------------------------------
-    # Plugins
-    # ----------------------------------------------------------------------------------------------
     plugins = with pkgs.vimPlugins; [
-      # Syntax highlighting with tree-sitter
-      nvim-treesitter.withAllGrammars
-
-      # Color scheme
       catppuccin-nvim
-
-      # Status line
-      lualine-nvim
-
-      # File explorer
-      oil-nvim
-
-      # Fuzzy finder
-      fzf-lua
-
-      # Git integration
-      gitsigns-nvim
-
-      # Auto pairs
-      nvim-autopairs
-
-      # Comment toggling
       comment-nvim
-
-      # Surround text objects
-      vim-surround
-
-      # Better repeat with .
+      fzf-lua
+      gitsigns-nvim
+      lualine-nvim
+      nvim-autopairs
+      nvim-treesitter.withAllGrammars
+      oil-nvim
       vim-repeat
+      vim-surround
     ];
 
-    # ----------------------------------------------------------------------------------------------
-    # Lua configuration
-    # ----------------------------------------------------------------------------------------------
     initLua = builtins.readFile ./init.lua;
   };
+
+  # Prevent Neovim from persisting decrypted SOPS edits to disk.
+  home.sessionVariables.SOPS_EDITOR = "nvim -n -i NONE -c 'set noundofile'";
 }

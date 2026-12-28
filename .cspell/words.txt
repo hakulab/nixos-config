@@ -152,6 +152,7 @@ kubectx
 lancidr
 lcount
 lcut
+ldflags
 libgbm
 libkrb
 libuuid
@@ -222,6 +223,7 @@ nohlsearch
 nolog
 noout
 notitle
+noundofile
 npmjs
 nscd
 nslookup

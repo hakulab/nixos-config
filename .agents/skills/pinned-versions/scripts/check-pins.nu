@@ -174,6 +174,11 @@ def registry []: nothing -> list<record> {
           upstream: {|| pin-check gh-latest-release "cloudreve/cloudreve" }
         }
         {
+          pin: "lark-cli"
+          local: {|| pin-check nix-version $root "packages/lark-cli/default.nix" }
+          upstream: {|| pin-check gh-latest-release "larksuite/cli" | str replace -r "^v" "" }
+        }
+        {
           pin: "thaw"
           local: {|| pin-check nix-version $root "packages/thaw/default.nix" }
           upstream: {|| pin-check gh-newest-release "thaw-app/Thaw" }

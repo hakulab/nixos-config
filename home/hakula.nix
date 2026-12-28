@@ -33,6 +33,7 @@ in
     ./modules/corp-mirrors
     ./modules/cpp
     ./modules/editor
+    ./modules/feishu
     ./modules/fonts
     ./modules/git
     ./modules/go

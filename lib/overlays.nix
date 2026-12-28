@@ -41,6 +41,7 @@
     # Custom packages
     # ----------------------------------------------------------------------------------------------
     cloudreve = final.callPackage ../packages/cloudreve { };
+    lark-cli = final.callPackage ../packages/lark-cli { };
     nushell = final.unstable.nushell;
     peertube = final.callPackage ../packages/peertube { };
     peertube-runner = final.callPackage ../packages/peertube/runner.nix { };

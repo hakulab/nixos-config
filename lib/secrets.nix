@@ -161,6 +161,8 @@ let
       "feishu/caldav/password"
       "feishu/caldav/url"
       "feishu/caldav/username"
+      "feishu/cli/app-id"
+      "feishu/cli/app-secret"
     ]
     // bundle "workstations.yaml" [
       "mihomo/secret"
