@@ -120,19 +120,19 @@ in
     retention = {
       daily = lib.mkOption {
         type = lib.types.int;
-        default = 7;
+        default = repoLib.backup.defaultRetention.daily;
         description = "Default number of daily backups to keep";
       };
 
       weekly = lib.mkOption {
         type = lib.types.int;
-        default = 4;
+        default = repoLib.backup.defaultRetention.weekly;
         description = "Default number of weekly backups to keep";
       };
 
       monthly = lib.mkOption {
         type = lib.types.int;
-        default = 6;
+        default = repoLib.backup.defaultRetention.monthly;
         description = "Default number of monthly backups to keep";
       };
     };
@@ -227,11 +227,7 @@ in
           targetCfg.prepareCommand != null && !targetCfg.persistentStateDir
         ) "rm -rf ${lib.escapeShellArg stateDir}";
 
-        pruneOpts = lib.cli.toCommandLineGNU { } {
-          keep-daily = cfg.retention.daily;
-          keep-weekly = cfg.retention.weekly;
-          keep-monthly = cfg.retention.monthly;
-        };
+        pruneOpts = repoLib.backup.mkPruneOpts cfg.retention;
 
         timerConfig = {
           OnCalendar = targetCfg.schedule;
