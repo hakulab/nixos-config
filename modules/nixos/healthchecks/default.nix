@@ -105,6 +105,7 @@ in
       settings = {
         SITE_NAME = "Hakula Healthchecks";
         SITE_ROOT = "https://${cfg.domain}";
+        SITE_LOGO_URL = "https://hakula.xyz/assets/images/hotlink-ok/avatar-lite.webp";
         PING_ENDPOINT = "https://${cfg.domain}/ping/";
         ALLOWED_HOSTS = [
           cfg.domain
