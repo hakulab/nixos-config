@@ -81,10 +81,7 @@ let
       }
       // lib.optionalAttrs acp.agyAdapter.enable {
         Antigravity = {
-          args = [
-            "acp"
-            "--sandbox"
-          ];
+          args = [ "acp" ] ++ lib.optional acp.agyAdapter.sandbox "--sandbox";
           command = agyCommand;
           env = { };
           type = "custom";
