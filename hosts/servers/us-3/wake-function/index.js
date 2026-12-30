@@ -1,6 +1,6 @@
 // =================================================================================================
 // US-3 Wake Cloud Run Function
-//
+// =================================================================================================
 // Starts the us-3 GCE instance in response to GitHub workflow_job.queued webhooks using the
 // attached service account metadata token.
 // =================================================================================================
@@ -39,8 +39,12 @@ export async function wake(req, res) {
   }
 
   const signature = req.get('x-hub-signature-256') ?? '';
+  if (!signature || !req.rawBody) {
+    return res.status(401).json({ error: 'invalid signature' });
+  }
+
   const expected = `sha256=${createHmac('sha256', secret).update(req.rawBody).digest('hex')}`;
-  if (!signature || !equalSecrets(signature, expected)) {
+  if (!equalSecrets(signature, expected)) {
     return res.status(401).json({ error: 'invalid signature' });
   }
 
