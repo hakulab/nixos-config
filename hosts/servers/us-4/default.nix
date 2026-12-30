@@ -47,6 +47,26 @@
     };
   };
 
+  hakula.services.niks3 = {
+    enable = true;
+    secretPrefix = "us-4/";
+    s3.endpoint = "d9f3ff9721b3da6e674c0ce9db8b468e.r2.cloudflarestorage.com";
+
+    instances = {
+      niks3 = {
+        port = 5751;
+        bucket = "nix-cache";
+        githubOwners = [ "hakulab" ];
+      };
+
+      niks3-private = {
+        port = 5752;
+        bucket = "nix-cache-private";
+        readProxy.enable = true;
+      };
+    };
+  };
+
   hakula.services.postgresql.enable = true;
   hakula.services.tailscale.derper.enable = true;
   hakula.services.umami.enable = true;

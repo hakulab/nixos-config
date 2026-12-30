@@ -137,6 +137,14 @@ let
     ]
     // hostBundle "us-4" [
       "aria2/rpc-secret"
+      "niks3/api-token"
+      "niks3/r2-access-key-id"
+      "niks3/r2-secret-access-key"
+      "niks3/signing-key"
+      "niks3-private/api-token"
+      "niks3-private/r2-access-key-id"
+      "niks3-private/r2-secret-access-key"
+      "niks3-private/signing-key"
     ]
     // bundle "us-4.yaml" [
       "umami/app-secret"
