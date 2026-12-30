@@ -1,0 +1,9 @@
+{
+  "name": "us-3-wake-function",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": ">=26"
+  }
+}
