@@ -481,11 +481,11 @@
         "wakatime-cli": "wakatime-cli"
       },
       "locked": {
-        "lastModified": 1798633866,
-        "narHash": "sha256-VoZ1trYbJzRzd+DwmgtZr/rCrrRDXomryiAtfYqd1Bw=",
+        "lastModified": 1798655514,
+        "narHash": "sha256-B0EQID/3eTnQSMUCX+1TKt3A2orXxtB0Tv1SCuxEOpw=",
         "owner": "hakulab",
         "repo": "flake-catalog",
-        "rev": "931a4c3a7f762462a8a23bb4734f6049d02a57b3",
+        "rev": "009efc7c53759b6e88c888cfcf6003f2a268bbab",
         "type": "github"
       },
       "original": {
@@ -1518,16 +1518,16 @@
         "rust-overlay": "rust-overlay_3"
       },
       "locked": {
-        "lastModified": 1798631261,
-        "narHash": "sha256-fwOJ8eje1Ant8vp49LAPsVAXeHxfkqB1yb8+cd/H8lA=",
+        "lastModified": 1798651940,
+        "narHash": "sha256-SLanMAnstZcDyqVZ+cKkyLbZ+0MqRtp+3D1UUAlTLPs=",
         "owner": "hakulab",
         "repo": "oxide-code",
-        "rev": "8073b51864c6bc221682e2e2d2b6492f62ecdb40",
+        "rev": "c500f92e216c6c9429f86628a4df181ab09dea4b",
         "type": "github"
       },
       "original": {
         "owner": "hakulab",
-        "ref": "v0.4.0-rc.2",
+        "ref": "v0.4.0",
         "repo": "oxide-code",
         "type": "github"
       }
