@@ -125,7 +125,10 @@ let
     // hostBundle "us-3" [
       "cloudflare/dns-api-token"
     ]
-    // bundle "us-3.yaml" [
+    // hostBundle "us-4" [
+      "aria2/rpc-secret"
+    ]
+    // bundle "us-4.yaml" [
       "niks3/api-token"
       "niks3/r2-access-key-id"
       "niks3/r2-secret-access-key"
@@ -134,11 +137,6 @@ let
       "niks3-private/r2-access-key-id"
       "niks3-private/r2-secret-access-key"
       "niks3-private/signing-key"
-    ]
-    // hostBundle "us-4" [
-      "aria2/rpc-secret"
-    ]
-    // bundle "us-4.yaml" [
       "umami/app-secret"
       "umami/db-password"
       "wakapi/cookie-key"
