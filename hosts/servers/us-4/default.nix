@@ -49,7 +49,6 @@
 
   hakula.services.niks3 = {
     enable = true;
-    secretPrefix = "us-4/";
     s3.endpoint = "d9f3ff9721b3da6e674c0ce9db8b468e.r2.cloudflarestorage.com";
 
     instances = {

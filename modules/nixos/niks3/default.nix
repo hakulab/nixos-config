@@ -113,7 +113,7 @@ let
       mkSecret =
         secretName:
         repoLib.secrets.mkSecret {
-          name = "${cfg.secretPrefix}${secretName}";
+          name = secretName;
           owner = name;
           group = name;
           restartUnits = [ "${name}.service" ];
@@ -297,13 +297,6 @@ in
   # ------------------------------------------------------------------------------------------------
   options.hakula.services.niks3 = {
     enable = lib.mkEnableOption "niks3 S3-backed Nix binary cache server";
-
-    secretPrefix = lib.mkOption {
-      type = lib.types.str;
-      default = "";
-      example = "us-4/";
-      description = "Optional catalog prefix prepended to each instance's secret names";
-    };
 
     s3.endpoint = lib.mkOption {
       type = lib.types.str;
