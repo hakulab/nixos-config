@@ -187,6 +187,37 @@ test('retries GCE start on 409 STOPPING and succeeds on attempt 2', async (t) =>
   assert.equal(calls.length, 3);
 });
 
+test('returns 500 when required secrets are unset', async () => {
+  delete process.env.WAKE_AUTH_TOKEN;
+  const wakeRes = createResponse();
+  await wake({ method: 'POST', path: '/wake', headers: {} }, wakeRes);
+  assert.equal(wakeRes.statusCode, 500);
+
+  delete process.env.GITHUB_WEBHOOK_SECRET;
+  const hookRes = createResponse();
+  await wake({ method: 'POST', path: '/webhook', headers: {}, body: {} }, hookRes);
+  assert.equal(hookRes.statusCode, 500);
+});
+
+test('returns 502 and logs error when GCE start fails', async (t) => {
+  const errorLog = t.mock.method(console, 'error', () => {});
+  mockGceStart(t, [{ status: 403, body: 'permission denied' }]);
+
+  const res = createResponse();
+  await wake(
+    {
+      method: 'POST',
+      path: '/wake',
+      headers: { authorization: 'Bearer test-wake-token' },
+    },
+    res,
+  );
+
+  assert.equal(res.statusCode, 502);
+  assert.match(res.body.error, /GCE start failed \(403\)/);
+  assert.equal(errorLog.mock.callCount(), 1);
+});
+
 test('returns 405 with Allow header on wrong method and 404 on unknown path', async () => {
   const wrongMethod = createResponse();
   await wake({ method: 'POST', path: '/health', headers: {} }, wrongMethod);

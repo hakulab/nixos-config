@@ -132,6 +132,7 @@ async function respondWithStart(res) {
     const instance = await startInstance();
     return res.status(200).json({ started: true, instance });
   } catch (err) {
+    console.error(err);
     return res.status(502).json({ error: err.message });
   }
 }

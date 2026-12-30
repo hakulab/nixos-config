@@ -23,7 +23,7 @@ Zero-dependency GCP Cloud Run Function (Gen 2, `nodejs26`) that starts the `us-3
 
 ## IAM Role
 
-Create a dedicated service account (for example `us-3-waker@hakula-infra.iam.gserviceaccount.com`) with a custom role containing only `compute.instances.start` and `compute.instances.get`, bound with an IAM condition scoping access to the `us-3` instance resource. Grant the same service account `roles/secretmanager.secretAccessor` on `GITHUB_WEBHOOK_SECRET` and `WAKE_AUTH_TOKEN`.
+Create a dedicated service account (for example `us-3-waker@hakula-infra.iam.gserviceaccount.com`) with a custom role containing only `compute.instances.start` and `compute.instances.get`, bound with an IAM condition scoping access to the `us-3` instance resource. Grant the same service account `roles/secretmanager.secretAccessor` on `github-webhook-secret` and `wake-auth-token`.
 
 The function fetches short-lived access tokens directly from the GCP metadata server, so no service account key files are required.
 
