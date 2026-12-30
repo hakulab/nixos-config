@@ -224,6 +224,7 @@ nohlsearch
 nolog
 noout
 notitle
+notty
 noundofile
 npmjs
 nscd
@@ -262,6 +263,7 @@ pmset
 pname
 poppler
 posseg
+ppid
 precmd
 prek
 proxify

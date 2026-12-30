@@ -286,6 +286,30 @@ def "test nixdp overlay routing" [] {
 
   let cases = [
     {
+      name: "bare-default-target"
+      cwd: $root
+      argv: []
+      overlay: null
+      expected_args: [apply --on "@always-on"]
+      expected_stderr: ""
+    }
+    {
+      name: "on-equals-on-demand"
+      cwd: $root
+      argv: ["--on=@on-demand"]
+      overlay: null
+      expected_args: [apply "--on=@on-demand"]
+      expected_stderr: ""
+    }
+    {
+      name: "help-skips-default-target"
+      cwd: $root
+      argv: [--help]
+      overlay: null
+      expected_args: [apply --help]
+      expected_stderr: ""
+    }
+    {
       name: "no-overlay"
       cwd: $root
       argv: [--on us-4]
@@ -322,7 +346,7 @@ def "test nixdp overlay routing" [] {
       cwd: $root
       argv: [-f ./custom/flake.nix]
       overlay: $overlay
-      expected_args: [apply -f ./custom/flake.nix]
+      expected_args: [apply --on "@always-on" -f ./custom/flake.nix]
       expected_stderr: ""
     }
     {
@@ -330,7 +354,7 @@ def "test nixdp overlay routing" [] {
       cwd: $root
       argv: [-f./custom/flake.nix]
       overlay: $overlay
-      expected_args: [apply -f./custom/flake.nix]
+      expected_args: [apply --on "@always-on" -f./custom/flake.nix]
       expected_stderr: ""
     }
     {
@@ -338,7 +362,7 @@ def "test nixdp overlay routing" [] {
       cwd: $root
       argv: [--config=./custom/flake.nix]
       overlay: $overlay
-      expected_args: [apply --config=./custom/flake.nix]
+      expected_args: [apply --on "@always-on" --config=./custom/flake.nix]
       expected_stderr: ""
     }
   ]

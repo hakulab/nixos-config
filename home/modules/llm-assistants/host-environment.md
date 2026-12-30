@@ -8,7 +8,7 @@ Read `${XDG_CONFIG_HOME:-$HOME/.config}/nixos-config/repository` to get the chec
 
 - **Browser tools**: Get Playwright / Chromium tools from `nix develop nixos-config#browser`.
 
-- **Remote builds**: Heavy cross-platform builds or checks such as `cargo llvm-cov`, workspace tests, and Linux sandbox checks can be offloaded over SSH to `GCP-US-3` (`x86_64-linux`), while macOS-specific builds and tests stay local.
+- **Remote builds**: Heavy cross-platform builds or checks such as `cargo llvm-cov`, workspace tests, and Linux sandbox checks can be offloaded over SSH to `GCP-US-3` (`x86_64-linux`), while macOS-specific builds and tests stay local. `GCP-US-3` is on-demand and shuts down when idle, so run `us3-up` first if it is offline.
 
   - Sync sources into `~/.cache/remote-builds/<repo>/<worktree>` with `rsync`, respecting `.gitignore` and excluding `.git/` and `target/`.
   - Share `CARGO_TARGET_DIR=~/.cache/remote-builds/_target/<repo>`.

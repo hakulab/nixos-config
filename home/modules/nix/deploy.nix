@@ -8,6 +8,9 @@
   lib,
   repoLib,
   flakeConfigName,
+  hostType,
+  isDesktop,
+  servers,
   ...
 }:
 
@@ -53,6 +56,18 @@ let
     postSwitchCommands = lib.optionals isLinux postSwitchList;
   };
 
+  us3UpCommand = repoLib.mkNuCommand {
+    inherit pkgs;
+    name = "us3-up";
+    script = ./us3-up.nu;
+    flags = {
+      instance = servers.us-3.name;
+      zone = servers.us-3.iap.zone;
+      project = servers.us-3.iap.project;
+      ssh-host = servers.us-3.displayName;
+    };
+  };
+
   # ------------------------------------------------------------------------------------------------
   # NixOS rollback command
   # ------------------------------------------------------------------------------------------------
@@ -72,5 +87,6 @@ in
     nixdpCommand
   ]
   ++ lib.optional (flakeConfigName != null) nixswCommand
+  ++ lib.optional (isDesktop && hostType == "personal") us3UpCommand
   ++ lib.optional (isLinux && flakeConfigName != null) nixrollCommand;
 }

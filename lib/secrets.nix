@@ -122,9 +122,6 @@ let
       "vaultwarden/push-installation-id"
       "vaultwarden/push-installation-key"
     ]
-    // hostBundle "us-3" [
-      "cloudflare/dns-api-token"
-    ]
     // hostBundle "us-4" [
       "aria2/rpc-secret"
     ]

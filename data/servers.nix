@@ -52,6 +52,7 @@ in
     hostKey = keys.hosts.us-3;
     enableDevToolchains = true;
     isBuilder = true;
+    onDemand = true;
     maxJobs = 8;
     speedFactor = 4;
     iap = {

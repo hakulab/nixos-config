@@ -140,19 +140,30 @@ def run-nh [
 }
 
 def run-colmena [args: list<string>] {
+  let explicit_target = (
+    has-flag $args {|arg|
+      $arg in ["--on" "-h" "--help"] or ($arg | str starts-with "--on=")
+    }
+  )
+  let apply_args = if $explicit_target {
+    $args
+  } else {
+    ["--on" "@always-on" ...$args]
+  }
+
   let explicit_config = (
     has-flag $args {|arg|
       ($arg | str starts-with "-f") or $arg == "--config" or ($arg | str starts-with "--config=")
     }
   )
   if $explicit_config {
-    ^colmena apply ...$args
+    ^colmena apply ...$apply_args
     return
   }
 
   let target = (resolve-delegation)
   if $target.overlay == null {
-    ^colmena apply ...$args
+    ^colmena apply ...$apply_args
     return
   }
 
@@ -160,7 +171,7 @@ def run-colmena [args: list<string>] {
     print --stderr "Note: colmena uses the overlay's locked nixos-config (no --override-input)."
   }
 
-  ^colmena apply -f ($target.overlay | path join "flake.nix") ...$args
+  ^colmena apply -f ($target.overlay | path join "flake.nix") ...$apply_args
 }
 
 # Run nixsw or nixdp, delegating to an optional downstream overlay flake when configured.

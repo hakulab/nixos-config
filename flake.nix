@@ -257,7 +257,10 @@
             targetHost = server.displayName;
             targetUser = "hakula";
             buildOnTarget = true;
-            tags = [ (nixpkgs.lib.toLower server.provider) ];
+            tags = [
+              (nixpkgs.lib.toLower server.provider)
+              (if server.onDemand or false then "on-demand" else "always-on")
+            ];
           };
         }
       ) data.servers;

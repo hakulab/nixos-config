@@ -1,6 +1,6 @@
 # US-3 Wake Function
 
-Zero-dependency GCP Cloud Run Function (Gen 2, `nodejs26`) that starts the `us-3` Compute Engine instance when GitHub queues a `workflow_job` targeting a `nix-x64` runner.
+Zero-dependency GCP Cloud Run Function (Gen 2, `nodejs26`) that starts the `us-3` Compute Engine instance when GitHub queues a `workflow_job` targeting a `nix-x64` runner. Once running, `hakula.services.idleShutdown` powers `us-3` off after 30 minutes of continuous idle time. For manual wakeups from personal desktop hosts, run `us3-up` to start the instance and wait for SSH readiness.
 
 ## Routes
 

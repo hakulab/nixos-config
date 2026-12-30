@@ -8,7 +8,9 @@ Run `nixsw` to apply the local configuration.
 
 ## NixOS servers
 
-`nixdp` wraps `colmena apply` and accepts its flags: `nixdp` deploys every server, and `nixdp --on us-4` or `nixdp --on @cloudcone` selects hosts by name or provider tag.
+`nixdp` wraps `colmena apply` and accepts its flags. Without an explicit `--on` flag, `nixdp` defaults to `--on @always-on`, skipping on-demand hosts such as `us-3`. Pass `--on` with a host name (`nixdp --on us-4`), a lifecycle tag (`@always-on` or `@on-demand`), or a provider tag (`@cloudcone`, `@dmit`, `@gcp`).
+
+`us-3` shuts down automatically when idle. On personal desktop hosts, run `us3-up` to start `us-3` and wait until SSH is ready, then deploy it with `nixdp --on @on-demand` or `nixdp --on us-3`.
 
 The servers build on target and fetch store paths that GitHub CI pushes to the `niks3` binary cache. Before running `nixdp`, sync to the `main` commit you want to deploy and wait for its CI run to pass.
 

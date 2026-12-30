@@ -14,6 +14,7 @@
     ./earlyoom
     ./fhs-compat
     ./healthchecks
+    ./idle-shutdown
     ./mihomo
     ./network
     ./nginx

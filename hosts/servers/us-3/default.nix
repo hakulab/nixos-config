@@ -23,6 +23,7 @@ in
   # Deployment
   # ------------------------------------------------------------------------------------------------
   hakula.nix.extraCaches = [ "niks3-private" ];
+  hakula.services.idleShutdown.enable = true;
 
   nix.settings = {
     min-free = lib.mkForce (12 * 1024 * 1024 * 1024);
