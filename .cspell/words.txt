@@ -118,6 +118,7 @@ hediet
 hitoolbox
 hkcu
 hlsearch
+hmac
 hookify
 horiz
 htlpn
