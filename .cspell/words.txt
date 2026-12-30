@@ -394,5 +394,6 @@ xtls
 xtype
 xver
 yzhang
+zram
 zstd
 zstyle
