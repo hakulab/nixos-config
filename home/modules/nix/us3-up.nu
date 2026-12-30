@@ -5,19 +5,19 @@
 # ==================================================================================================
 
 def start-instance [instance: string, zone: string, project: string] {
+  let args = [
+    compute
+    instances
+    start
+    $instance
+    $"--zone=($zone)"
+    $"--project=($project)"
+  ]
+
   if (which gcloud | is-not-empty) {
-    (
-      ^gcloud compute instances start $instance
-        $"--zone=($zone)"
-        $"--project=($project)"
-    )
+    ^gcloud ...$args
   } else {
-    (
-      ^nix shell "nixpkgs#google-cloud-sdk"
-        -c gcloud compute instances start $instance
-          $"--zone=($zone)"
-          $"--project=($project)"
-    )
+    ^nix shell "nixpkgs#google-cloud-sdk" -c gcloud ...$args
   }
 }
 
@@ -30,7 +30,7 @@ def wait-for-ssh [ssh_host: string, timeout_seconds: int, interval_seconds: int]
       ^ssh
         -o ConnectTimeout=5
         -o BatchMode=yes
-        $ssh_host true
+        $ssh_host "true"
       | complete
     )
     if $probe.exit_code == 0 {

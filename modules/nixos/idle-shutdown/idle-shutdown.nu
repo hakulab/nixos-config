@@ -14,38 +14,22 @@ def read-uptime-seconds [uptime_file: path]: nothing -> float {
 }
 
 def read-processes []: nothing -> table {
-  let result = (^ps -eo pid=,ppid=,comm=,args= | complete)
+  let result = (^ps -ww -eo pid=,ppid=,comm=,args= | complete)
   if $result.exit_code != 0 {
     error make {msg: $"Failed to inspect processes: ($result.stderr | str trim)"}
   }
 
   $result.stdout
   | lines
-  | where {|line| ($line | str trim | is-not-empty) }
-  | each {|line|
-    let parsed = (
-      $line
-      | parse --regex '^\s*(?<pid>\d+)\s+(?<ppid>\d+)\s+(?<comm>\S+)\s+(?<args>.*)$'
-    )
-    if ($parsed | is-empty) {
-      null
-    } else {
-      let row = $parsed.0
-      {
-        pid: ($row.pid | into int)
-        ppid: ($row.ppid | into int)
-        comm: $row.comm
-        args: $row.args
-      }
-    }
-  }
-  | compact
+  | parse --regex '^\s*(?<pid>\d+)\s+(?<ppid>\d+)\s+(?<comm>\S+)\s+(?<args>.*)$'
+  | update pid { into int }
+  | update ppid { into int }
 }
 
 def has-active-logind-session []: nothing -> bool {
   let list_result = (^loginctl list-sessions --no-legend | complete)
   if $list_result.exit_code != 0 {
-    return false
+    error make {msg: $"Failed to list logind sessions: ($list_result.stderr | str trim)"}
   }
 
   let session_ids = (
@@ -134,9 +118,9 @@ def main [
   --idle-seconds: int = 1800 # Continuous idle duration in seconds before powering off
   --state-file: path = "/run/idle-shutdown/since" # File storing Unix timestamp when idle began
   --uptime-file: path = "/proc/uptime" # Path to the uptime file
-  --now: int = -1 # Current Unix timestamp in seconds (negative uses current clock)
+  --now: int # Current Unix timestamp in seconds (defaults to current clock)
 ] {
-  let now_seconds = if $now < 0 {
+  let now_seconds = if $now == null {
     date now | format date "%s" | into int
   } else {
     $now

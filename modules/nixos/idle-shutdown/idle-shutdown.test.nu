@@ -10,65 +10,33 @@ use test-runner.testlib.nu [run-script]
 const SCRIPT_DIR = path self "."
 const SCRIPT = ($SCRIPT_DIR | path join "idle-shutdown.nu")
 
-def write-stub [dir: path, name: string, body: string] {
-  let target = ($dir | path join $name)
-  $"#!($nu.current-exe)\n($body)\n" | save --force --raw $target
-  ^chmod 755 $target
-}
-
 def make-env [
   ps_lines: list<string> = []
   sessions: list<record<id: string, class: string, state: string>> = []
   --uptime: string = "1200.50 4800.00"
+  --ps-exit: int = 0
+  --loginctl-exit: int = 0
 ]: nothing -> record {
   let root = (mktemp -d | path expand --strict)
-  let bin = ($root | path join "bin")
   let state_file = ($root | path join "state/since")
   let uptime_file = ($root | path join "uptime")
-  let log = ($root | path join "systemctl.log")
+  let log = ($root | path join "stub.log")
   let sessions_file = ($root | path join "sessions.json")
   let ps_file = ($root | path join "ps.txt")
 
-  mkdir $bin
   $uptime | save --raw $uptime_file
   "" | save --raw $log
   ($ps_lines | str join "\n") | save --raw $ps_file
   ($sessions | to json) | save --raw $sessions_file
 
-  write-stub $bin "ps" (
-    "def --wrapped main [...args: string] {\n"
-    + $"  open --raw ($ps_file | to json) | print --no-newline\n"
-    + "}"
-  )
-
-  write-stub $bin "loginctl" (
-    "def --wrapped main [...args: string] {\n"
-    + $"  let sessions = \(open --raw ($sessions_file | to json) | from json\)\n"
-    + "  if $args.0 == 'list-sessions' {\n"
-    + "    for s in $sessions {\n"
-    + "      print $\"\($s.id\) 1000 hakula seat0\"\n"
-    + "    }\n"
-    + "  } else if $args.0 == 'show-session' {\n"
-    + "    let found = \($sessions | where id == $args.1\)\n"
-    + "    if \($found | is-not-empty\) {\n"
-    + "      print $\"Class=\($found.0.class\)\"\n"
-    + "      print $\"State=\($found.0.state\)\"\n"
-    + "    }\n"
-    + "  }\n"
-    + "}"
-  )
-
-  write-stub $bin "systemctl" (
-    "def --wrapped main [...args: string] {\n"
-    + $"  {args: $args} | to json --raw | $\"\($in\)\\n\" | save --append ($log | to json)\n"
-    + "}"
-  )
-
   {
-    bin: $bin
     state_file: $state_file
     uptime_file: $uptime_file
     log: $log
+    ps_file: $ps_file
+    sessions_file: $sessions_file
+    ps_exit: ($ps_exit | into string)
+    loginctl_exit: ($loginctl_exit | into string)
   }
 }
 
@@ -78,8 +46,17 @@ def run-check [
   --min-uptime: int = 900
   --idle: int = 1800
 ]: nothing -> record {
+  let env_overrides = {
+    PATH: ($env.PATH | prepend $env.NU_TEST_STUBS)
+    STUB_LOG: $ctx.log
+    STUB_PS_FILE: $ctx.ps_file
+    STUB_SESSIONS_FILE: $ctx.sessions_file
+    STUB_PS_EXIT: $ctx.ps_exit
+    STUB_LOGINCTL_EXIT: $ctx.loginctl_exit
+  }
+
   let run = (
-    with-env {PATH: ($env.PATH | prepend $ctx.bin)} {
+    with-env $env_overrides {
       (
         run-script $SCRIPT
           --min-uptime-seconds ($min_uptime | into string)
@@ -131,7 +108,23 @@ def "test idle start accumulation and poweroff" [] {
 
   let trigger = (run-check $ctx --now 11800 --idle 1800)
   assert equal $trigger.run.exit_code 0 $trigger.run.stderr
-  assert equal $trigger.systemctl_calls [{args: ["poweroff"]}]
+  assert equal $trigger.systemctl_calls [
+    {
+      command: "systemctl"
+      args: ["poweroff"]
+    }
+  ]
+}
+
+def "test corrupt state file resets idle timestamp" [] {
+  let ctx = (make-env)
+  mkdir ($ctx.state_file | path dirname)
+  "not-a-timestamp\n" | save --force --raw $ctx.state_file
+
+  let res = (run-check $ctx --now 10000 --idle 1800)
+  assert equal $res.run.exit_code 0 $res.run.stderr
+  assert equal $res.state_value "10000"
+  assert equal $res.systemctl_calls []
 }
 
 def "test runner worker is busy while listener is idle" [] {
@@ -182,13 +175,42 @@ def "test authenticated sshd is busy while listener and pre-auth are idle" [] {
   }
 }
 
-def "test active user logind session is busy while manager is idle" [] {
-  let manager_ctx = (make-env [] [{id: "c1", class: "manager", state: "active"}])
+def "test active user logind session is busy while manager and closing are idle" [] {
+  let manager_ctx = (
+    make-env [] [
+      {
+        id: "c1"
+        class: "manager"
+        state: "active"
+      }
+    ]
+  )
   let manager = (run-check $manager_ctx --now 10000)
   assert equal $manager.run.exit_code 0 $manager.run.stderr
   assert equal $manager.state_value "10000"
 
-  let user_ctx = (make-env [] [{id: "c2", class: "user", state: "active"}])
+  let closing_ctx = (
+    make-env [] [
+      {
+        id: "c2"
+        class: "user"
+        state: "closing"
+      }
+    ]
+  )
+  let closing = (run-check $closing_ctx --now 10000)
+  assert equal $closing.run.exit_code 0 $closing.run.stderr
+  assert equal $closing.state_value "10000"
+
+  let user_ctx = (
+    make-env [] [
+      {
+        id: "c3"
+        class: "user"
+        state: "active"
+      }
+    ]
+  )
   let user = (run-check $user_ctx --now 10000)
   assert equal $user.run.exit_code 0 $user.run.stderr
   assert equal $user.state_exists false
@@ -201,16 +223,27 @@ def "test nix-daemon child is busy while lone daemon is idle" [] {
   assert equal $lone.run.exit_code 0 $lone.run.stderr
   assert equal $lone.state_value "10000"
 
-  let child_ctx = (
+  let nix_child_ctx = (
     make-env [
       "  300 1 nix /nix/store/nix/bin/nix --daemon"
       "  301 300 nix-daemon /nix/store/nix/bin/nix-daemon 301"
     ]
   )
-  let child = (run-check $child_ctx --now 10000)
-  assert equal $child.run.exit_code 0 $child.run.stderr
-  assert equal $child.state_exists false
-  assert equal $child.systemctl_calls []
+  let nix_child = (run-check $nix_child_ctx --now 10000)
+  assert equal $nix_child.run.exit_code 0 $nix_child.run.stderr
+  assert equal $nix_child.state_exists false
+  assert equal $nix_child.systemctl_calls []
+
+  let daemon_child_ctx = (
+    make-env [
+      "  300 1 nix-daemon /nix/store/nix/bin/nix-daemon --daemon"
+      "  302 300 nix-daemon /nix/store/nix/bin/nix-daemon 302"
+    ]
+  )
+  let daemon_child = (run-check $daemon_child_ctx --now 10000)
+  assert equal $daemon_child.run.exit_code 0 $daemon_child.run.stderr
+  assert equal $daemon_child.state_exists false
+  assert equal $daemon_child.systemctl_calls []
 }
 
 def "test cargo and rustc are busy" [] {
@@ -224,4 +257,26 @@ def "test cargo and rustc are busy" [] {
     assert equal $res.state_exists false
     assert equal $res.systemctl_calls []
   }
+}
+
+def "test ps failure aborts without powering off" [] {
+  let ctx = (make-env --ps-exit 1)
+  mkdir ($ctx.state_file | path dirname)
+  "1000\n" | save --force --raw $ctx.state_file
+
+  let res = (run-check $ctx --now 10000 --idle 1800)
+  assert ($res.run.exit_code != 0)
+  assert ($res.run.stderr | str contains "Failed to inspect processes")
+  assert equal $res.systemctl_calls []
+}
+
+def "test loginctl list failure aborts without powering off" [] {
+  let ctx = (make-env --loginctl-exit 1)
+  mkdir ($ctx.state_file | path dirname)
+  "1000\n" | save --force --raw $ctx.state_file
+
+  let res = (run-check $ctx --now 10000 --idle 1800)
+  assert ($res.run.exit_code != 0)
+  assert ($res.run.stderr | str contains "Failed to list logind sessions")
+  assert equal $res.systemctl_calls []
 }

@@ -23,7 +23,6 @@ in
   # Deployment
   # ------------------------------------------------------------------------------------------------
   hakula.nix.extraCaches = [ "niks3-private" ];
-  hakula.services.idleShutdown.enable = true;
 
   nix.settings = {
     min-free = lib.mkForce (12 * 1024 * 1024 * 1024);
@@ -41,6 +40,11 @@ in
   systemd.tmpfiles.rules = [
     "d ${homeDir}/.cache/remote-builds 0700 ${user.name} ${user.group} 7d"
   ];
+
+  # ------------------------------------------------------------------------------------------------
+  # Services
+  # ------------------------------------------------------------------------------------------------
+  hakula.services.idleShutdown.enable = true;
 
   # ------------------------------------------------------------------------------------------------
   # Containers

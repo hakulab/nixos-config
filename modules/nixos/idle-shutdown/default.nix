@@ -63,15 +63,10 @@ in
     # ----------------------------------------------------------------------------------------------
     systemd.services.idle-shutdown = {
       description = "Shut down the host after sustained idle time";
-      serviceConfig = {
+      serviceConfig = repoLib.systemd.hardening // {
         Type = "oneshot";
         RuntimeDirectory = "idle-shutdown";
         RuntimeDirectoryPreserve = "yes";
-        ProtectSystem = "strict";
-        ProtectHome = true;
-        PrivateTmp = true;
-        ProtectKernelModules = true;
-        LockPersonality = true;
         ExecStart = lib.getExe command;
       };
     };
