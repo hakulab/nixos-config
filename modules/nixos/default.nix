@@ -14,6 +14,7 @@
     ./disk-guard
     ./earlyoom
     ./fhs-compat
+    ./github-runners
     ./healthchecks
     ./idle-shutdown
     ./mihomo
