@@ -11,6 +11,7 @@
     ./builders
     ./clash
     ./cloudreve
+    ./disk-guard
     ./earlyoom
     ./fhs-compat
     ./healthchecks

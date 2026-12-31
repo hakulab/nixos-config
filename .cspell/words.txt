@@ -98,6 +98,7 @@ flushdns
 fmp4
 foldl
 forgejo
+fuser
 gdrive
 geoip
 gfm
@@ -267,6 +268,7 @@ ppid
 precmd
 prek
 proxify
+psmisc
 psql
 ptlogin
 pulumi

@@ -25,26 +25,33 @@ in
   hakula.nix.extraCaches = [ "niks3-private" ];
 
   nix.settings = {
-    min-free = lib.mkForce (12 * 1024 * 1024 * 1024);
-    max-free = lib.mkForce (24 * 1024 * 1024 * 1024);
+    min-free = lib.mkForce (20 * 1024 * 1024 * 1024);
+    max-free = lib.mkForce (36 * 1024 * 1024 * 1024);
   };
+
+  programs.nh.clean.extraArgs = lib.mkForce "--keep 2 --keep-since 1d";
 
   # ------------------------------------------------------------------------------------------------
   # Remote Builds
   # ------------------------------------------------------------------------------------------------
+  environment.sessionVariables.SCCACHE_CACHE_SIZE = "4G";
+
   home-manager.users.${user.name} = {
     hakula.cpp.ccacheSettings.max_size = "4G";
     home.sessionVariables.SCCACHE_CACHE_SIZE = "4G";
   };
 
   systemd.tmpfiles.rules = [
-    "d ${homeDir}/.cache/remote-builds 0700 ${user.name} ${user.group} 7d"
+    "d ${homeDir}/.cache/remote-builds 0700 ${user.name} ${user.group} cmBM:2d"
   ];
 
   # ------------------------------------------------------------------------------------------------
   # Services
   # ------------------------------------------------------------------------------------------------
-  hakula.services.idleShutdown.enable = true;
+  hakula.services = {
+    diskGuard.enable = true;
+    idleShutdown.enable = true;
+  };
 
   # ------------------------------------------------------------------------------------------------
   # Containers
