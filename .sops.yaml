@@ -101,12 +101,6 @@ creation_rules:
           - *operator
           - *us_2
 
-  - path_regex: ^secrets/us-3\.yaml$
-    key_groups:
-      - age:
-          - *operator
-          - *us_3
-
   - path_regex: ^secrets/us-4\.yaml$
     key_groups:
       - age:

@@ -8,6 +8,9 @@
   lib,
   repoLib,
   flakeConfigName,
+  hostType,
+  isDesktop,
+  servers,
   ...
 }:
 
@@ -53,6 +56,20 @@ let
     postSwitchCommands = lib.optionals isLinux postSwitchList;
   };
 
+  upHosts = lib.mapAttrs (_: server: {
+    instance = server.name;
+    zone = server.iap.zone;
+    project = server.iap.project;
+    ssh_host = server.displayName;
+  }) (lib.filterAttrs (_: server: server ? iap) servers);
+
+  upCommand = repoLib.mkNuCommand {
+    inherit pkgs;
+    name = "up";
+    script = ./up.nu;
+    config = upHosts;
+  };
+
   # ------------------------------------------------------------------------------------------------
   # NixOS rollback command
   # ------------------------------------------------------------------------------------------------
@@ -72,5 +89,6 @@ in
     nixdpCommand
   ]
   ++ lib.optional (flakeConfigName != null) nixswCommand
+  ++ lib.optional (isDesktop && hostType == "personal") upCommand
   ++ lib.optional (isLinux && flakeConfigName != null) nixrollCommand;
 }
