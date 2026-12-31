@@ -4,7 +4,13 @@
 # Remote-Build Disk Guard
 # ==================================================================================================
 
-const RUST_BUILD_COMMS = ["rustc" "mold" "clippy-driver" "rustdoc" "sccache"]
+const RUST_BUILD_COMMS = [
+  "clippy-driver"
+  "mold"
+  "rustc"
+  "rustdoc"
+  "sccache"
+]
 
 def dir-size-bytes [dir: path]: nothing -> oneof<int, nothing> {
   let result = (^du -sb $dir | complete)
