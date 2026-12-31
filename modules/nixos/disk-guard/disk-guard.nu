@@ -4,6 +4,8 @@
 # Remote-Build Disk Guard
 # ==================================================================================================
 
+const RUST_BUILD_COMMS = ["rustc" "mold" "clippy-driver" "rustdoc" "sccache"]
+
 def dir-size-bytes [dir: path]: nothing -> oneof<int, nothing> {
   let result = (^du -sb $dir | complete)
   if $result.exit_code != 0 {
@@ -24,10 +26,7 @@ def dir-mtime [
 ]: nothing -> datetime {
   let lock_file = ($dir | path join ".cargo-lock")
   if ($lock_file | path exists) {
-    let lock_entry = (ls $lock_file | first)
-    if $lock_entry.modified > $dir_modified {
-      return $lock_entry.modified
-    }
+    return ([$dir_modified (ls $lock_file | first | get modified)] | math max)
   }
 
   $dir_modified
@@ -57,22 +56,15 @@ def list-target-entries [target_dir: path]: nothing -> list<record> {
 }
 
 def is-rust-build-comm [comm: string]: nothing -> bool {
-  ($comm | str starts-with "cargo") or (
-    $comm in ["rustc" "mold" "clippy-driver" "rustdoc" "sccache"]
-  )
+  ($comm | str starts-with "cargo") or ($comm in $RUST_BUILD_COMMS)
 }
 
 def read-target-dir-env [
   pid: string
   proc_dir: path
 ]: nothing -> oneof<string, nothing> {
-  let environ_path = ($proc_dir | path join $pid "environ")
-  if not ($environ_path | path exists) {
-    return null
-  }
-
   try {
-    open --raw $environ_path
+    open --raw ($proc_dir | path join $pid "environ")
     | decode utf-8
     | split row (char nul)
     | where {|e| $e | str starts-with "CARGO_TARGET_DIR=" }
@@ -104,41 +96,24 @@ def is-target-dir-active [
   let dir_str = ($dir | path expand | str trim --right --char "/")
   let dir_prefix = $"($dir_str)/"
 
-  let matches_args = (
+  let matched_proc = (
     $rust_processes
     | any {|p|
-      ($p.args | str contains $dir_prefix) or (
-        $p.args | str ends-with $dir_str
-      ) or (
-        $p.args | str contains $"($dir_str) "
+      (
+        ($p.args | str contains $dir_prefix)
+        or ($p.args | str ends-with $dir_str)
+        or ($p.args | str contains $"($dir_str) ")
+        or ($p.target_dir == $dir_str)
+        or ($p.target_dir != null and ($p.target_dir | str starts-with $dir_prefix))
       )
     }
   )
-  if $matches_args {
-    return true
-  }
-
-  let matches_env = (
-    $rust_processes
-    | any {|p|
-      $p.target_dir != null and (
-        $p.target_dir == $dir_str or ($p.target_dir | str starts-with $dir_prefix)
-      )
-    }
-  )
-  if $matches_env {
+  if $matched_proc {
     return true
   }
 
   let lock_file = ($dir | path join ".cargo-lock")
-  if ($lock_file | path exists) {
-    let fuser_result = (^fuser $lock_file | complete)
-    if $fuser_result.exit_code == 0 {
-      return true
-    }
-  }
-
-  false
+  ($lock_file | path exists) and ((^fuser $lock_file | complete).exit_code == 0)
 }
 
 def evict-to-cap [
@@ -167,7 +142,7 @@ def evict-to-cap [
     }
 
     print --stderr $"Evicting ($entry.path) \(($entry.size) bytes, ($reason)\)"
-    rm --recursive --force $entry.path
+    rm -rf $entry.path
     $total_bytes = ($total_bytes - $entry.size)
   }
 
@@ -204,15 +179,16 @@ def main [
   let kept = (evict-to-cap $entries $max_target_bytes $proc_dir $"cap ($max_target_bytes)")
 
   let free_bytes = (read-free-bytes $mount_point)
-  if $free_bytes < $min_free_bytes {
-    print --stderr $"Low space on ($mount_point): ($free_bytes) bytes \(min ($min_free_bytes)\)"
+  if $free_bytes >= $min_free_bytes {
+    return
+  }
 
-    evict-to-cap $kept 0 $proc_dir "low disk space" | ignore
+  print --stderr $"Low space on ($mount_point): ($free_bytes) bytes \(min ($min_free_bytes)\)"
+  evict-to-cap $kept 0 $proc_dir "low disk space" | ignore
 
-    print --stderr "Starting nh-clean.service"
-    let gc_result = (^systemctl start nh-clean.service | complete)
-    if $gc_result.exit_code != 0 {
-      error make {msg: $"Failed to start nh-clean.service: ($gc_result.stderr | str trim)"}
-    }
+  print --stderr "Starting nh-clean.service"
+  let gc_result = (^systemctl start nh-clean.service | complete)
+  if $gc_result.exit_code != 0 {
+    error make {msg: $"Failed to start nh-clean.service: ($gc_result.stderr | str trim)"}
   }
 }
