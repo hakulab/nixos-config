@@ -160,7 +160,10 @@ def "test global cap evicts oldest slots using mtime and cargo-lock precedence" 
   )
 
   # org-1 has the oldest dir mtime, but its .cargo-lock makes it the newest slot.
-  let s1 = (make-slot-target $ctx.target_root "org-1" "202601010000" --lock-timestamp "202601050000")
+  let s1 = (
+    make-slot-target $ctx.target_root "org-1" "202601010000"
+      --lock-timestamp "202601050000"
+  )
   let s2 = (make-slot-target $ctx.target_root "org-2" "202601020000")
   let s3 = (make-slot-target $ctx.target_root "org-3" "202601030000")
   let s4 = (make-slot-target $ctx.target_root "org-4" "202601040000")
@@ -239,21 +242,24 @@ def "test high root disk prunes inactive registries, skips active slots, and blo
   mkdir ($outside_reg | path join "cache")
   "keep" | save --raw ($outside_reg | path join "cache/keep.txt")
   let escape_slot = ($ctx.home_root | path join "org-3")
+  let escape_reg = ($escape_slot | path join "registry")
   mkdir $escape_slot
-  ^ln -s $outside_reg ($escape_slot | path join "registry")
+  ^ln -s $outside_reg $escape_reg
 
   # Point org-4/registry/cache at an outside directory while registry/ itself is a real dir.
   let outside_cache = ($ctx.root | path join "outside-cache")
   mkdir $outside_cache
   "keep" | save --raw ($outside_cache | path join "keep.txt")
   let escape_subdir_slot = ($ctx.home_root | path join "org-4")
+  let escape_cache = ($escape_subdir_slot | path join "registry/cache")
   mkdir ($escape_subdir_slot | path join "registry")
-  ^ln -s $outside_cache ($escape_subdir_slot | path join "registry/cache")
+  ^ln -s $outside_cache $escape_cache
 
   let run = (run-guard $ctx --max-disk-pct 70)
 
   assert equal $run.exit_code 0 $run.stderr
-  assert str contains $run.stdout "refusing to clear"
+  assert str contains $run.stdout $"refusing to clear ($escape_reg)"
+  assert str contains $run.stdout $"refusing to clear ($escape_cache)"
   assert ($active_home | path join "registry/cache/a.crate" | path exists)
   assert ($active_home | path join "registry/src/a.rs" | path exists)
   assert ($idle_home | path join "registry/cache" | path exists)

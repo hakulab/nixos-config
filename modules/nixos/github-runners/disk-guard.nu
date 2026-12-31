@@ -25,8 +25,15 @@ def dir-mtime [
   dir_modified: datetime
 ]: nothing -> datetime {
   let lock_file = ($dir | path join ".cargo-lock")
-  if ($lock_file | path exists) {
-    return ([$dir_modified (ls $lock_file | first | get modified)] | math max)
+  if ($lock_file | path type | default "") == "file" {
+    let lock_modified = (
+      try {
+        ls $lock_file | first | get modified
+      } catch {
+        $dir_modified
+      }
+    )
+    return ([$dir_modified $lock_modified] | math max)
   }
 
   $dir_modified
