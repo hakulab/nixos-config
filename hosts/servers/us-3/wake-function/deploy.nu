@@ -18,11 +18,11 @@ def main [] {
     "--entry-point=wake"
     "--trigger-http"
     "--allow-unauthenticated"
-    "--service-account=us-3-wake@hakula-infra.iam.gserviceaccount.com"
+    "--service-account=us-3-wake@hakula-ci.iam.gserviceaccount.com"
     $"--env-vars-file=($env_file)"
     "--set-secrets=GITHUB_WEBHOOK_SECRET=github-webhook-secret:latest"
     $"--source=($dir)"
-    "--project=hakula-infra"
+    "--project=hakula-ci"
   ]
 
   if (which gcloud | is-not-empty) {

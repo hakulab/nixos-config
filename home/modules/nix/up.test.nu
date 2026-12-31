@@ -30,7 +30,7 @@ def make-env [
       us-3: {
         instance: "us-3"
         zone: "us-west1-b"
-        project: "hakula-infra"
+        project: "hakula-ci"
         ssh_host: "GCP-US-3"
       }
       tw-1: {
@@ -98,7 +98,7 @@ def "test uses gcloud directly when on PATH" [] {
   assert equal $res.calls [
     {
       command: "gcloud"
-      args: [compute instances start us-3 "--zone=us-west1-b" "--project=hakula-infra"]
+      args: [compute instances start us-3 "--zone=us-west1-b" "--project=hakula-ci"]
     }
     {
       command: "ssh"
@@ -125,7 +125,7 @@ def "test falls back to nix shell when gcloud is absent" [] {
         start
         us-3
         "--zone=us-west1-b"
-        "--project=hakula-infra"
+        "--project=hakula-ci"
       ]
     }
     {

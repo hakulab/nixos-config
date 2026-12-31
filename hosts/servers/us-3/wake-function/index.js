@@ -95,7 +95,7 @@ function targetRunnerLabels() {
 }
 
 async function startInstance() {
-  const project = process.env.GCP_PROJECT || 'hakula-infra';
+  const project = process.env.GCP_PROJECT || 'hakula-ci';
   const zone = process.env.GCP_ZONE || 'us-west1-b';
   const instance = process.env.GCP_INSTANCE || 'us-3';
   const accessToken = await fetchAccessToken();
