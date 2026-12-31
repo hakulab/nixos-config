@@ -72,18 +72,13 @@ def read-target-dir-env [
   }
 
   try {
-    let matched = (
-      open --raw $environ_path
-      | decode utf-8
-      | split row (char nul)
-      | where {|e| $e | str starts-with "CARGO_TARGET_DIR=" }
-      | first
-    )
-    if $matched == null {
-      null
-    } else {
-      $matched | str replace "CARGO_TARGET_DIR=" "" | str trim --right --char "/"
-    }
+    open --raw $environ_path
+    | decode utf-8
+    | split row (char nul)
+    | where {|e| $e | str starts-with "CARGO_TARGET_DIR=" }
+    | first
+    | str replace "CARGO_TARGET_DIR=" ""
+    | str trim --right --char "/"
   } catch {
     null
   }

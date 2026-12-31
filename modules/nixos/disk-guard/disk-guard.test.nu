@@ -179,14 +179,16 @@ def "test active dir skipped via cargo target dir env exact, subpath, and not si
   let ctx = (
     make-env --create-target-dir --du-map {
       repo: 500
-      repo-sub: 500
+      app: 500
+      app-sub: 500
       repo-2: 500
     }
   )
 
   let exact_dir = (make-repo-dir $ctx.target_dir "repo" "202601010000")
-  let sub_dir = (make-repo-dir $ctx.target_dir "repo-sub" "202601020000")
-  make-repo-dir $ctx.target_dir "repo-2" "202601030000" | ignore
+  make-repo-dir $ctx.target_dir "app" "202601020000" | ignore
+  let sub_dir = (make-repo-dir $ctx.target_dir "app-sub" "202601030000")
+  make-repo-dir $ctx.target_dir "repo-2" "202601040000" | ignore
 
   [
     "  201 cargo-nextest cargo-nextest run"
@@ -201,7 +203,7 @@ def "test active dir skipped via cargo target dir env exact, subpath, and not si
   let res = (run-guard $ctx --max-target-bytes 1000)
 
   assert equal $res.run.exit_code 0 $res.run.stderr
-  assert equal $res.remaining ["repo" "repo-sub"]
+  assert equal $res.remaining ["app-sub" "repo"]
   assert equal $res.systemctl_calls []
 }
 
