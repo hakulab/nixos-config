@@ -35,6 +35,7 @@ clangd
 claudeai
 clippy
 cloudreve
+cmdline
 colmena
 commentish
 condarc
@@ -246,6 +247,7 @@ oxalica
 pango
 pcall
 pcdn
+pcent
 pcpull
 pcre
 pcup
@@ -267,6 +269,7 @@ posseg
 ppid
 precmd
 prek
+procs
 proxify
 psmisc
 psql
