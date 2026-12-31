@@ -79,7 +79,7 @@ def run-up [
 
   let run = (
     with-env $env_overrides {
-      run-script $SCRIPT --hosts-file $ctx.hosts_file ...$argv
+      run-script $SCRIPT --config $ctx.hosts_file ...$argv
     }
   )
 

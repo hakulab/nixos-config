@@ -67,9 +67,7 @@ let
     inherit pkgs;
     name = "up";
     script = ./up.nu;
-    flags = {
-      hosts-file = pkgs.writeText "up-hosts.json" (builtins.toJSON upHosts);
-    };
+    config = upHosts;
   };
 
   # ------------------------------------------------------------------------------------------------

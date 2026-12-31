@@ -61,15 +61,15 @@ def wait-for-ssh [ssh_host: string, timeout_seconds: int, interval_seconds: int]
 # Start a GCE instance and wait until SSH accepts connections.
 def main [
   host: string # Host name from data/servers.nix (e.g. us-3)
-  --hosts-file: path # JSON map of host name to instance, zone, project, and ssh_host
+  --config: path # JSON map of host name to instance, zone, project, and ssh_host
   --timeout-seconds: int = 180 # Maximum seconds to wait for SSH readiness
   --interval-seconds: int = 3 # Seconds between SSH readiness checks
 ] {
-  if $hosts_file == null {
-    error make {msg: "Missing required --hosts-file path"}
+  if $config == null {
+    error make {msg: "Missing required --config path"}
   }
 
-  let target = (resolve-host $hosts_file $host)
+  let target = (resolve-host $config $host)
   start-instance $target.instance $target.zone $target.project
   wait-for-ssh $target.ssh_host $timeout_seconds $interval_seconds
 }
