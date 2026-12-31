@@ -74,6 +74,8 @@ let
       libDirs = [ scriptsDir ];
       flags = {
         inherit phase;
+        max-target-mb = toString (cfg.perSlotTargetGiB * 1024);
+        max-disk-pct = toString cfg.perSlotDiskPct;
       };
     };
 
@@ -91,8 +93,10 @@ let
     ];
     libDirs = [ scriptsDir ];
     flags = {
-      cargo-home-root = cargoHomeRoot;
       cargo-target-root = cargoTargetRoot;
+      cargo-home-root = cargoHomeRoot;
+      max-target-mb = toString (cfg.maxTargetGiB * 1024);
+      max-disk-pct = toString cfg.maxDiskPct;
     };
   };
 
@@ -134,6 +138,60 @@ in
       type = lib.types.attrsOf (lib.types.submodule poolOptions);
       default = { };
       description = "Per-organization or per-repository runner pool configurations";
+    };
+
+    maxTargetGiB = lib.mkOption {
+      type = lib.types.ints.positive;
+      default = 18;
+      description = "Maximum total size in GiB across all runner Cargo target directories";
+    };
+
+    maxDiskPct = lib.mkOption {
+      type = lib.types.ints.between 1 100;
+      default = 70;
+      description = "Root disk usage percentage threshold for pruning inactive Cargo registries";
+    };
+
+    perSlotTargetGiB = lib.mkOption {
+      type = lib.types.ints.positive;
+      default = 4;
+      description = "Maximum size in GiB for a single runner slot Cargo target directory";
+    };
+
+    perSlotDiskPct = lib.mkOption {
+      type = lib.types.ints.between 1 100;
+      default = 60;
+      description = "Filesystem usage percentage threshold for per-job Cargo cache cleanup";
+    };
+
+    checkInterval = lib.mkOption {
+      type = lib.types.str;
+      default = "15min";
+      description = "Systemd timer interval between runner disk guard checks";
+    };
+
+    memoryHigh = lib.mkOption {
+      type = lib.types.str;
+      default = "16G";
+      description = "Systemd MemoryHigh soft limit for each runner service";
+    };
+
+    memoryMax = lib.mkOption {
+      type = lib.types.str;
+      default = "24G";
+      description = "Systemd MemoryMax hard limit for each runner service";
+    };
+
+    cargoBuildJobs = lib.mkOption {
+      type = lib.types.ints.positive;
+      default = 6;
+      description = "Parallel Cargo build jobs per runner slot";
+    };
+
+    rustTestThreads = lib.mkOption {
+      type = lib.types.ints.positive;
+      default = 6;
+      description = "Parallel Rust test threads per runner slot";
     };
   };
 
@@ -183,23 +241,25 @@ in
           extraEnvironment = {
             ACTIONS_RUNNER_HOOK_JOB_COMPLETED = lib.getExe jobCompletedHookScript;
             ACTIONS_RUNNER_HOOK_JOB_STARTED = lib.getExe jobStartedHookScript;
-            CARGO_BUILD_JOBS = "6";
+            CARGO_BUILD_JOBS = toString cfg.cargoBuildJobs;
             CARGO_HOME = slotCargoHome;
             CARGO_INCREMENTAL = "0";
             CARGO_PROFILE_DEV_DEBUG = "line-tables-only";
             CARGO_TARGET_DIR = slotTargetDir;
             CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS = "-C link-arg=-fuse-ld=mold";
             GITHUB_RUNNER_WORK_DIR = slotWorkDir;
-            RUST_TEST_THREADS = "6";
+            RUST_TEST_THREADS = toString cfg.rustTestThreads;
           };
           serviceOverrides = {
-            MemoryHigh = "16G";
-            MemoryMax = "24G";
+            MemoryHigh = cfg.memoryHigh;
+            MemoryMax = cfg.memoryMax;
             ReadWritePaths = [
               slotCargoHome
               slotTargetDir
               slotWorkDir
             ];
+            # Ephemeral runners exit after every job, so keep a fixed 10s restart without
+            # repoLib.systemd.restartUnit's RestartSteps backoff.
             Restart = lib.mkForce "always";
             RestartSec = "10s";
             # Playwright's headless Chromium zygote calls capset(2) even under --no-sandbox.
@@ -213,23 +273,35 @@ in
     # Systemd
     # ----------------------------------------------------------------------------------------------
     systemd = {
-      services.github-runners-disk-guard = {
-        description = "Enforce global Cargo cache and disk bounds for GitHub Actions runners";
-        serviceConfig = repoLib.systemd.hardening // {
-          Type = "oneshot";
-          ExecStart = lib.getExe diskGuardPackage;
-          ReadWritePaths = [
-            cargoHomeRoot
-            cargoTargetRoot
-          ];
+      services =
+        lib.listToAttrs (
+          map (
+            slot:
+            lib.nameValuePair "github-runner-${slot.slotName}" {
+              unitConfig.StartLimitBurst = lib.mkForce 0;
+            }
+          ) allSlots
+        )
+        // {
+          github-runners-disk-guard = {
+            description = "Enforce global Cargo cache and disk bounds for GitHub Actions runners";
+            serviceConfig = repoLib.systemd.hardening // {
+              Type = "oneshot";
+              ExecStart = lib.getExe diskGuardPackage;
+              ReadWritePaths = [
+                cargoHomeRoot
+                cargoTargetRoot
+              ];
+            };
+          };
         };
-      };
 
       timers.github-runners-disk-guard = {
+        description = "Periodic disk guard for GitHub Actions runner Cargo caches";
         wantedBy = [ "timers.target" ];
         timerConfig = {
           OnBootSec = "5min";
-          OnUnitActiveSec = "15min";
+          OnUnitActiveSec = cfg.checkInterval;
         };
       };
 

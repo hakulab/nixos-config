@@ -9,19 +9,12 @@ export def dir-size-mb [dir: path]: nothing -> oneof<int, nothing> {
     return null
   }
 
-  let field = (
+  try {
     $result.stdout
     | str trim
     | split row --regex '\s+'
-    | get -o 0
-    | default ""
-  )
-  if ($field | is-empty) {
-    return null
-  }
-
-  try {
-    $field | into int
+    | first
+    | into int
   } catch {
     null
   }
@@ -34,19 +27,12 @@ export def disk-usage-pct [target: path]: nothing -> oneof<int, nothing> {
     return null
   }
 
-  let digits = (
+  try {
     $result.stdout
     | lines
     | last
-    | default ""
     | str replace --all --regex '[^0-9]' ""
-  )
-  if ($digits | is-empty) {
-    return null
-  }
-
-  try {
-    $digits | into int
+    | into int
   } catch {
     null
   }
@@ -68,7 +54,7 @@ export def clear-dir-contents [
         -mindepth 1
         -type d
         ! -perm -u+rwx
-        -exec chmod u+rwx -- "{}" ";"
+        -exec chmod u+rwx -- "{}" "+"
       | complete
       | ignore
     )
@@ -82,49 +68,5 @@ export def clear-dir-contents [
   )
   if $result.exit_code != 0 {
     do $on_warn $"Warning: partial failure clearing ($dir)"
-  }
-}
-
-# Measure dir size, clear its contents, and log the reclaimed size.
-export def clear-dir-and-log [
-  dir: path
-  log_fn: closure
-]: nothing -> nothing {
-  let size_mb = (dir-size-mb $dir)
-  clear-dir-contents $dir $log_fn
-  let suffix = if $size_mb != null {
-    $" \(reclaimed ~($size_mb) MiB\)"
-  } else {
-    ""
-  }
-  do $log_fn $"Cleared ($dir)($suffix)"
-}
-
-# Expand child strictly and return it only when strictly contained inside parent.
-export def resolve-contained-path [
-  parent: path
-  child: path
-]: nothing -> oneof<string, nothing> {
-  let real_parent = (
-    try {
-      $parent | path expand --strict
-    } catch {
-      return null
-    }
-  )
-
-  let real_child = (
-    try {
-      $child | path expand --strict
-    } catch {
-      return null
-    }
-  )
-
-  let prefix = $"($real_parent | str trim --right --char '/')/"
-  if $real_child != $real_parent and ($real_child | str starts-with $prefix) {
-    $real_child
-  } else {
-    null
   }
 }

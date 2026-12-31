@@ -54,10 +54,16 @@ def make-slot-target [
   target_root: path
   slot_name: string
   timestamp: string
+  --lock-timestamp: string
 ]: nothing -> path {
   let dir = ($target_root | path join $slot_name)
   mkdir $dir
   "payload" | save --raw ($dir | path join "blob")
+  if $lock_timestamp != null {
+    let lock_file = ($dir | path join ".cargo-lock")
+    "" | save --raw $lock_file
+    ^touch -t $lock_timestamp $lock_file
+  }
   ^touch -t $timestamp $dir
   $dir
 }
@@ -125,10 +131,7 @@ def "test within-cap targets and below-threshold registries stay intact" [] {
   let ctx = (
     make-ctx
       --create-roots
-      --du-map {
-        "cargo-target": 12000
-        "org-1": 12000
-      }
+      --du-map {org-1: 12000}
       --df-pct 45
   )
 
@@ -143,25 +146,24 @@ def "test within-cap targets and below-threshold registries stay intact" [] {
   assert ($h1 | path join "registry/src/a.rs" | path exists)
 }
 
-def "test global cap evicts oldest slots by mtime order until within cap" [] {
+def "test global cap evicts oldest slots using mtime and cargo-lock precedence" [] {
   let ctx = (
     make-ctx
       --create-roots
       --du-map {
-        "cargo-target": 26000
-        "org-1": 9000
-        "org-2": 6000
-        "org-3": 6000
-        "org-4": 5000
+        org-1: 9000
+        org-2: 6000
+        org-3: 6000
+        org-4: 5000
       }
       --df-pct 40
   )
 
-  # Mtime order (out of alphabetical order): org-2, org-3, org-4, org-1.
-  let s1 = (make-slot-target $ctx.target_root "org-1" "202601040000")
-  let s2 = (make-slot-target $ctx.target_root "org-2" "202601010000")
-  let s3 = (make-slot-target $ctx.target_root "org-3" "202601020000")
-  let s4 = (make-slot-target $ctx.target_root "org-4" "202601030000")
+  # org-1 has the oldest dir mtime, but its .cargo-lock makes it the newest slot.
+  let s1 = (make-slot-target $ctx.target_root "org-1" "202601010000" --lock-timestamp "202601050000")
+  let s2 = (make-slot-target $ctx.target_root "org-2" "202601020000")
+  let s3 = (make-slot-target $ctx.target_root "org-3" "202601030000")
+  let s4 = (make-slot-target $ctx.target_root "org-4" "202601040000")
 
   let run = (run-guard $ctx --max-target-mb 18432)
 
@@ -179,11 +181,10 @@ def "test active slots skipped via comm and cmdline while idle listener slot is 
     make-ctx
       --create-roots
       --du-map {
-        "cargo-target": 25000
-        "org-1": 7000
-        "org-2": 7000
-        "org-3": 7000
-        "org-4": 4000
+        org-1: 7000
+        org-2: 7000
+        org-3: 7000
+        org-4: 4000
       }
       --cgroup-map {
         "github-runner-org-1.service": "/system.slice/github-runner-org-1.service"
@@ -200,11 +201,7 @@ def "test active slots skipped via comm and cmdline while idle listener slot is 
 
   register-cgroup-proc $ctx "/system.slice/github-runner-org-1.service" "101" "cargo"
   (
-    register-cgroup-proc
-      $ctx
-      "/system.slice/github-runner-org-2.service"
-      "102"
-      "dotnet"
+    register-cgroup-proc $ctx "/system.slice/github-runner-org-2.service/worker" "102" "dotnet"
       --cmdline "dotnet\u{0}/bin/Runner.Worker.dll"
   )
   register-cgroup-proc $ctx "/system.slice/github-runner-org-3.service" "103" "Runner.Listener"
@@ -224,7 +221,6 @@ def "test high root disk prunes inactive registries, skips active slots, and blo
     make-ctx
       --create-roots
       --du-map {
-        "cargo-target": 1000
         cache: 100
         src: 200
       }
@@ -246,6 +242,14 @@ def "test high root disk prunes inactive registries, skips active slots, and blo
   mkdir $escape_slot
   ^ln -s $outside_reg ($escape_slot | path join "registry")
 
+  # Point org-4/registry/cache at an outside directory while registry/ itself is a real dir.
+  let outside_cache = ($ctx.root | path join "outside-cache")
+  mkdir $outside_cache
+  "keep" | save --raw ($outside_cache | path join "keep.txt")
+  let escape_subdir_slot = ($ctx.home_root | path join "org-4")
+  mkdir ($escape_subdir_slot | path join "registry")
+  ^ln -s $outside_cache ($escape_subdir_slot | path join "registry/cache")
+
   let run = (run-guard $ctx --max-disk-pct 70)
 
   assert equal $run.exit_code 0 $run.stderr
@@ -257,38 +261,50 @@ def "test high root disk prunes inactive registries, skips active slots, and blo
   assert ($idle_home | path join "registry/src" | path exists)
   assert not ($idle_home | path join "registry/src/a.rs" | path exists)
   assert ($outside_reg | path join "cache/keep.txt" | path exists)
+  assert ($outside_cache | path join "keep.txt" | path exists)
 }
 
 def "test tool failures degrade safely and systemctl failure fails closed" [] {
-  let du_ctx = (make-ctx --create-roots --du-map { "cargo-target": "fail" } --df-exit 1)
+  let du_ctx = (
+    make-ctx
+      --create-roots
+      --du-map {
+        org-1: "fail"
+        org-2: 12000
+        org-3: 10000
+      }
+      --df-exit 1
+  )
   let s1 = (make-slot-target $du_ctx.target_root "org-1" "202601010000")
+  let s2 = (make-slot-target $du_ctx.target_root "org-2" "202601020000")
+  let s3 = (make-slot-target $du_ctx.target_root "org-3" "202601030000")
   let h1 = (make-slot-registry $du_ctx.home_root "org-1")
 
-  let du_run = (run-guard $du_ctx --max-target-mb 1000 --max-disk-pct 10)
+  let du_run = (run-guard $du_ctx --max-target-mb 15000 --max-disk-pct 10)
   assert equal $du_run.exit_code 0 $du_run.stderr
-  assert str contains $du_run.stdout "Warning: failed to measure size"
+  assert str contains $du_run.stdout "Warning: skipping"
   assert str contains $du_run.stdout "Warning: failed to measure filesystem usage"
   assert ($s1 | path join "blob" | path exists)
+  assert ($s2 | path exists)
+  assert not ($s2 | path join "blob" | path exists)
+  assert ($s3 | path join "blob" | path exists)
   assert ($h1 | path join "registry/cache/a.crate" | path exists)
 
   let sys_ctx = (
     make-ctx
       --create-roots
-      --du-map {
-        "cargo-target": 25000
-        "org-1": 25000
-      }
+      --du-map {org-1: 25000}
       --df-pct 90
       --systemctl-exit 1
   )
-  let s2 = (make-slot-target $sys_ctx.target_root "org-1" "202601010000")
-  let h2 = (make-slot-registry $sys_ctx.home_root "org-1")
+  let sys_slot = (make-slot-target $sys_ctx.target_root "org-1" "202601010000")
+  let sys_home = (make-slot-registry $sys_ctx.home_root "org-1")
 
   let sys_run = (run-guard $sys_ctx --max-target-mb 1000 --max-disk-pct 70)
   assert equal $sys_run.exit_code 0 $sys_run.stderr
   assert str contains $sys_run.stdout "assuming active"
-  assert ($s2 | path join "blob" | path exists)
-  assert ($h2 | path join "registry/cache/a.crate" | path exists)
+  assert ($sys_slot | path join "blob" | path exists)
+  assert ($sys_home | path join "registry/cache/a.crate" | path exists)
 }
 
 def "test missing target and home roots succeed cleanly" [] {

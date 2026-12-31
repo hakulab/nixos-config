@@ -8,7 +8,6 @@ use common.nu [
   clear-dir-contents
   dir-size-mb
   disk-usage-pct
-  resolve-contained-path
 ]
 
 const ACTIVE_COMMS = [
@@ -19,6 +18,38 @@ const ACTIVE_COMMS = [
 
 def log [msg: string]: nothing -> nothing {
   print $"[disk-guard] ($msg)"
+}
+
+def dir-mtime [
+  dir: path
+  dir_modified: datetime
+]: nothing -> datetime {
+  let lock_file = ($dir | path join ".cargo-lock")
+  if ($lock_file | path exists) {
+    return ([$dir_modified (ls $lock_file | first | get modified)] | math max)
+  }
+
+  $dir_modified
+}
+
+def list-slot-targets [cargo_target_root: path]: nothing -> list<record> {
+  ls $cargo_target_root
+  | where type == "dir"
+  | each {|entry|
+    let size_mb = (dir-size-mb $entry.name)
+    if $size_mb == null {
+      log $"Warning: skipping ($entry.name), failed to measure size"
+      null
+    } else {
+      {
+        path: $entry.name
+        size_mb: $size_mb
+        modified: (dir-mtime $entry.name $entry.modified)
+      }
+    }
+  }
+  | compact
+  | sort-by modified
 }
 
 def slot-is-active [
@@ -60,34 +91,28 @@ def slot-is-active [
   }
 
   for pid in ($procs_res.stdout | lines | where {|p| $p | is-not-empty }) {
-    let comm_path = ($proc_dir | path join $pid "comm")
-    if ($comm_path | path exists) {
-      let comm = (
-        try {
-          open --raw $comm_path | into string | str trim
-        } catch {
-          ""
-        }
-      )
-      if $comm in $ACTIVE_COMMS {
-        return true
+    let comm = (
+      try {
+        open --raw ($proc_dir | path join $pid "comm") | into string | str trim
+      } catch {
+        ""
       }
+    )
+    if $comm in $ACTIVE_COMMS {
+      return true
     }
 
-    let cmdline_path = ($proc_dir | path join $pid "cmdline")
-    if ($cmdline_path | path exists) {
-      let cmdline = (
-        try {
-          open --raw $cmdline_path
-          | decode utf-8
-          | str replace --all (char nul) " "
-        } catch {
-          ""
-        }
-      )
-      if ($cmdline | str contains "Runner.Worker") {
-        return true
+    let cmdline = (
+      try {
+        open --raw ($proc_dir | path join $pid "cmdline")
+        | decode utf-8
+        | str replace --all (char nul) " "
+      } catch {
+        ""
       }
+    )
+    if ($cmdline | str contains "Runner.Worker") {
+      return true
     }
   }
 
@@ -104,50 +129,34 @@ def enforce-global-target-cap [
     return
   }
 
-  let initial_mb = (dir-size-mb $cargo_target_root)
-  if $initial_mb == null {
-    log $"Warning: failed to measure size of ($cargo_target_root)"
-    return
-  }
-
-  mut total_mb: int = $initial_mb
+  let slots = (list-slot-targets $cargo_target_root)
+  mut total_mb: int = ($slots | get size_mb | append 0 | math sum)
 
   if $total_mb <= $max_target_mb {
     log $"Global target cache within cap \(($total_mb) MiB / ($max_target_mb) MiB\)"
     return
   }
 
-  log (
-    $"Global target cache exceeds cap \(($total_mb) MiB > ($max_target_mb) MiB\), "
-    + "evicting oldest inactive slots"
-  )
-
-  let slots = (
-    ls $cargo_target_root
-    | where type == "dir"
-    | sort-by modified
-  )
+  log $"Global target cache exceeds cap \(($total_mb) MiB > ($max_target_mb) MiB\), evicting oldest inactive slots"
 
   for entry in $slots {
     if $total_mb <= $max_target_mb {
       break
     }
 
-    let slot_dir = $entry.name
-    let slot_mb = (dir-size-mb $slot_dir)
-    if $slot_mb == null or $slot_mb <= 0 {
+    if $entry.size_mb <= 0 {
       continue
     }
 
-    let slot_name = ($slot_dir | path basename)
+    let slot_name = ($entry.path | path basename)
     if (slot-is-active $slot_name $cgroup_root $proc_dir) {
       log $"Skipping active slot ($slot_name)"
       continue
     }
 
-    clear-dir-contents $slot_dir {|msg| log $msg }
-    $total_mb = if $total_mb > $slot_mb { $total_mb - $slot_mb } else { 0 }
-    log $"Evicted ($slot_dir) \(reclaimed ~($slot_mb) MiB, estimated remaining ~($total_mb) MiB\)"
+    clear-dir-contents $entry.path {|msg| log $msg }
+    $total_mb = if $total_mb > $entry.size_mb { $total_mb - $entry.size_mb } else { 0 }
+    log $"Evicted ($entry.path) \(reclaimed ~($entry.size_mb) MiB, estimated remaining ~($total_mb) MiB\)"
   }
 }
 
@@ -184,7 +193,7 @@ def prune-cargo-registries [
     let slot_dir = $entry.name
     let slot_name = ($slot_dir | path basename)
     let registry_dir = ($slot_dir | path join "registry")
-    let registry_type = ($registry_dir | path type)
+    let registry_type = ($registry_dir | path type | default "")
 
     if $registry_type == "symlink" {
       log $"Warning: refusing to clear ($registry_dir) \(symlink\)"
@@ -202,7 +211,7 @@ def prune-cargo-registries [
       ($registry_dir | path join "cache")
       ($registry_dir | path join "src")
     ] {
-      let subdir_type = ($subdir | path type)
+      let subdir_type = ($subdir | path type | default "")
       if $subdir_type == "symlink" {
         log $"Warning: refusing to clear ($subdir) \(symlink\)"
         continue
@@ -211,25 +220,19 @@ def prune-cargo-registries [
         continue
       }
 
-      let real_subdir = (resolve-contained-path $slot_dir $subdir)
-      if $real_subdir == null {
-        log $"Warning: refusing to clear ($subdir) outside ($slot_dir)"
-        continue
-      }
-
-      let subdir_mb = (dir-size-mb $real_subdir)
+      let subdir_mb = (dir-size-mb $subdir)
       if (slot-is-active $slot_name $cgroup_root $proc_dir) {
         log $"Skipping registry prune for active slot ($slot_name)"
         break
       }
 
-      clear-dir-contents $real_subdir {|msg| log $msg }
+      clear-dir-contents $subdir {|msg| log $msg }
       let suffix = if $subdir_mb != null {
         $" \(reclaimed ~($subdir_mb) MiB\)"
       } else {
         ""
       }
-      log $"Cleared ($real_subdir)($suffix)"
+      log $"Cleared ($subdir)($suffix)"
     }
   }
 }

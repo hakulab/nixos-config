@@ -44,10 +44,12 @@ def make-ctx [
 def run-hook [
   ctx: record
   phase: string = "completed"
+  --work-dir: string
   --workspace: string
   --max-target-mb: int = 4096
   --max-disk-pct: int = 60
 ]: nothing -> record {
+  let wd = if $work_dir != null { $work_dir } else { $ctx.work_dir }
   let ws = if $workspace != null { $workspace } else { $ctx.workspace }
   let env_overrides = {
     PATH: ($env.PATH | prepend $env.NU_TEST_STUBS)
@@ -56,7 +58,7 @@ def run-hook [
     STUB_DF_EXIT: $ctx.df_exit
     CARGO_HOME: $ctx.cargo_home
     CARGO_TARGET_DIR: $ctx.target_dir
-    GITHUB_RUNNER_WORK_DIR: $ctx.work_dir
+    GITHUB_RUNNER_WORK_DIR: $wd
     GITHUB_WORKSPACE: $ws
   }
 
@@ -70,27 +72,23 @@ def run-hook [
   }
 }
 
-def "test started phase preserves workspace and refreshes kept target mtime" [] {
-  let ctx = (make-ctx --du-map { "org-1": 100 } --df-pct 30)
+def "test started phase preserves workspace and keeps under-cap target" [] {
+  let ctx = (make-ctx --du-map {org-1: 100} --df-pct 30)
   "keep" | save --raw ($ctx.workspace | path join "file.txt")
   "artifact" | save --raw ($ctx.target_dir | path join "bin")
-  ^touch -t "202501010000" $ctx.target_dir
-  let before = (ls --directory $ctx.target_dir | first | get modified)
 
   let run = (run-hook $ctx "started")
 
   assert equal $run.exit_code 0 $run.stderr
   assert ($ctx.workspace | path join "file.txt" | path exists)
   assert ($ctx.target_dir | path join "bin" | path exists)
-  let after = (ls --directory $ctx.target_dir | first | get modified)
-  assert ($after > $before) "expected touch to advance target_dir mtime"
 }
 
 def "test completed phase clears read-only workspace dirs and preserves symlinks" [] {
   let ctx = (
     make-ctx
       --du-map {
-        "org-1": 100
+        org-1: 100
         repo: 5
       }
       --df-pct 30
@@ -108,12 +106,13 @@ def "test completed phase clears read-only workspace dirs and preserves symlinks
   let run = (run-hook $ctx "completed")
 
   assert equal $run.exit_code 0 $run.stderr
+  assert ($ctx.workspace | path exists)
   assert not ($ro_dir | path exists)
   assert (($ctx.work_dir | path join ".runner" | path type) == "symlink")
 }
 
-def "test completed phase refuses symlink escape and wiping work dir itself" [] {
-  let ctx = (make-ctx --du-map { "org-1": 100 } --df-pct 30)
+def "test completed phase refuses symlink escape, sibling prefix, self, and empty work dir" [] {
+  let ctx = (make-ctx --du-map {org-1: 100} --df-pct 30)
   let outside_sub = ($ctx.root | path join "outside/sub")
   mkdir $outside_sub
   "secret" | save --raw ($outside_sub | path join "keep.txt")
@@ -127,18 +126,33 @@ def "test completed phase refuses symlink escape and wiping work dir itself" [] 
   assert str contains $escape_run.stdout "refusing to clear"
   assert ($outside_sub | path join "keep.txt" | path exists)
 
+  let sibling_dir = ($ctx.root | path join "work/org-1-other")
+  mkdir $sibling_dir
+  "sibling" | save --raw ($sibling_dir | path join "keep.txt")
+
+  let sibling_run = (run-hook $ctx "completed" --workspace $sibling_dir)
+  assert equal $sibling_run.exit_code 0 $sibling_run.stderr
+  assert str contains $sibling_run.stdout "refusing to clear"
+  assert ($sibling_dir | path join "keep.txt" | path exists)
+
   "keep-work" | save --raw ($ctx.work_dir | path join "sentinel")
   let self_run = (run-hook $ctx "completed" --workspace $ctx.work_dir)
   assert equal $self_run.exit_code 0 $self_run.stderr
   assert str contains $self_run.stdout "refusing to clear"
   assert ($ctx.work_dir | path join "sentinel" | path exists)
+
+  "keep-ws" | save --raw ($ctx.workspace | path join "keep.txt")
+  let empty_wd_run = (run-hook $ctx "completed" --work-dir "")
+  assert equal $empty_wd_run.exit_code 0 $empty_wd_run.stderr
+  assert str contains $empty_wd_run.stdout "skipping workspace cleanup"
+  assert ($ctx.workspace | path join "keep.txt" | path exists)
 }
 
 def "test over-cap target clears target only when disk usage is below threshold" [] {
   let ctx = (
     make-ctx
       --du-map {
-        "org-1": 5000
+        org-1: 5000
         repo: 1
       }
       --df-pct 45
@@ -160,7 +174,7 @@ def "test high disk usage clears target and both cargo registry dirs" [] {
   let ctx = (
     make-ctx
       --du-map {
-        "org-1": 500
+        org-1: 500
         repo: 1
         cache: 10
         src: 20
@@ -183,7 +197,7 @@ def "test high disk usage clears target and both cargo registry dirs" [] {
 }
 
 def "test du and df failures warn and keep caches without aborting" [] {
-  let du_ctx = (make-ctx --du-map { "org-1": "fail" } --df-pct 90)
+  let du_ctx = (make-ctx --du-map {org-1: "fail"} --df-pct 90)
   "obj" | save --raw ($du_ctx.target_dir | path join "a.o")
 
   let du_run = (run-hook $du_ctx "started")
@@ -191,7 +205,7 @@ def "test du and df failures warn and keep caches without aborting" [] {
   assert str contains $du_run.stdout "Warning: failed to measure size"
   assert ($du_ctx.target_dir | path join "a.o" | path exists)
 
-  let df_ctx = (make-ctx --du-map { "org-1": 5000 } --df-exit 1)
+  let df_ctx = (make-ctx --du-map {org-1: 5000} --df-exit 1)
   "obj" | save --raw ($df_ctx.target_dir | path join "a.o")
 
   let df_run = (run-hook $df_ctx "started")

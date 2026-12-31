@@ -5,11 +5,9 @@
 # ==================================================================================================
 
 use common.nu [
-  clear-dir-and-log
   clear-dir-contents
   dir-size-mb
   disk-usage-pct
-  resolve-contained-path
 ]
 
 def log [
@@ -17,6 +15,48 @@ def log [
   msg: string
 ]: nothing -> nothing {
   print $"[job-($phase)] ($msg)"
+}
+
+def clear-dir-and-log [
+  dir: path
+  log_fn: closure
+]: nothing -> nothing {
+  let size_mb = (dir-size-mb $dir)
+  clear-dir-contents $dir $log_fn
+  let suffix = if $size_mb != null {
+    $" \(reclaimed ~($size_mb) MiB\)"
+  } else {
+    ""
+  }
+  do $log_fn $"Cleared ($dir)($suffix)"
+}
+
+def resolve-contained-path [
+  parent: path
+  child: path
+]: nothing -> oneof<string, nothing> {
+  let real_parent = (
+    try {
+      $parent | path expand --strict
+    } catch {
+      return null
+    }
+  )
+
+  let real_child = (
+    try {
+      $child | path expand --strict
+    } catch {
+      return null
+    }
+  )
+
+  let prefix = $"($real_parent | str trim --right --char '/')/"
+  if $real_child != $real_parent and ($real_child | str starts-with $prefix) {
+    $real_child
+  } else {
+    null
+  }
 }
 
 def clean-workspace [
@@ -81,11 +121,7 @@ def clean-cargo-caches [
       }
     }
   } else {
-    ^touch -- $target_dir | complete | ignore
-    log $phase (
-      $"Kept ($target_dir) \(($target_mb) MiB / ($max_target_mb) MiB cap, "
-      + $"disk usage ($disk_pct)% / ($max_disk_pct)% max\)"
-    )
+    log $phase $"Kept ($target_dir) \(($target_mb) MiB / ($max_target_mb) MiB cap, disk usage ($disk_pct)% / ($max_disk_pct)% max\)"
   }
 }
 
