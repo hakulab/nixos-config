@@ -1,14 +1,14 @@
 #!/usr/bin/env nu
 
 # ==================================================================================================
-# Start US-3 Helper Tests
+# Start GCP Host Helper Tests
 # ==================================================================================================
 
 use std/assert
 use test-runner.testlib.nu [run-script]
 
 const SCRIPT_DIR = path self "."
-const SCRIPT = ($SCRIPT_DIR | path join "us3-up.nu")
+const SCRIPT = ($SCRIPT_DIR | path join "up.nu")
 
 def make-env [
   --with-gcloud
@@ -20,10 +20,29 @@ def make-env [
   let bin = ($root | path join "bin")
   let log = ($root | path join "stub.log")
   let ssh_count_file = ($root | path join "ssh-count")
+  let hosts_file = ($root | path join "hosts.json")
 
   mkdir $bin
   "" | save --raw $log
   "0" | save --raw $ssh_count_file
+  (
+    {
+      us-3: {
+        instance: "us-3"
+        zone: "us-west1-b"
+        project: "hakula-infra"
+        ssh_host: "GCP-US-3"
+      }
+      tw-1: {
+        instance: "tw-1"
+        zone: "asia-east1-b"
+        project: "hakula-infra"
+        ssh_host: "GCP-TW-1"
+      }
+    }
+    | to json
+    | save --raw $hosts_file
+  )
 
   let stubs = if $with_gcloud {
     ["gcloud" "nix" "ssh"]
@@ -37,6 +56,7 @@ def make-env [
   {
     bin: $bin
     log: $log
+    hosts_file: $hosts_file
     ssh_count_file: $ssh_count_file
     gcloud_exit: ($gcloud_exit | into string)
     nix_exit: ($nix_exit | into string)
@@ -44,7 +64,7 @@ def make-env [
   }
 }
 
-def run-us3-up [
+def run-up [
   ctx: record
   argv: list<string> = []
 ]: nothing -> record {
@@ -59,7 +79,7 @@ def run-us3-up [
 
   let run = (
     with-env $env_overrides {
-      run-script $SCRIPT ...$argv
+      run-script $SCRIPT --hosts-file $ctx.hosts_file ...$argv
     }
   )
 
@@ -71,7 +91,7 @@ def run-us3-up [
 
 def "test uses gcloud directly when on PATH" [] {
   let ctx = (make-env --with-gcloud --ssh-failures 0)
-  let res = (run-us3-up $ctx [--timeout-seconds 5 --interval-seconds 0])
+  let res = (run-up $ctx [us-3 --timeout-seconds 5 --interval-seconds 0])
 
   assert equal $res.run.exit_code 0 $res.run.stderr
   assert ($res.run.stderr | str contains "GCP-US-3 is ready")
@@ -89,7 +109,7 @@ def "test uses gcloud directly when on PATH" [] {
 
 def "test falls back to nix shell when gcloud is absent" [] {
   let ctx = (make-env --ssh-failures 0)
-  let res = (run-us3-up $ctx [--timeout-seconds 5 --interval-seconds 0])
+  let res = (run-up $ctx [us-3 --timeout-seconds 5 --interval-seconds 0])
 
   assert equal $res.run.exit_code 0 $res.run.stderr
   assert equal $res.calls [
@@ -117,7 +137,7 @@ def "test falls back to nix shell when gcloud is absent" [] {
 
 def "test retries ssh until ready" [] {
   let ctx = (make-env --with-gcloud --ssh-failures 2)
-  let res = (run-us3-up $ctx [--timeout-seconds 5 --interval-seconds 0])
+  let res = (run-up $ctx [us-3 --timeout-seconds 5 --interval-seconds 0])
 
   assert equal $res.run.exit_code 0 $res.run.stderr
   assert ($res.run.stderr | str contains "GCP-US-3 is ready")
@@ -126,7 +146,7 @@ def "test retries ssh until ready" [] {
 
 def "test fails on ssh readiness timeout" [] {
   let ctx = (make-env --with-gcloud --ssh-failures 10)
-  let res = (run-us3-up $ctx [--timeout-seconds 0 --interval-seconds 0])
+  let res = (run-up $ctx [us-3 --timeout-seconds 0 --interval-seconds 0])
 
   assert ($res.run.exit_code != 0)
   assert ($res.run.stderr | str contains "Timed out waiting for GCP-US-3 after 0s")
@@ -134,7 +154,7 @@ def "test fails on ssh readiness timeout" [] {
 
 def "test gcloud failure aborts before polling ssh" [] {
   let ctx = (make-env --with-gcloud --gcloud-exit 1)
-  let res = (run-us3-up $ctx [--timeout-seconds 5 --interval-seconds 0])
+  let res = (run-up $ctx [us-3 --timeout-seconds 5 --interval-seconds 0])
 
   assert equal $res.run.exit_code 1
   assert equal ($res.calls | where command == "ssh") []
@@ -142,8 +162,18 @@ def "test gcloud failure aborts before polling ssh" [] {
 
 def "test nix shell failure aborts before polling ssh" [] {
   let ctx = (make-env --nix-exit 1)
-  let res = (run-us3-up $ctx [--timeout-seconds 5 --interval-seconds 0])
+  let res = (run-up $ctx [us-3 --timeout-seconds 5 --interval-seconds 0])
 
   assert equal $res.run.exit_code 1
   assert equal ($res.calls | where command == "ssh") []
+}
+
+def "test unknown host fails with available hosts list" [] {
+  let ctx = (make-env --with-gcloud)
+  let res = (run-up $ctx [us-9 --timeout-seconds 5 --interval-seconds 0])
+
+  assert ($res.run.exit_code != 0)
+  assert ($res.run.stderr | str contains "Unknown host 'us-9'")
+  assert ($res.run.stderr | str contains "Available hosts: tw-1, us-3")
+  assert equal $res.calls []
 }

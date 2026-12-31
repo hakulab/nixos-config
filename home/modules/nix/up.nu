@@ -1,8 +1,20 @@
 #!/usr/bin/env nu
 
 # ==================================================================================================
-# Start US-3 and Wait for SSH
+# Start a GCP Host and Wait for SSH
 # ==================================================================================================
+
+def resolve-host [hosts_file: path, host: string]: nothing -> record {
+  let hosts = ($hosts_file | open)
+  let target = ($hosts | get --optional $host)
+
+  if $target == null {
+    let available = ($hosts | columns | sort | str join ", ")
+    error make {msg: $"Unknown host '($host)'. Available hosts: ($available)"}
+  }
+
+  $target
+}
 
 def start-instance [instance: string, zone: string, project: string] {
   let args = [
@@ -46,15 +58,18 @@ def wait-for-ssh [ssh_host: string, timeout_seconds: int, interval_seconds: int]
   }
 }
 
-# Start the us-3 GCE instance and wait until SSH accepts connections.
+# Start a GCE instance and wait until SSH accepts connections.
 def main [
-  --instance: string = "us-3" # Compute Engine instance name
-  --zone: string = "us-west1-b" # Compute Engine zone
-  --project: string = "hakula-infra" # GCP project ID
-  --ssh-host: string = "GCP-US-3" # SSH host alias to poll for readiness
+  host: string # Host name from data/servers.nix (e.g. us-3)
+  --hosts-file: path # JSON map of host name to instance, zone, project, and ssh_host
   --timeout-seconds: int = 180 # Maximum seconds to wait for SSH readiness
-  --interval-seconds: int = 3 # Seconds between SSH readiness probes
+  --interval-seconds: int = 3 # Seconds between SSH readiness checks
 ] {
-  start-instance $instance $zone $project
-  wait-for-ssh $ssh_host $timeout_seconds $interval_seconds
+  if $hosts_file == null {
+    error make {msg: "Missing required --hosts-file path"}
+  }
+
+  let target = (resolve-host $hosts_file $host)
+  start-instance $target.instance $target.zone $target.project
+  wait-for-ssh $target.ssh_host $timeout_seconds $interval_seconds
 }

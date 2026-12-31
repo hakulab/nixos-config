@@ -4,6 +4,7 @@
 # ssh Stub
 # ==================================================================================================
 
+# Untyped rest parameter because Nushell parses bare "true" in script args as bool.
 def --wrapped main [...args] {
   let attempt = ((open --raw $env.STUB_SSH_COUNT_FILE | str trim | into int) + 1)
   $attempt | into string | save --force --raw $env.STUB_SSH_COUNT_FILE

@@ -10,7 +10,7 @@ Run `nixsw` to apply the local configuration.
 
 `nixdp` wraps `colmena apply` and accepts its flags. Without an explicit `--on` flag, `nixdp` defaults to `--on @always-on`, skipping on-demand hosts such as `us-3`. Pass `--on` with a host name such as `us-4`, a lifecycle tag (`@always-on` or `@on-demand`), or a provider tag such as `@cloudcone`.
 
-`us-3` shuts down automatically when idle. On personal desktop hosts, run `us3-up` to start `us-3` and wait until SSH is ready, then deploy it with `nixdp --on @on-demand` or `nixdp --on us-3`.
+`us-3` shuts down automatically when idle. On personal desktop hosts, run `up <host>` (for example, `up us-3`) to start any GCP server defined in `data/servers.nix` and wait until Tailscale SSH is ready, then deploy it with `nixdp --on @on-demand` or `nixdp --on us-3`.
 
 The servers build on target and fetch store paths that GitHub CI pushes to the `niks3` binary cache. Before running `nixdp`, sync to the `main` commit you want to deploy and wait for its CI run to pass.
 

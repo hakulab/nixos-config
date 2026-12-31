@@ -56,15 +56,19 @@ let
     postSwitchCommands = lib.optionals isLinux postSwitchList;
   };
 
-  us3UpCommand = repoLib.mkNuCommand {
+  upHosts = lib.mapAttrs (_: server: {
+    instance = server.name;
+    zone = server.iap.zone;
+    project = server.iap.project;
+    ssh_host = server.displayName;
+  }) (lib.filterAttrs (_: server: server ? iap) servers);
+
+  upCommand = repoLib.mkNuCommand {
     inherit pkgs;
-    name = "us3-up";
-    script = ./us3-up.nu;
+    name = "up";
+    script = ./up.nu;
     flags = {
-      instance = servers.us-3.name;
-      zone = servers.us-3.iap.zone;
-      project = servers.us-3.iap.project;
-      ssh-host = servers.us-3.displayName;
+      hosts-file = pkgs.writeText "up-hosts.json" (builtins.toJSON upHosts);
     };
   };
 
@@ -87,6 +91,6 @@ in
     nixdpCommand
   ]
   ++ lib.optional (flakeConfigName != null) nixswCommand
-  ++ lib.optional (isDesktop && hostType == "personal") us3UpCommand
+  ++ lib.optional (isDesktop && hostType == "personal") upCommand
   ++ lib.optional (isLinux && flakeConfigName != null) nixrollCommand;
 }
