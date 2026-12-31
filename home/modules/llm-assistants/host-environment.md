@@ -12,4 +12,4 @@ Read `${XDG_CONFIG_HOME:-$HOME/.config}/nixos-config/repository` to get the chec
 
   - Sync sources into `~/.cache/remote-builds/<repo>/<worktree>` with `rsync`, respecting `.gitignore` and excluding `.git/` and `target/`.
   - Share `CARGO_TARGET_DIR=~/.cache/remote-builds/_target/<repo>`.
-  - On `GCP-US-3`, `tmpfiles` prunes stale entries under `~/.cache/remote-builds` after 7 days.
+  - On `GCP-US-3`, `tmpfiles` prunes stale entries under `~/.cache/remote-builds` after 2 days (`cmBM:2d`), and `disk-guard` caps `_target` at 16 GiB.
