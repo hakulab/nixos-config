@@ -56,7 +56,7 @@ in
     maxJobs = 8;
     speedFactor = 4;
     iap = {
-      project = "hakula-infra";
+      project = "hakula-ci";
       zone = "us-west1-b";
     };
   };
