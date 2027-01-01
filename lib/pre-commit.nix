@@ -5,6 +5,7 @@
 {
   pkgs,
   inputs,
+  repoLib,
 }:
 
 let
@@ -19,7 +20,10 @@ dk.preCommit {
     markdownlint-cli2.settings.configPath = "";
     nu-check = {
       enable = true;
-      settings.libDirs = [ dk.nuLib ];
+      settings.libDirs = [
+        dk.nuLib
+        repoLib.nuLib
+      ];
     };
     prettier = {
       enable = true;

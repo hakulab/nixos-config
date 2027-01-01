@@ -30,7 +30,6 @@ let
   # Systemd hardening
   # ------------------------------------------------------------------------------------------------
   hardening = repoLib.systemd.hardening // {
-    PrivateDevices = true;
     RestrictAddressFamilies = [
       "AF_UNIX"
       "AF_INET"

@@ -121,14 +121,11 @@ in
         "backup-gdrive.env" = {
           owner = serviceName;
           group = serviceName;
-          content = ''
-            RCLONE_CONFIG=/dev/null
-            RCLONE_CONFIG_GDRIVE_TYPE=drive
-            RCLONE_CONFIG_GDRIVE_SCOPE=drive.file
-            RCLONE_CONFIG_GDRIVE_CLIENT_ID=${config.sops.placeholder.backup-gdrive-client-id}
-            RCLONE_CONFIG_GDRIVE_CLIENT_SECRET=${config.sops.placeholder.backup-gdrive-client-secret}
-            RCLONE_CONFIG_GDRIVE_TOKEN='${config.sops.placeholder.backup-gdrive-token}'
-          '';
+          content = repoLib.rclone.mkGdriveEnv {
+            clientIdPlaceholder = config.sops.placeholder.backup-gdrive-client-id;
+            clientSecretPlaceholder = config.sops.placeholder.backup-gdrive-client-secret;
+            tokenPlaceholder = config.sops.placeholder.backup-gdrive-token;
+          };
         };
       };
   };

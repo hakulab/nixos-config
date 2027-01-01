@@ -24,7 +24,7 @@ let
   enabledTargets = lib.filterAttrs (_: t: t.enable) cfg.targets;
   usesRclone = t: lib.hasPrefix "rclone:" t.repository;
 
-  heartbeatCmd = repoLib.backup.mkHeartbeatCommand {
+  heartbeatCmd = repoLib.heartbeat.mkHeartbeatCommand {
     inherit pkgs;
     name = "backup-heartbeat";
   };

@@ -1,10 +1,10 @@
 #!/usr/bin/env nu
 
 # ==================================================================================================
-# Backup Heartbeat Reporter
+# Heartbeat Reporter
 # ==================================================================================================
 
-# Report backup success or failure to a heartbeat URL.
+# Report job success or failure to a heartbeat URL.
 def main [
   --url-file: path # Path to the file containing the heartbeat URL
   --failed # Report failure and attach diagnostic output
@@ -17,7 +17,7 @@ def main [
   let base_url = (open --raw $url_file | decode utf-8 | str trim)
   let url = if $failed { $"($base_url)/fail" } else { $base_url }
 
-  let cfg = (mktemp --tmpdir "backup-heartbeat.XXXXXXXXXX")
+  let cfg = (mktemp --tmpdir "heartbeat.XXXXXXXXXX")
 
   try {
     ^chmod 600 $cfg

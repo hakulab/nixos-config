@@ -35,14 +35,14 @@ let
     ${lib.getExe' pkgs.coreutils "rm"} -f ${esc repoLib.mihomo.updatedMarker}
   '';
 
-  hardening = repoLib.systemd.hardening // {
+  baseHardening = repoLib.systemd.hardening // {
     User = "mihomo";
     Group = "mihomo";
     UMask = "0077";
     StateDirectory = "mihomo";
     StateDirectoryMode = "0700";
-    AmbientCapabilities = lib.optionals cfg.tun.enable [ "CAP_NET_ADMIN" ];
-    CapabilityBoundingSet = if cfg.tun.enable then [ "CAP_NET_ADMIN" ] else "";
+    AmbientCapabilities = [ ];
+    CapabilityBoundingSet = "";
     RestrictAddressFamilies = [
       "AF_UNIX"
       "AF_INET"
@@ -51,10 +51,13 @@ let
     ];
   };
 
-  updateHardening = hardening // {
-    AmbientCapabilities = [ ];
-    CapabilityBoundingSet = "";
-  };
+  hardening =
+    baseHardening
+    // lib.optionalAttrs cfg.tun.enable {
+      PrivateDevices = false;
+      AmbientCapabilities = [ "CAP_NET_ADMIN" ];
+      CapabilityBoundingSet = [ "CAP_NET_ADMIN" ];
+    };
 in
 {
   # ------------------------------------------------------------------------------------------------
@@ -117,7 +120,7 @@ in
     systemd.services.mihomo-update = {
       description = "Update the mihomo subscription config";
 
-      serviceConfig = updateHardening // {
+      serviceConfig = baseHardening // {
         Type = "oneshot";
         ExecStart = lib.getExe packages.update;
         ExecStartPost = "+${reloadIfUpdated}";

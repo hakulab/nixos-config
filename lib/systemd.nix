@@ -22,12 +22,15 @@ in
     ProtectSystem = "strict";
     ProtectHome = true;
     PrivateTmp = true;
+    PrivateDevices = true;
     ProtectControlGroups = true;
     ProtectKernelTunables = true;
     ProtectKernelModules = true;
     RestrictSUIDSGID = true;
     LockPersonality = true;
   };
+
+  mkCmd = argv: flags: lib.escapeShellArgs (argv ++ lib.cli.toCommandLineGNU { } flags);
 
   inherit restart;
 

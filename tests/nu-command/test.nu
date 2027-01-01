@@ -6,7 +6,7 @@
 
 use std/assert
 
-def main [configured: path, plain: path, with_lib: path, bundled: path] {
+def main [configured: path, plain: path, with_lib: path, bundled: path, repo_bundled: path] {
   assert equal (^$configured | from json) {
     config: {
       name: "adapter"
@@ -24,4 +24,13 @@ def main [configured: path, plain: path, with_lib: path, bundled: path] {
 
   assert equal (^$with_lib | str trim) "hello adapter"
   assert equal (^$bundled | from json) {}
+
+  let env_file = (mktemp)
+  "HOST=example.com\nPORT=\"8080\"\n" | save --force $env_file
+  let loaded = (^$repo_bundled $env_file | from json)
+  rm $env_file
+  assert equal $loaded {
+    HOST: "example.com"
+    PORT: "8080"
+  }
 }
