@@ -51,10 +51,7 @@ in
   # Services
   # ------------------------------------------------------------------------------------------------
   hakula.services = {
-    diskGuard = {
-      enable = true;
-      maxTargetGiB = 44;
-    };
+    diskGuard.enable = true;
     idleShutdown.enable = true;
   };
 

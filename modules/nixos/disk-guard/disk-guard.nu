@@ -176,7 +176,7 @@ def read-free-bytes [mount_point: path]: nothing -> int {
 # Cap the shared Cargo target cache and reclaim disk space when root free space drops low.
 def main [
   --target-dir: path # Directory holding per-repo Cargo target subdirectories
-  --max-target-bytes: int = 17179869184 # Maximum total size in bytes for the target directory
+  --max-target-bytes: int = 47244640256 # Maximum total size in bytes for the target directory
   --min-free-bytes: int = 26843545600 # Minimum free space in bytes before pruning
   --mount-point: path = "/" # Filesystem mount point to check for free space
   --proc-dir: path = "/proc" # Path to the procfs mount
