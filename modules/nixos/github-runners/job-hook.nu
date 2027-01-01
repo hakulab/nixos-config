@@ -128,8 +128,8 @@ def clean-cargo-caches [
 # Best-effort workspace and Cargo cache cleanup for GitHub Actions runner job hooks.
 def main [
   --phase: string = "completed" # Runner hook phase (started or completed)
-  --max-target-mb: int = 4096 # Per-slot CARGO_TARGET_DIR cap in MiB
-  --max-disk-pct: int = 60 # Filesystem usage percentage threshold
+  --max-target-mb: int = 18432 # Per-slot CARGO_TARGET_DIR cap in MiB
+  --max-disk-pct: int = 75 # Filesystem usage percentage threshold
 ] {
   let cargo_home = ($env.CARGO_HOME? | default "")
   let target_dir = ($env.CARGO_TARGET_DIR? | default "")

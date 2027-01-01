@@ -25,11 +25,13 @@ in
   hakula.nix.extraCaches = [ "niks3-private" ];
 
   nix.settings = {
+    cores = 4;
+    max-jobs = 4;
     min-free = lib.mkForce (20 * 1024 * 1024 * 1024);
     max-free = lib.mkForce (36 * 1024 * 1024 * 1024);
   };
 
-  programs.nh.clean.extraArgs = lib.mkForce "--keep 2 --keep-since 1d";
+  programs.nh.clean.extraArgs = lib.mkForce "--keep 3 --keep-since 2d";
 
   # ------------------------------------------------------------------------------------------------
   # Remote Builds
@@ -42,14 +44,17 @@ in
   };
 
   systemd.tmpfiles.rules = [
-    "d ${homeDir}/.cache/remote-builds 0700 ${user.name} ${user.group} cmBM:2d"
+    "d ${homeDir}/.cache/remote-builds 0700 ${user.name} ${user.group} cmBM:5d"
   ];
 
   # ------------------------------------------------------------------------------------------------
   # Services
   # ------------------------------------------------------------------------------------------------
   hakula.services = {
-    diskGuard.enable = true;
+    diskGuard = {
+      enable = true;
+      maxTargetGiB = 44;
+    };
     idleShutdown.enable = true;
   };
 

@@ -142,25 +142,25 @@ in
 
     maxTargetGiB = lib.mkOption {
       type = lib.types.ints.positive;
-      default = 18;
+      default = 38;
       description = "Maximum total size in GiB across all runner Cargo target directories";
     };
 
     maxDiskPct = lib.mkOption {
       type = lib.types.ints.between 1 100;
-      default = 70;
+      default = 80;
       description = "Root disk usage percentage threshold for pruning inactive Cargo registries";
     };
 
     perSlotTargetGiB = lib.mkOption {
       type = lib.types.ints.positive;
-      default = 4;
+      default = 18;
       description = "Maximum size in GiB for a single runner slot Cargo target directory";
     };
 
     perSlotDiskPct = lib.mkOption {
       type = lib.types.ints.between 1 100;
-      default = 60;
+      default = 75;
       description = "Filesystem usage percentage threshold for per-job Cargo cache cleanup";
     };
 
@@ -184,13 +184,13 @@ in
 
     cargoBuildJobs = lib.mkOption {
       type = lib.types.ints.positive;
-      default = 6;
+      default = 4;
       description = "Parallel Cargo build jobs per runner slot";
     };
 
     rustTestThreads = lib.mkOption {
       type = lib.types.ints.positive;
-      default = 6;
+      default = 4;
       description = "Parallel Rust test threads per runner slot";
     };
   };

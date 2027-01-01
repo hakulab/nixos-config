@@ -248,8 +248,8 @@ def prune-cargo-registries [
 def main [
   --cargo-target-root: path = "/var/lib/github-runners/cargo-target" # Root of per-slot target dirs
   --cargo-home-root: path = "/var/lib/github-runners/cargo-home" # Root of per-slot Cargo home dirs
-  --max-target-mb: int = 18432 # Global Cargo target cap in MiB
-  --max-disk-pct: int = 70 # Root disk usage percentage threshold for registry pruning
+  --max-target-mb: int = 38912 # Global Cargo target cap in MiB
+  --max-disk-pct: int = 80 # Root disk usage percentage threshold for registry pruning
   --root-disk-path: path = "/" # Path used to measure root filesystem usage
   --cgroup-root: path = "/sys/fs/cgroup" # Path to the cgroup v2 hierarchy
   --proc-dir: path = "/proc" # Path to the procfs mount
