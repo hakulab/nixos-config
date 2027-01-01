@@ -481,11 +481,11 @@
         "wakatime-cli": "wakatime-cli"
       },
       "locked": {
-        "lastModified": 1798755982,
-        "narHash": "sha256-XNiZt1DWLZBF8R83SVE4umMoIx8aCP7eOpIl6SM+EkM=",
+        "lastModified": 1798783975,
+        "narHash": "sha256-yiIGcqilPmcvbSL6diyG1XUcfKe9hUvSxa0fRR2qoYQ=",
         "owner": "hakulab",
         "repo": "flake-catalog",
-        "rev": "fc73ee491751b3183abf8568ccef1a062dcd1864",
+        "rev": "938402edd3391b17ac057045745716a81773aed1",
         "type": "github"
       },
       "original": {
@@ -1747,16 +1747,16 @@
         "nixpkgs": "nixpkgs_11"
       },
       "locked": {
-        "lastModified": 1798360033,
-        "narHash": "sha256-K+PlybV8z6G/hOqPlOoonlD6VkSJw8CKVFPc35cwOY8=",
+        "lastModified": 1798782931,
+        "narHash": "sha256-yUQSweNX/FcCECINHwlyG9R6FvbEdSWD9PaDlXq6b1k=",
         "owner": "hakulab",
         "repo": "wakatime-cli",
-        "rev": "1fbd9e1e7b2599e5de05e827a752b2c292254b16",
+        "rev": "a48478ded02ecf85296bf615be43eb91114e8325",
         "type": "github"
       },
       "original": {
         "owner": "hakulab",
-        "ref": "v2.28.4-hakula.6",
+        "ref": "v2.28.4-hakula.7",
         "repo": "wakatime-cli",
         "type": "github"
       }
