@@ -8,13 +8,7 @@
 }:
 
 let
-  nuLib = lib.fileset.toSource {
-    root = ./nu;
-    fileset = lib.fileset.fileFilter (
-      file: file.hasExt "nu" && !(lib.hasSuffix ".test.nu" file.name)
-    ) ./nu;
-  };
-  mkNuCommand = import ./nu-command { inherit lib devkit nuLib; };
+  mkNuCommand = import ./nu-command { inherit lib devkit; };
   telemetry = import ./telemetry.nix { inherit lib; };
   proxy = import ./proxy { inherit lib telemetry; };
   systemd = import ./systemd.nix { inherit lib; };
@@ -23,7 +17,6 @@ in
 {
   inherit
     mkNuCommand
-    nuLib
     proxy
     systemd
     telemetry

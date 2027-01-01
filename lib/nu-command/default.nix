@@ -5,7 +5,6 @@
 {
   lib,
   devkit,
-  nuLib,
 }:
 
 {
@@ -35,11 +34,7 @@ dk.writeNuApplication {
     ;
 
   text = builtins.readFile script;
-  libDirs = [
-    dk.nuLib
-    nuLib
-  ]
-  ++ libDirs;
+  libDirs = [ dk.nuLib ] ++ libDirs;
 
   flags = wrapperFlags;
 }

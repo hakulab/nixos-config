@@ -41,17 +41,12 @@ let
   bundled = command {
     script = ./fixtures/open-missing.nu;
   };
-
-  repoBundled = command {
-    script = ./fixtures/load-env.nu;
-  };
 in
 pkgs.runCommand "nu-command-check" { nativeBuildInputs = [ pkgs.nushell ]; } ''
   nu --no-config-file ${./test.nu} \
     ${pkgs.lib.getExe configured} \
     ${pkgs.lib.getExe plain} \
     ${pkgs.lib.getExe withLib} \
-    ${pkgs.lib.getExe bundled} \
-    ${pkgs.lib.getExe repoBundled}
+    ${pkgs.lib.getExe bundled}
   touch "$out"
 ''

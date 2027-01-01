@@ -5,7 +5,6 @@
 {
   pkgs,
   inputs,
-  repoLib,
   preCommit,
 }:
 
@@ -24,13 +23,7 @@ in
 
     inputsFrom = [ preCommit ];
 
-    shellHook = ''
-      if repo_root=$(git rev-parse --show-toplevel 2>/dev/null) && [ -d "$repo_root/lib/nu" ]; then
-        export NU_LIB_DIRS="${dk.nuLib}:$repo_root/lib/nu"
-      else
-        export NU_LIB_DIRS="${dk.nuLib}:${repoLib.nuLib}"
-      fi
-    '';
+    NU_LIB_DIRS = "${dk.nuLib}";
   };
 
   browser = pkgs.mkShell {

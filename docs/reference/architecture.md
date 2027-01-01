@@ -62,7 +62,6 @@ A flake-based NixOS / nix-darwin configuration. Every host registers through one
 │   ├── hosts/                      # Shared `/etc/hosts` updater script and Nix helper
 │   ├── mihomo/                     # Shared mihomo settings, update / start / port-check commands
 │   ├── nginx/                      # Shared Nginx virtual host builder, presets, and Cloudflare CA
-│   ├── nu/                         # Shared Nushell library modules exposed as repoLib.nuLib
 │   ├── nu-command/                 # Nushell command adapter over devkit
 │   ├── proxy/                      # Proxy environment scripts and rule definitions
 │   ├── tmux/                       # Shared tmux launcher for editors
