@@ -47,7 +47,7 @@ in
 
     maxTargetGiB = lib.mkOption {
       type = lib.types.ints.positive;
-      default = 16;
+      default = 44;
       description = "Maximum total size in GiB for the shared Cargo target directory";
     };
 
