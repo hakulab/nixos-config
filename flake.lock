@@ -182,16 +182,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1798639892,
-        "narHash": "sha256-WVjWk3VUZ1vr121/8Vvk4oqdRokJUKGsXaEfwzsKId0=",
+        "lastModified": 1798820160,
+        "narHash": "sha256-WMB/m3xk0FwxGcyy0cZe+jU4w2J9INgSdYt+LGwzCsI=",
         "owner": "hakulab",
         "repo": "devkit",
-        "rev": "f07cb66c9416e8b4b52a1bd5466b960b25d08600",
+        "rev": "803c04bd4669c487ef36e91f4b08bb39baf20399",
         "type": "github"
       },
       "original": {
         "owner": "hakulab",
-        "ref": "v12",
+        "ref": "v13",
         "repo": "devkit",
         "type": "github"
       }
