@@ -10,9 +10,20 @@ General Nushell conventions and traps live in the `nushell` skill from [hakulab/
 
 ## In Nix
 
-- **Inputs**: keep checked-in Nushell valid on its own. Build a command that reads generated `config` or `flags` with `repoLib.mkNuCommand`, which packages it with devkit's [`writeNuApplication`](https://github.com/hakulab/devkit/blob/v12/docs/nushell.md#package-a-single-file). Put executables in its `runtimeInputs`, pass structured values as `config`, which the script reads through a typed `--config` flag, and pass a few scalars as typed `flags`, which leaves positional parameters to the user.
-- **Shebang**: the writers prepend a store-path shebang without `--stdin`, which demotes the script's `#!/usr/bin/env nu` to a comment. Keep that line for standalone runs and LSP checks, and commit the executable bit on helpers run from the checkout. Spawn Nushell from a generated script with `$nu.current-exe`.
-- **Modules**: a parse-time `use` target must resolve in both the source tree and the store. Without such a path, expose the helper as an executable. Import shared modules by file name from devkit's `dk.nuLib` or `repoLib.nuLib` under `lib/nu/`, as in `use config-file.nu [save-atomic]`, and spawn checked-in scripts in tests with `use test-runner.testlib.nu [run-script]`. `repoLib.mkNuCommand`, `nu-check`, `devShells.default`, and `tests/scripts` include `repoLib.nuLib` on `NU_LIB_DIRS` alongside `dk.nuLib`.
+- **Inputs**: keep checked-in Nushell valid on its own. Build commands that read generated `config` or `flags` with `repoLib.mkNuCommand`, which wraps devkit's [`writeNuApplication`](https://github.com/hakulab/devkit/blob/v12/docs/nushell.md#package-a-single-file).
+
+  - Pass executables through `runtimeInputs`.
+  - Pass structured values through `config`, read via a typed `--config` flag, and pass a few scalars through typed `flags` to leave positional parameters to the user.
+
+- **Shebang**: the writers prepend a store-path shebang without `--stdin`, demoting `#!/usr/bin/env nu` to a comment.
+
+  - Keep `#!/usr/bin/env nu` for standalone runs and LSP checks, and commit the executable bit on helpers run from the checkout.
+  - Spawn Nushell from a generated script with `$nu.current-exe`.
+
+- **Modules**: a parse-time `use` target must resolve in both the source tree and the store. Expose helpers without such a path as executables.
+
+  - Import shared modules by file name from devkit's `dk.nuLib` or `repoLib.nuLib` under `lib/nu/`, such as `use config-file.nu [save-atomic]`. Both are added to `NU_LIB_DIRS` automatically across Nix wrappers and dev tooling.
+  - Spawn checked-in scripts in tests with `use test-runner.testlib.nu [run-script]`.
 
 ## Testing
 
