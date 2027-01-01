@@ -43,7 +43,7 @@ let
 
   heartbeats = lib.mapAttrs (
     name: _:
-    repoLib.backup.mkHeartbeatServices {
+    repoLib.heartbeat.mkHeartbeatServices {
       inherit pkgs;
       prefix = "backup-b2-mirror-heartbeat-${name}";
       label = "B2 mirror for ${name}";
@@ -89,7 +89,11 @@ in
     sops.templates = lib.mapAttrs' (
       name: mirrorCfg:
       lib.nameValuePair "backup-b2-mirror-heartbeat-url-${name}" {
-        content = "https://${healthchecksDomain}/ping/${config.sops.placeholder.healthchecks-ping-key}/${mirrorCfg.heartbeatSlug}";
+        content = repoLib.heartbeat.mkPingUrl {
+          domain = healthchecksDomain;
+          pingKeyPlaceholder = config.sops.placeholder.healthchecks-ping-key;
+          slug = mirrorCfg.heartbeatSlug;
+        };
       }
     ) heartbeatMirrors;
 
@@ -124,7 +128,6 @@ in
             User = serviceName;
             Group = serviceName;
             UMask = "0077";
-            PrivateDevices = true;
             EnvironmentFile = config.sops.templates."backup-gdrive.env".path;
             Nice = 10;
             IOSchedulingClass = "idle";

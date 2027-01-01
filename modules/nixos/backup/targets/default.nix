@@ -66,7 +66,7 @@ let
   # ------------------------------------------------------------------------------------------------
   heartbeats = lib.mapAttrs (
     name: _:
-    repoLib.backup.mkHeartbeatServices {
+    repoLib.heartbeat.mkHeartbeatServices {
       inherit pkgs;
       prefix = "backup-heartbeat-${name}";
       label = "backup for ${name}";
@@ -76,7 +76,7 @@ let
 
   verifyHeartbeats = lib.mapAttrs (
     name: _:
-    repoLib.backup.mkHeartbeatServices {
+    repoLib.heartbeat.mkHeartbeatServices {
       inherit pkgs;
       prefix = "backup-verify-heartbeat-${name}";
       label = "backup verification for ${name}";
@@ -163,13 +163,21 @@ in
       lib.mapAttrs' (
         name: targetCfg:
         lib.nameValuePair "backup-heartbeat-url-${name}" {
-          content = "https://${healthchecksDomain}/ping/${config.sops.placeholder.healthchecks-ping-key}/${targetCfg.heartbeatSlug}";
+          content = repoLib.heartbeat.mkPingUrl {
+            domain = healthchecksDomain;
+            pingKeyPlaceholder = config.sops.placeholder.healthchecks-ping-key;
+            slug = targetCfg.heartbeatSlug;
+          };
         }
       ) heartbeatTargets
       // lib.mapAttrs' (
         name: _:
         lib.nameValuePair "backup-verify-heartbeat-url-${name}" {
-          content = "https://${healthchecksDomain}/ping/${config.sops.placeholder.healthchecks-ping-key}/backup-verify-${name}";
+          content = repoLib.heartbeat.mkPingUrl {
+            domain = healthchecksDomain;
+            pingKeyPlaceholder = config.sops.placeholder.healthchecks-ping-key;
+            slug = "backup-verify-${name}";
+          };
         }
       ) verifiedHeartbeatTargets;
 
@@ -348,7 +356,6 @@ in
             User = serviceName;
             Group = serviceName;
             UMask = "0077";
-            PrivateDevices = true;
             EnvironmentFile = resolved.environmentFile;
             TimeoutStartSec = resticTimeout;
             ExecStart = lib.getExe (

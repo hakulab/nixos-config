@@ -45,19 +45,20 @@ A flake-based NixOS / nix-darwin configuration. Every host registers through one
 ├── lib/                            # Pure helpers and framework code
 │   ├── default.nix                 # Repository helper namespace exposed as repoLib
 │   ├── aria2.nix                   # Shared aria2 download and RPC settings
+│   ├── backup.nix                  # Shared backup retention helpers
 │   ├── builders.nix                # mk* host builders
 │   ├── dev-shells.nix              # `devShells.<system>`, the default and browser shells
 │   ├── overlays.nix                # nixpkgs overlay (channels, CLIs, toolchains, custom packages)
 │   ├── packages.nix                # Base and font package groups for each package set
 │   ├── pre-commit.nix              # Shared devkit hook configuration
+│   ├── rclone.nix                  # Shared rclone remote environment helpers
 │   ├── secrets.nix                 # Secret catalog, declarations, and path helpers
 │   ├── ssh.nix                     # Builder and SSH configuration from server inventory
 │   ├── systemd.nix                 # Shared systemd hardening and restart policies
 │   ├── telemetry.nix               # Classical rule and /etc/hosts telemetry blocking helpers
 │   ├── tooling.nix                 # Shared development tool groups
 │   ├── wrap-package.nix            # Package wrappers preserving upstream launcher identity
-│   ├── backup/                     # Shared backup retention and heartbeat helpers
-│   ├── heartbeat/                  # Shared HTTP liveness heartbeat script and Nix helper
+│   ├── heartbeat/                  # Shared heartbeat reporters, systemd units, and ping URLs
 │   ├── hosts/                      # Shared `/etc/hosts` updater script and Nix helper
 │   ├── mihomo/                     # Shared mihomo settings, update / start / port-check commands
 │   ├── nginx/                      # Shared Nginx virtual host builder, presets, and Cloudflare CA

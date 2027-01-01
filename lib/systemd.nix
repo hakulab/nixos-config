@@ -22,6 +22,7 @@ in
     ProtectSystem = "strict";
     ProtectHome = true;
     PrivateTmp = true;
+    PrivateDevices = true;
     ProtectControlGroups = true;
     ProtectKernelTunables = true;
     ProtectKernelModules = true;
