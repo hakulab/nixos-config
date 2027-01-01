@@ -38,6 +38,7 @@
     };
   };
 
+  boot.initrd.availableKernelModules = [ "nvme" ];
   boot.kernelParams = [ "console=ttyS0,115200n8" ];
 
   swapDevices = [
@@ -61,7 +62,7 @@
   systemd.network = {
     enable = true;
     networks."10-wan" = {
-      matchConfig.Driver = "virtio_net";
+      matchConfig.Driver = "virtio_net gve";
       networkConfig.DHCP = "ipv4";
       dhcpV4Config.UseMTU = true;
       linkConfig.RequiredForOnline = "routable";
