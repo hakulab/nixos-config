@@ -239,6 +239,7 @@ numtide
 nuon
 nvcr
 nvim
+nvme
 oomd
 optimise
 osascript
