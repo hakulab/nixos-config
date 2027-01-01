@@ -30,8 +30,6 @@ in
     LockPersonality = true;
   };
 
-  mkCmd = argv: flags: lib.escapeShellArgs (argv ++ lib.cli.toCommandLineGNU { } flags);
-
   inherit restart;
 
   # The interval must outlast five failed starts under `restart`'s backoff, each up to 70s long.

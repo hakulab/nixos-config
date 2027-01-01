@@ -54,7 +54,7 @@ A flake-based NixOS / nix-darwin configuration. Every host registers through one
 │   ├── rclone.nix                  # Shared rclone remote environment helpers
 │   ├── secrets.nix                 # Secret catalog, declarations, and path helpers
 │   ├── ssh.nix                     # Builder and SSH configuration from server inventory
-│   ├── systemd.nix                 # Shared systemd hardening, command helper, and restart policies
+│   ├── systemd.nix                 # Shared systemd hardening and restart policies
 │   ├── telemetry.nix               # Classical rule and /etc/hosts telemetry blocking helpers
 │   ├── tooling.nix                 # Shared development tool groups
 │   ├── wrap-package.nix            # Package wrappers preserving upstream launcher identity
