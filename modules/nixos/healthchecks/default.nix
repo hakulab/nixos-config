@@ -11,7 +11,10 @@
 }:
 
 let
+  esc = lib.escapeShellArg;
+
   cfg = config.hakula.services.healthchecks;
+  hcCfg = config.services.healthchecks;
 
   hasRestore =
     config.hakula.services.backup.enable
@@ -31,6 +34,35 @@ let
     urlFile = config.sops.secrets.healthchecks-heartbeat-url.path;
     afterUnits = [ "healthchecks.service" ];
   };
+
+  manageEnv = {
+    PYTHONPATH = hcCfg.package.pythonPath;
+    STATIC_ROOT = "${hcCfg.dataDir}/static";
+  }
+  // lib.filterAttrs (_: v: v != null) hcCfg.settings;
+
+  healthchecksManageInner = pkgs.writeShellScript "healthchecks-manage-inner" ''
+    set -euo pipefail
+
+    ${lib.concatStringsSep "\n" (
+      lib.mapAttrsToList (name: value: "export ${name}=${esc (toString value)}") manageEnv
+    )}
+    ${lib.optionalString (hcCfg.settingsFile != null) ''
+      set -a
+      source ${esc hcCfg.settingsFile}
+      set +a
+    ''}
+    exec ${esc "${hcCfg.package}/opt/healthchecks/manage.py"} "$@"
+  '';
+
+  healthchecksManage = pkgs.writeShellScriptBin "healthchecks-manage" ''
+    set -euo pipefail
+
+    if [[ "$(${lib.getExe' pkgs.coreutils "id"} -un)" != ${esc hcCfg.user} ]]; then
+      exec /run/wrappers/bin/sudo -u ${esc hcCfg.user} ${healthchecksManageInner} "$@"
+    fi
+    exec ${healthchecksManageInner} "$@"
+  '';
 in
 {
   imports = [
@@ -79,8 +111,8 @@ in
     sops.secrets = {
       healthchecks-secret-key = repoLib.secrets.mkSecret {
         name = "healthchecks/secret-key";
-        owner = config.services.healthchecks.user;
-        group = config.services.healthchecks.group;
+        owner = hcCfg.user;
+        inherit (hcCfg) group;
         restartUnits = [
           "healthchecks.service"
           "healthchecks-sendalerts.service"
@@ -120,6 +152,13 @@ in
         SECRET_KEY_FILE = config.sops.secrets.healthchecks-secret-key.path;
       };
     };
+
+    # ----------------------------------------------------------------------------------------------
+    # Manage CLI
+    # ----------------------------------------------------------------------------------------------
+    # Override nixpkgs's healthchecks-manage: sudo strips PYTHONPATH across privilege
+    # boundaries, so the inner script sets the environment after switching users.
+    environment.systemPackages = [ (lib.hiPrio healthchecksManage) ];
 
     # ----------------------------------------------------------------------------------------------
     # Systemd units
