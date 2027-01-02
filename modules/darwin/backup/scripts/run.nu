@@ -19,8 +19,9 @@ def echo-output [result: record]: nothing -> list<string> {
 
 def run-restic [cfg: record]: nothing -> record {
   mut diag: list<string> = []
+  let common_args = ($cfg.commonArgs? | default [])
 
-  let probe = (^restic cat config | complete)
+  let probe = (^restic ...$common_args cat config | complete)
   mut steps = [
     {
       name: "backup"
@@ -51,7 +52,7 @@ def run-restic [cfg: record]: nothing -> record {
   }
 
   for step in $steps {
-    let result = (^restic ...$step.args | complete)
+    let result = (^restic ...$common_args ...$step.args | complete)
     $diag = ($diag | append (echo-output $result))
 
     if $result.exit_code != 0 {
@@ -114,7 +115,9 @@ def main [
     }
 
     let restic_env = (
-      $file_env
+      $cfg.defaultEnv?
+      | default {}
+      | merge $file_env
       | merge {
         RESTIC_REPOSITORY: $cfg.repository
         RESTIC_PASSWORD_FILE: $cfg.passwordFile

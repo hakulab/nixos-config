@@ -46,6 +46,21 @@ let
           ;
         pruneOpts = repoLib.backup.defaultPruneOpts;
         cacheDir = "${cacheBaseDir}/${name}";
+        commonArgs = [
+          "--retry-lock"
+          "5m"
+        ]
+        ++ lib.optionals (usesRclone targetCfg) [
+          "-o"
+          "rclone.timeout=5m"
+        ];
+        defaultEnv = lib.optionalAttrs (usesRclone targetCfg) {
+          RCLONE_CONTIMEOUT = "2m";
+          RCLONE_LOW_LEVEL_RETRIES = "20";
+          RCLONE_RETRIES = "5";
+          RCLONE_RETRIES_SLEEP = "5s";
+          RCLONE_TIMEOUT = "5m";
+        };
         extraBackupArgs = [
           "--tag"
           name
